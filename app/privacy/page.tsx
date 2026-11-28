@@ -22,10 +22,14 @@ export default function PrivacyPolicy() {
       p2: "Tilbyde kundeservice via vores Live Chat og kontakte dig ved problemer med din ordre.",
       p3: "Administrere dine loyalitetspoint (Cashback) og ordrehistorik på din konto.",
       neverShare: "Vi deler aldrig dine oplysninger med tredjeparter til markedsføring.",
-      s4Title: "4. Opbevaring, Cookies & Chat",
-      s4Text: "Vi bruger kun strengt nødvendige cookies (lokal lagring/Local Storage i din browser) for at huske din indkøbskurv, holde dig logget ind og beskytte vores system mod spam. Uden disse kan vores online bestilling ikke fungere. Dine ordreoplysninger gemmes i vores system af hensyn til regnskabsloven. Samtaler i vores Live Chat opbevares i højst 6 måneder for kvalitetssikring, hvorefter de slettes automatisk.",
+      s4Title: "4. Opbevaring, Cookies, Statistik & Chat",
+      s4Text: "Vi bruger strengt nødvendige cookies (lokal lagring/Local Storage i din browser) for at huske din indkøbskurv, holde dig logget ind og beskytte vores system mod spam. Hvis du giver samtykke i vores cookie-banner, bruger vi desuden Google Analytics til anonym statistik over brugen af hjemmesiden. Dine ordreoplysninger gemmes af hensyn til bogføringsloven. Samtaler i vores Live Chat opbevares i højst 6 måneder for kvalitetssikring, hvorefter de slettes automatisk.",
       s5Title: "5. Dine rettigheder",
-      s5Text: "Du har altid ret til at anmode om indsigt i, hvilke data vi har om dig, eller bede om at få dem slettet. Kontakt os blot i restauranten."
+      s5Text: "Du har altid ret til at anmode om indsigt i, hvilke data vi har om dig, eller bede om at få dem slettet. Kontakt os blot i restauranten eller på telefon +45 42 17 77 54.",
+      s6Title: "6. Handelsbetingelser, Betaling, Fortrydelsesret & Cashback",
+      b1: "Betaling & Afhentning: Alle bestillinger er takeaway til afhentning på Ved Stranden 21, 9000 Aalborg. Betaling sker ved afhentning i restauranten med betalingskort eller kontanter. Alle priser er angivet i DKK inkl. 25% moms.",
+      b2: "Ingen fortrydelsesret: I henhold til forbrugeraftaleloven er levering af fødevarer og takeaway undtaget fra den 14 dages fortrydelsesret. En ordre kan ikke annulleres, når tilberedningen er påbegyndt.",
+      b3: "Loyalitetsprogram (Cashback): Optjente point og velkomstbonus er personlige, kan ikke ombyttes til kontanter og kan kun anvendes som rabat ved fremtidige bestillinger efter butikkens gældende vilkår. Vi forbeholder os retten til at annullere bonus ved misbrug eller oprettelse af flere konti."
     },
     en: {
       back: "← Back to home",
@@ -43,10 +47,14 @@ export default function PrivacyPolicy() {
       p2: "Provide customer service via Live Chat and contact you in case of issues with your order.",
       p3: "Manage your loyalty points (Cashback) and order history on your account.",
       neverShare: "We never share your information with third parties for marketing purposes.",
-      s4Title: "4. Storage, Cookies & Chat Logs",
-      s4Text: "We only use strictly necessary cookies (local storage in your browser) to remember your shopping cart, keep you logged in, and protect our system against spam. Without these, our online ordering cannot function. Your order details are stored in our system for accounting purposes. Conversations in our Live Chat are kept for a maximum of 6 months for quality assurance, after which they are automatically deleted.",
+      s4Title: "4. Storage, Cookies, Analytics & Chat Logs",
+      s4Text: "We use strictly necessary cookies (local storage in your browser) to remember your shopping cart, keep you logged in, and protect our system against spam. If you consent via our cookie banner, we also use Google Analytics for anonymous website usage statistics. Your order details are stored in our system for accounting purposes. Conversations in our Live Chat are kept for a maximum of 6 months for quality assurance, after which they are automatically deleted.",
       s5Title: "5. Your rights",
-      s5Text: "You always have the right to request access to the data we hold about you or ask to have it deleted. Simply contact us at the restaurant."
+      s5Text: "You always have the right to request access to the data we hold about you or ask to have it deleted. Simply contact us at the restaurant or call +45 42 17 77 54.",
+      s6Title: "6. Terms of Sale, Payment, Cancellation & Cashback",
+      b1: "Payment & Pickup: All orders are takeaway for pickup at Ved Stranden 21, 9000 Aalborg. Payment is made upon pickup at the restaurant by card or cash. All prices are in DKK including 25% VAT.",
+      b2: "No Right of Withdrawal: Under Danish consumer law, freshly prepared food and takeaway are exempt from the 14-day right of withdrawal. An order cannot be cancelled once preparation has started.",
+      b3: "Loyalty Program (Cashback): Earned points and sign-up bonuses are personal, cannot be redeemed for cash, and may only be used as a discount on future orders under current store rules. We reserve the right to void bonuses in case of abuse or multiple accounts."
     },
     el: {
       back: "← Επιστροφή στην αρχική",
@@ -64,10 +72,14 @@ export default function PrivacyPolicy() {
       p2: "Παρέχουμε εξυπηρέτηση πελατών μέσω του Live Chat και να επικοινωνήσουμε μαζί σας σε περίπτωση προβλήματος.",
       p3: "Διαχειριστούμε τους πόντους επιβράβευσης (Cashback) και το ιστορικό παραγγελιών στον λογαριασμό σας.",
       neverShare: "Δεν μοιραζόμαστε ποτέ τις πληροφορίες σας με τρίτους για σκοπούς μάρκετινγκ.",
-      s4Title: "4. Αποθήκευση, Cookies & Ιστορικό Chat",
-      s4Text: "Χρησιμοποιούμε μόνο απολύτως απαραίτητα cookies (local storage στον browser σας) για να θυμόμαστε το καλάθι αγορών σας, να σας κρατάμε συνδεδεμένους και να προστατεύουμε το σύστημά μας από spam. Χωρίς αυτά, η online παραγγελία δεν μπορεί να λειτουργήσει. Τα στοιχεία της παραγγελίας σας αποθηκεύονται στο σύστημά μας για λογιστικούς σκοπούς. Οι συνομιλίες στο Live Chat διατηρούνται για το πολύ 6 μήνες για σκοπούς διασφάλισης ποιότητας, μετά τους οποίους διαγράφονται αυτόματα.",
+      s4Title: "4. Αποθήκευση, Cookies, Στατιστικά & Ιστορικό Chat",
+      s4Text: "Χρησιμοποιούμε απολύτως απαραίτητα cookies (local storage στον browser σας) για να θυμόμαστε το καλάθι αγορών σας, να σας κρατάμε συνδεδεμένους και να προστατεύουμε το σύστημά μας από spam. Εφόσον δώσετε συγκατάθεση στο cookie banner, χρησιμοποιούμε επίσης Google Analytics για ανώνυμα στατιστικά επισκεψιμότητας. Τα στοιχεία της παραγγελίας σας αποθηκεύονται για λογιστικούς σκοπούς. Οι συνομιλίες στο Live Chat διατηρούνται για έως 6 μήνες για διασφάλιση ποιότητας και διαγράφονται αυτόματα.",
       s5Title: "5. Τα δικαιώματά σας",
-      s5Text: "Έχετε πάντα το δικαίωμα να ζητήσετε πρόσβαση στα δεδομένα που διατηρούμε για εσάς ή να ζητήσετε τη διαγραφή τους. Απλώς επικοινωνήστε μαζί μας στο κατάστημα."
+      s5Text: "Έχετε πάντα το δικαίωμα να ζητήσετε πρόσβαση στα δεδομένα που διατηρούμε για εσάς ή να ζητήσετε τη διαγραφή τους. Επικοινωνήστε μαζί μας στο κατάστημα ή στο +45 42 17 77 54.",
+      s6Title: "6. Όροι Συναλλαγών, Πληρωμή, Ακύρωση & Cashback",
+      b1: "Πληρωμή & Παραλαβή: Όλες οι παραγγελίες αφορούν takeaway με παραλαβή από το κατάστημα (Ved Stranden 21, 9000 Aalborg). Η πληρωμή γίνεται κατά την παραλαβή με κάρτα ή μετρητά. Όλες οι τιμές είναι σε DKK και περιλαμβάνουν 25% ΦΠΑ.",
+      b2: "Δικαίωμα Υπαναχώρησης: Σύμφωνα με τη δανέζικη νομοθεσία, τα φρέσκα τρόφιμα και οι παραγγελίες takeaway εξαιρούνται από το δικαίωμα υπαναχώρησης 14 ημερών. Η παραγγελία δεν ακυρώνεται αφότου ξεκινήσει η προετοιμασία της.",
+      b3: "Πρόγραμμα Επιβράβευσης (Cashback): Οι πόντοι και το δώρο εγγραφής είναι προσωπικά, δεν εξαργυρώνονται σε μετρητά και χρησιμοποιούνται αποκλειστικά ως έκπτωση σε επόμενες παραγγελίες σύμφωνα με τους ισχύοντες όρους του καταστήματος. Το κατάστημα διατηρεί το δικαίωμα ακύρωσης μπόνους σε περίπτωση κατάχρησης ή πολλαπλών λογαριασμών."
     }
   };
 
@@ -76,34 +88,32 @@ export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 font-sans p-6 md:p-12">
       <div className="max-w-3xl mx-auto bg-white p-8 rounded-3xl shadow-sm border border-gray-200 animate-fade-in-up">
-        
-        {/* Top bar with back link and language switch */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <Link href="/" className="text-sky-600 font-black text-sm uppercase tracking-widest hover:underline">
             {t.back}
           </Link>
           <div className="flex gap-2">
-            <button 
-              onClick={() => setLang('da')} 
+            <button
+              onClick={() => setLang('da')}
               className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-colors ${lang === 'da' ? 'bg-sky-500 text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
             >
               DK
             </button>
-            <button 
-              onClick={() => setLang('en')} 
+            <button
+              onClick={() => setLang('en')}
               className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-colors ${lang === 'en' ? 'bg-sky-500 text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
             >
               EN
             </button>
-            <button 
-              onClick={() => setLang('el')} 
+            <button
+              onClick={() => setLang('el')}
               className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-colors ${lang === 'el' ? 'bg-sky-500 text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
             >
               EL
             </button>
           </div>
         </div>
-        
+
         <h1 className="text-2xl md:text-3xl font-black uppercase tracking-widest mb-8 text-gray-900 border-b border-gray-100 pb-4">
           {t.title}
         </h1>
@@ -112,10 +122,11 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-lg font-black uppercase text-gray-900 mb-3">{t.s1Title}</h2>
             <p className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-              {t.s1Text}<br/><br/>
-              <strong className="text-gray-900">Nordic-mythos 1 ApS (Hellas Aalborg)</strong><br/>
-              Ved Stranden 21, 9000 Aalborg<br/>
-              CVR: 46414373
+              {t.s1Text}<br /><br />
+              <strong className="text-gray-900">Nordic-mythos 1 ApS (Hellas Aalborg)</strong><br />
+              Ved Stranden 21, 9000 Aalborg<br />
+              CVR: 46414373<br />
+              Tlf: +45 42 17 77 54
             </p>
           </section>
 
@@ -150,6 +161,15 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-lg font-black uppercase text-gray-900 mb-3">{t.s5Title}</h2>
             <p>{t.s5Text}</p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-black uppercase text-gray-900 mb-3">{t.s6Title}</h2>
+            <ul className="list-disc pl-5 space-y-2 font-medium">
+              <li>{t.b1}</li>
+              <li>{t.b2}</li>
+              <li>{t.b3}</li>
+            </ul>
           </section>
         </div>
       </div>
