@@ -79,7 +79,7 @@ export default function CheckoutSidebar({
   isCartOpen, setIsCartOpen, checkoutStep, setCheckoutStep, lang, ui, t, auth, cart,
   updateQuantity, removeFromCart, addToCart, setActiveProduct, getItemPrice,
   subtotal, finalTotal, loyaltyDiscount, setLoyaltyDiscount, storeSettings,
-  storeOpen, getTimeBounds, isValidScheduledTime,
+  storeOpen, isMidnightTakeawayClosed = false, getTimeBounds, isValidScheduledTime,
   requestedTime, setRequestedTime, orderNote, setOrderNote, paymentMethod,
   setPaymentMethod, submitOrder, isSubmitting, placedOrder, handleCustomerPickup,
   handleRepeatOrder, getLocaleDateString, menuItems, onEditItem, onAddNewItem
@@ -142,14 +142,17 @@ export default function CheckoutSidebar({
 
   if (!isCartOpen) return null;
 
+  const canTakeawayNow = storeOpen && !isMidnightTakeawayClosed;
   const bounds = getTimeBounds
     ? getTimeBounds()
-    : { canSchedule: storeOpen, minTime: '', maxTime: '', openDisplay: '', closeDisplay: '' };
+    : { canSchedule: canTakeawayNow, minTime: '', maxTime: '', openDisplay: '', closeDisplay: '' };
   const isCustomTime = requestedTime !== 'ASAP';
   const isSelectedTimeValid = !isCustomTime
-    ? storeOpen
-    : (isValidScheduledTime ? isValidScheduledTime(requestedTime) : true);
-  const canSubmitWithTime = isCustomTime ? (bounds.canSchedule && isSelectedTimeValid) : storeOpen;
+    ? canTakeawayNow
+    : (isValidScheduledTime ? isValidScheduledTime(requestedTime) : false);
+  const canSubmitWithTime =
+    !isMidnightTakeawayClosed &&
+    (isCustomTime ? (bounds.canSchedule && isSelectedTimeValid) : canTakeawayNow);
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex justify-end">
@@ -472,7 +475,7 @@ export default function CheckoutSidebar({
                     />
                   </div>
 
-                  {(storeOpen || bounds.canSchedule) && (
+                  {(canTakeawayNow || bounds.canSchedule) && (
                     <div>
                       <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
                         {ui.timeLabel}
@@ -480,10 +483,10 @@ export default function CheckoutSidebar({
                       <div className="grid grid-cols-2 gap-2.5 mb-3">
                         <button
                           type="button"
-                          disabled={!storeOpen}
+                          disabled={!canTakeawayNow}
                           onClick={() => setRequestedTime('ASAP')}
                           className={`p-3.5 rounded-xl border text-center transition-colors font-bold uppercase tracking-wide text-xs ${
-                            requestedTime === 'ASAP' && storeOpen
+                            requestedTime === 'ASAP' && canTakeawayNow
                               ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-[#38BDF8]'
                               : 'bg-slate-900 border-white/5 text-gray-400 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed'
                           }`}
@@ -605,7 +608,27 @@ export default function CheckoutSidebar({
                     </span>
                   </div>
 
-                  {!storeOpen && !bounds.canSchedule ? (
+                  {isMidnightTakeawayClosed ? (
+                    <div className="flex flex-col gap-2 animate-fade-in-up">
+                      <button
+                        disabled
+                        className="w-full bg-amber-500/20 text-amber-300 font-black uppercase tracking-widest py-3.5 rounded-xl border border-amber-500/40 cursor-not-allowed text-xs"
+                      >
+                        {lang === 'da'
+                          ? 'BUTIKKEN ER ÅBEN — KUN BESTILLING I BUTIK'
+                          : lang === 'en'
+                          ? 'STORE IS OPEN — WALK-IN ORDERS ONLY'
+                          : 'ΤΟ ΚΑΤΑΣΤΗΜΑ ΕΙΝΑΙ ΑΝΟΙΧΤΟ — ΜΟΝΟ ΣΤΟ ΚΑΤΑΣΤΗΜΑ'}
+                      </button>
+                      <p className="text-xs text-amber-200/90 font-bold text-center leading-relaxed">
+                        {lang === 'da'
+                          ? 'Efter midnat (fre/lør nat) er online takeaway lukket. Kom forbi Ved Stranden 21 — vi har åbent!'
+                          : lang === 'en'
+                          ? 'Online takeaway is paused after midnight (Fri/Sat night). Visit us at Ved Stranden 21 — we are open!'
+                          : 'Το online takeaway κλείνει μετά τα μεσάνυχτα (Παρ/Σαβ βράδυ). Ελάτε από το κατάστημα (Ved Stranden 21) — είμαστε ανοιχτά!'}
+                      </p>
+                    </div>
+                  ) : !storeOpen && !bounds.canSchedule ? (
                     <div className="flex flex-col gap-2 animate-fade-in-up">
                       <button
                         disabled
