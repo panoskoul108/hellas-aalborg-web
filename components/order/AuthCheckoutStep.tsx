@@ -32,7 +32,26 @@ export default function AuthCheckoutStep({
     setResetMode(false);
     setResetSent(false);
     setResetError('');
+    if (auth.setVerificationSent) auth.setVerificationSent(false);
   }, []);
+
+  const verifyTexts = {
+    da: {
+      title: 'Bekræft din e-mail',
+      desc: `Vi har sendt et bekræftelseslink til ${auth.email}. Klik på linket i din indbakke (tjek evt. spam) for at aktivere din konto og få dine 35 DKK i velkomstbonus!`,
+      goToLogin: 'Gå til login',
+    },
+    en: {
+      title: 'Verify your email',
+      desc: `We sent a confirmation link to ${auth.email}. Click the link in your inbox (check spam if needed) to activate your account and unlock your 35 DKK bonus!`,
+      goToLogin: 'Go to login',
+    },
+    el: {
+      title: 'Επιβεβαίωσε το email σου',
+      desc: `Στείλαμε σύνδεσμο επιβεβαίωσης στο ${auth.email}. Πάτα το link στα εισερχόμενά σου (έλεγξε και τα spam) για να ενεργοποιηθεί ο λογαριασμός σου και τα 35 DKK δώρο!`,
+      goToLogin: 'Μετάβαση στη σύνδεση',
+    },
+  }[lang];
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +103,37 @@ export default function AuthCheckoutStep({
         </div>
       </div>
 
-      {!showAuthForm ? (
+      {auth.verificationSent ? (
+        <div className="flex flex-col gap-4 animate-fade-in">
+          <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-6 text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto text-2xl">
+              ✉️
+            </div>
+            <h3 className="text-base font-black text-white uppercase tracking-wide">
+              {verifyTexts.title}
+            </h3>
+            <p className="text-xs text-gray-300 leading-relaxed">{verifyTexts.desc}</p>
+            <button
+              type="button"
+              onClick={() => {
+                auth.setVerificationSent(false);
+                auth.setAuthMode('login');
+              }}
+              className="w-full bg-[#38BDF8] hover:bg-sky-400 text-[#0B1120] font-bold py-3.5 rounded-xl text-xs uppercase tracking-wide transition-colors"
+            >
+              {verifyTexts.goToLogin}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onProceedToCheckout}
+            className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 rounded-xl border border-white/5 uppercase tracking-wide transition-colors"
+          >
+            {ui.guestCheckout}
+          </button>
+        </div>
+      ) : !showAuthForm ? (
         <div className="flex flex-col gap-4 mt-2 animate-fade-in">
           <button
             onClick={() => setShowAuthForm(true)}
