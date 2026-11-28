@@ -34,7 +34,7 @@ export default function OrderPage() {
   const ui = dict[lang];
 
   // --- HOOKS ---
-  const { storeOpen, generateTimeSlots, getTimeBounds, isValidScheduledTime } = useStore(ui);
+  const { storeOpen, isMidnightTakeawayClosed, generateTimeSlots, getTimeBounds, isValidScheduledTime } = useStore(ui);
   const auth = useAuth();
   const [loyaltyDiscount, setLoyaltyDiscount] = useState(0);
 
@@ -263,6 +263,15 @@ export default function OrderPage() {
 
   const submitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isMidnightTakeawayClosed) {
+      return alert(
+        lang === 'da'
+          ? 'Butikken er åben! Efter midnat modtager vi kun bestillinger direkte i restauranten på Ved Stranden 21.'
+          : lang === 'en'
+          ? 'The restaurant is open! After midnight we only accept walk-in orders directly at Ved Stranden 21.'
+          : 'Το κατάστημα είναι ανοιχτό! Μετά τα μεσάνυχτα δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'
+      );
+    }
     if (requestedTime === 'ASAP' && !storeOpen) return alert(ui.closedStore);
     if (requestedTime !== 'ASAP' && isValidScheduledTime && !isValidScheduledTime(requestedTime)) {
       return alert(
@@ -496,6 +505,16 @@ export default function OrderPage() {
             {!storeOpen && !isScheduledOpen && <span className="text-gray-600">•</span>}
             {!storeOpen && !isScheduledOpen && <span>{t.opensAt}</span>}
           </div>
+
+          {storeOpen && isMidnightTakeawayClosed && (
+            <div className="mb-5 bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 rounded-xl text-xs font-bold leading-relaxed">
+              {lang === 'da'
+                ? '🟢 Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
+                : lang === 'en'
+                ? '🟢 We are open! After midnight (Fri/Sat night) we only take orders directly at the counter at Ved Stranden 21.'
+                : '🟢 Το κατάστημα είναι ανοιχτό! Μετά τις 00:00 (Παρ/Σαβ βράδυ) δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-300 mb-8">
             <a
@@ -791,6 +810,7 @@ export default function OrderPage() {
         setLoyaltyDiscount={setLoyaltyDiscount}
         storeSettings={storeSettings}
         storeOpen={storeOpen}
+        isMidnightTakeawayClosed={isMidnightTakeawayClosed}
         generateTimeSlots={generateTimeSlots}
         getTimeBounds={getTimeBounds}
         isValidScheduledTime={isValidScheduledTime}
