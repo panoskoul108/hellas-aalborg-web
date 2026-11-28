@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 
 export function useStore(ui: any) {
   const [storeOpen, setStoreOpen] = useState(false);
+  const [isMidnightTakeawayClosed, setIsMidnightTakeawayClosed] = useState(false);
   const [todayOpenTime, setTodayOpenTime] = useState('16:00');
   const [todayCloseTime, setTodayCloseTime] = useState('22:00');
   const [isClosedToday, setIsClosedToday] = useState(false);
@@ -11,6 +12,13 @@ export function useStore(ui: any) {
   const getCopenhagenNow = () => {
     const nowStr = new Date().toLocaleString('en-US', { timeZone: 'Europe/Copenhagen' });
     return new Date(nowStr);
+  };
+
+  // Σάββατο πρωί (6) & Κυριακή πρωί (0) από 00:00 έως 05:59 (βράδυ Παρασκευής & Σαββάτου μετά τις 12)
+  const checkMidnightTakeawayCutoff = (now: Date) => {
+    const jsDay = now.getDay();
+    const hour = now.getHours();
+    return (jsDay === 6 || jsDay === 0) && hour >= 0 && hour < 6;
   };
 
   const toMinutes = (hhmm: string) => {
@@ -25,9 +33,8 @@ export function useStore(ui: any) {
     return `${h}:${m}`;
   };
 
-  // Υπολογίζει το επιτρεπτό εύρος ωρών (ακριβές λεπτό) για προγραμματισμένη παραγγελία
   const getTimeBounds = () => {
-    if (isClosedToday || !isAcceptingOrders) {
+    if (isClosedToday || !isAcceptingOrders || isMidnightTakeawayClosed) {
       return {
         canSchedule: false,
         minTime: '',
@@ -42,7 +49,7 @@ export function useStore(ui: any) {
 
     const openMins = toMinutes(todayOpenTime);
     let closeMins = toMinutes(todayCloseTime);
-    const isNightShift = closeMins < openMins; // π.χ. 17:00 - 05:00
+    const isNightShift = closeMins < openMins;
 
     if (isNightShift) {
       closeMins += 1440;
@@ -53,31 +60,35 @@ export function useStore(ui: any) {
       adjustedCurrent += 1440;
     }
 
-    // Ελάχιστη ώρα: είτε το άνοιγμα + 15', είτε τώρα + 20' (όποιο είναι μεγαλύτερο)
+    // Για Παρασκευή & Σάββατο βράδυ, κόβουμε τις online προπαραγγελίες στις 23:59 (1439')
+    const nowDay = now.getDay();
+    const isFriOrSatEvening = (nowDay === 5 || nowDay === 6) && now.getHours() >= 6;
+    const effectiveMaxCloseMins = isFriOrSatEvening ? Math.min(closeMins, 1439) : closeMins;
+
     const earliestOrderMins = Math.max(openMins + 15, adjustedCurrent + 20);
 
-    if (earliestOrderMins > closeMins) {
+    if (earliestOrderMins > effectiveMaxCloseMins) {
       return {
         canSchedule: false,
         minTime: '',
         maxTime: '',
         openDisplay: todayOpenTime.slice(0, 5),
-        closeDisplay: todayCloseTime.slice(0, 5),
+        closeDisplay: isFriOrSatEvening ? '23:59' : todayCloseTime.slice(0, 5),
       };
     }
 
     return {
       canSchedule: true,
       minTime: fromMinutes(earliestOrderMins),
-      maxTime: fromMinutes(closeMins),
+      maxTime: fromMinutes(effectiveMaxCloseMins),
       openDisplay: fromMinutes(earliestOrderMins),
-      closeDisplay: todayCloseTime.slice(0, 5),
+      closeDisplay: isFriOrSatEvening ? '23:59' : todayCloseTime.slice(0, 5),
     };
   };
 
-  // Ελέγχει αν η ώρα (π.χ. "20:37") που διάλεξε ο πελάτης είναι έγκυρη & εντός ωραρίου
   const isValidScheduledTime = (selectedTime: string) => {
-    if (!selectedTime || selectedTime === 'ASAP') return storeOpen;
+    if (isMidnightTakeawayClosed) return false;
+    if (!selectedTime || selectedTime === 'ASAP') return storeOpen && !isMidnightTakeawayClosed;
     if (!/^\d{2}:\d{2}$/.test(selectedTime)) return false;
 
     const bounds = getTimeBounds();
@@ -88,22 +99,25 @@ export function useStore(ui: any) {
     const isNightShift = closeMins < openMins;
     if (isNightShift) closeMins += 1440;
 
+    const now = getCopenhagenNow();
+    const nowDay = now.getDay();
+    const isFriOrSatEvening = (nowDay === 5 || nowDay === 6) && now.getHours() >= 6;
+    const effectiveMaxCloseMins = isFriOrSatEvening ? Math.min(closeMins, 1439) : closeMins;
+
     let selMins = toMinutes(selectedTime);
     if (isNightShift && selMins < openMins) {
       selMins += 1440;
     }
 
-    const now = getCopenhagenNow();
     let adjustedCurrent = now.getHours() * 60 + now.getMinutes();
     if (isNightShift && adjustedCurrent < openMins) {
       adjustedCurrent += 1440;
     }
 
     const minAllowed = Math.max(openMins + 15, adjustedCurrent + 20);
-    return selMins >= minAllowed && selMins <= closeMins;
+    return selMins >= minAllowed && selMins <= effectiveMaxCloseMins;
   };
 
-  // Κρατάμε και το generateTimeSlots για συμβατότητα αν καλείται κάπου αλλού
   const generateTimeSlots = () => {
     const slots = [{ value: 'ASAP', label: ui?.asap || 'ASAP' }];
     const bounds = getTimeBounds();
@@ -122,6 +136,8 @@ export function useStore(ui: any) {
         const currentHour = now.getHours();
         let jsDay = now.getDay();
 
+        setIsMidnightTakeawayClosed(checkMidnightTakeawayCutoff(now));
+
         // Night shift: 00:00 - 05:59 ανήκει στη βάρδια της προηγούμενης ημέρας
         if (currentHour >= 0 && currentHour < 6) {
           jsDay = jsDay - 1;
@@ -132,7 +148,7 @@ export function useStore(ui: any) {
 
         const [hoursRes, settingsRes] = await Promise.all([
           supabase.from('store_hours').select('*').eq('day_of_week', dbDay).single(),
-          supabase.from('store_settings').select('accepting_orders').eq('id', 1).single()
+          supabase.from('store_settings').select('accepting_orders').eq('id', 1).single(),
         ]);
 
         if (!isMounted) return;
@@ -166,6 +182,7 @@ export function useStore(ui: any) {
             isTimeOpen = currentAdjusted >= openMins && currentAdjusted <= closeMins;
           }
 
+          // Το storeOpen δείχνει αν το ΜΑΓΑΖΙ είναι ανοιχτό (παραμένει true και μετά τα μεσάνυχτα!)
           setStoreOpen(isTimeOpen && accepting);
         }
       } catch (error) {
@@ -179,9 +196,13 @@ export function useStore(ui: any) {
 
     const channel = supabase
       .channel('public:store_settings:listener')
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'store_settings', filter: 'id=eq.1' }, () => {
-        checkStoreStatus();
-      })
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'store_settings', filter: 'id=eq.1' },
+        () => {
+          checkStoreStatus();
+        }
+      )
       .subscribe();
 
     return () => {
@@ -193,6 +214,7 @@ export function useStore(ui: any) {
 
   return {
     storeOpen,
+    isMidnightTakeawayClosed,
     generateTimeSlots,
     getTimeBounds,
     isValidScheduledTime,
