@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import LoyaltyWallet from './LoyaltyWallet';
 import SmartUpsell from './SmartUpsell';
 import SupportChatView from './SupportChatView';
@@ -670,14 +671,12 @@ export default function CheckoutSidebar({
                   )}
 
                   <div className="text-center mt-3">
-                    <a
-                      href="/privacy.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      href="/privacy"
                       className="text-[9px] font-bold uppercase tracking-widest text-gray-500 hover:text-gray-300 transition-colors"
                     >
                       Privacy Policy & Terms (Nordic-mythos 1 ApS)
-                    </a>
+                    </Link>
                   </div>
                 </div>
               )}
