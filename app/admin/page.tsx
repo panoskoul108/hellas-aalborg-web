@@ -260,7 +260,12 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleAcceptOrder = async (order: any, exactTime: string | null, addedMins: number = 0) => {
+  const handleAcceptOrder = async (
+    order: any,
+    exactTime: string | null,
+    addedMins: number = 0,
+    shouldPrint: boolean = true
+  ) => {
     let confirmedTime = exactTime;
     const acceptedAsASAP = !exactTime;
 
@@ -282,8 +287,10 @@ export default function AdminDashboard() {
 
     try {
       await updateOrderAdmin(order.id, { status: 'preparing', requested_time: confirmedTime });
-      setActivePrintOrder(updatedOrder);
-      setIsPrinting(true);
+      if (shouldPrint) {
+        setActivePrintOrder(updatedOrder);
+        setIsPrinting(true);
+      }
       setSelectedOrder(null);
     } catch (error: any) {
       alert("Σφάλμα (Action): " + error.message);
@@ -627,7 +634,14 @@ export default function AdminDashboard() {
                         </div>
                         <OrderTimer createdAt={order.created_at} requestedTime={order.requested_time} status={order.status} />
                       </div>
-                      <OrderCard order={order} onCancel={handleCancelOrder} onAccept={(exactTime: string | null, mins: number) => handleAcceptOrder(order, exactTime, mins)} onView={() => setSelectedOrder(order)} />
+                      <OrderCard
+                        order={order}
+                        onCancel={handleCancelOrder}
+                        onAccept={(exactTime: string | null, mins: number, shouldPrint: boolean = true) =>
+                          handleAcceptOrder(order, exactTime, mins, shouldPrint)
+                        }
+                        onView={() => setSelectedOrder(order)}
+                      />
                     </div>
                   ))}
                 </div>
