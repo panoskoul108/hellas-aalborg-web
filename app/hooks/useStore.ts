@@ -8,17 +8,12 @@ export function useStore(ui: any) {
   const [todayCloseTime, setTodayCloseTime] = useState('22:00');
   const [isClosedToday, setIsClosedToday] = useState(false);
   const [isAcceptingOrders, setIsAcceptingOrders] = useState(true);
+  const [midnightEnabled, setMidnightEnabled] = useState(true);
+  const [midnightCutoffTime, setMidnightCutoffTime] = useState('00:00');
 
   const getCopenhagenNow = () => {
     const nowStr = new Date().toLocaleString('en-US', { timeZone: 'Europe/Copenhagen' });
     return new Date(nowStr);
-  };
-
-  // Σάββατο πρωί (6) & Κυριακή πρωί (0) από 00:00 έως 05:59 (βράδυ Παρασκευής & Σαββάτου μετά τις 12)
-  const checkMidnightTakeawayCutoff = (now: Date) => {
-    const jsDay = now.getDay();
-    const hour = now.getHours();
-    return (jsDay === 6 || jsDay === 0) && hour >= 0 && hour < 6;
   };
 
   const toMinutes = (hhmm: string) => {
@@ -31,6 +26,18 @@ export function useStore(ui: any) {
     const h = Math.floor(normalized / 60).toString().padStart(2, '0');
     const m = (normalized % 60).toString().padStart(2, '0');
     return `${h}:${m}`;
+  };
+
+  // Σάββατο πρωί (6) & Κυριακή πρωί (0) από την ώρα cutoff (π.χ. 00:00) έως 05:59
+  const checkMidnightTakeawayCutoff = (now: Date, enabled: boolean, cutoffStr: string) => {
+    if (!enabled) return false;
+    const jsDay = now.getDay();
+    const hour = now.getHours();
+    if ((jsDay !== 6 && jsDay !== 0) || hour >= 6) return false;
+
+    const currentMins = hour * 60 + now.getMinutes();
+    const cutoffMins = toMinutes(cutoffStr || '00:00');
+    return currentMins >= cutoffMins;
   };
 
   const getTimeBounds = () => {
@@ -60,10 +67,13 @@ export function useStore(ui: any) {
       adjustedCurrent += 1440;
     }
 
-    // Για Παρασκευή & Σάββατο βράδυ, κόβουμε τις online προπαραγγελίες στις 23:59 (1439')
+    // Για Παρασκευή & Σάββατο βράδυ, κόβουμε τις online προπαραγγελίες στην ώρα cutoff (αν είναι ενεργό)
     const nowDay = now.getDay();
-    const isFriOrSatEvening = (nowDay === 5 || nowDay === 6) && now.getHours() >= 6;
-    const effectiveMaxCloseMins = isFriOrSatEvening ? Math.min(closeMins, 1439) : closeMins;
+    const isFriOrSatEvening = midnightEnabled && (nowDay === 5 || nowDay === 6) && now.getHours() >= 6;
+    const cutoffExtendedMins = 1440 + toMinutes(midnightCutoffTime || '00:00') - 1;
+    const effectiveMaxCloseMins = isFriOrSatEvening
+      ? Math.min(closeMins, cutoffExtendedMins)
+      : closeMins;
 
     const earliestOrderMins = Math.max(openMins + 15, adjustedCurrent + 20);
 
@@ -73,7 +83,9 @@ export function useStore(ui: any) {
         minTime: '',
         maxTime: '',
         openDisplay: todayOpenTime.slice(0, 5),
-        closeDisplay: isFriOrSatEvening ? '23:59' : todayCloseTime.slice(0, 5),
+        closeDisplay: isFriOrSatEvening
+          ? fromMinutes(effectiveMaxCloseMins)
+          : todayCloseTime.slice(0, 5),
       };
     }
 
@@ -82,7 +94,9 @@ export function useStore(ui: any) {
       minTime: fromMinutes(earliestOrderMins),
       maxTime: fromMinutes(effectiveMaxCloseMins),
       openDisplay: fromMinutes(earliestOrderMins),
-      closeDisplay: isFriOrSatEvening ? '23:59' : todayCloseTime.slice(0, 5),
+      closeDisplay: isFriOrSatEvening
+        ? fromMinutes(effectiveMaxCloseMins)
+        : todayCloseTime.slice(0, 5),
     };
   };
 
@@ -101,8 +115,11 @@ export function useStore(ui: any) {
 
     const now = getCopenhagenNow();
     const nowDay = now.getDay();
-    const isFriOrSatEvening = (nowDay === 5 || nowDay === 6) && now.getHours() >= 6;
-    const effectiveMaxCloseMins = isFriOrSatEvening ? Math.min(closeMins, 1439) : closeMins;
+    const isFriOrSatEvening = midnightEnabled && (nowDay === 5 || nowDay === 6) && now.getHours() >= 6;
+    const cutoffExtendedMins = 1440 + toMinutes(midnightCutoffTime || '00:00') - 1;
+    const effectiveMaxCloseMins = isFriOrSatEvening
+      ? Math.min(closeMins, cutoffExtendedMins)
+      : closeMins;
 
     let selMins = toMinutes(selectedTime);
     if (isNightShift && selMins < openMins) {
@@ -136,8 +153,6 @@ export function useStore(ui: any) {
         const currentHour = now.getHours();
         let jsDay = now.getDay();
 
-        setIsMidnightTakeawayClosed(checkMidnightTakeawayCutoff(now));
-
         // Night shift: 00:00 - 05:59 ανήκει στη βάρδια της προηγούμενης ημέρας
         if (currentHour >= 0 && currentHour < 6) {
           jsDay = jsDay - 1;
@@ -148,7 +163,11 @@ export function useStore(ui: any) {
 
         const [hoursRes, settingsRes] = await Promise.all([
           supabase.from('store_hours').select('*').eq('day_of_week', dbDay).single(),
-          supabase.from('store_settings').select('accepting_orders').eq('id', 1).single(),
+          supabase
+            .from('store_settings')
+            .select('accepting_orders, midnight_cutoff_enabled, midnight_cutoff_time')
+            .eq('id', 1)
+            .single(),
         ]);
 
         if (!isMounted) return;
@@ -156,7 +175,13 @@ export function useStore(ui: any) {
         const hoursData = hoursRes.data;
         const settingsData = settingsRes.data;
         const accepting = settingsData?.accepting_orders ?? true;
+        const mEnabled = settingsData?.midnight_cutoff_enabled ?? true;
+        const mTime = (settingsData?.midnight_cutoff_time || '00:00').slice(0, 5);
+
         setIsAcceptingOrders(accepting);
+        setMidnightEnabled(mEnabled);
+        setMidnightCutoffTime(mTime);
+        setIsMidnightTakeawayClosed(checkMidnightTakeawayCutoff(now, mEnabled, mTime));
 
         if (hoursData) {
           setTodayOpenTime(hoursData.open_time);
@@ -182,7 +207,6 @@ export function useStore(ui: any) {
             isTimeOpen = currentAdjusted >= openMins && currentAdjusted <= closeMins;
           }
 
-          // Το storeOpen δείχνει αν το ΜΑΓΑΖΙ είναι ανοιχτό (παραμένει true και μετά τα μεσάνυχτα!)
           setStoreOpen(isTimeOpen && accepting);
         }
       } catch (error) {
