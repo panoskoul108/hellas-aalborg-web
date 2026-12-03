@@ -114,15 +114,15 @@ function TvMenuBoardInner() {
   const [tvScreen, setTvScreen] = useState<TvKey>(initialTv);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSavingCloud, setIsSavingCloud] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [lastSync, setLastSync] = useState('');
 
-  // Κρυφό panel επεξεργασίας (ανοίγει με 'E' ή 3 κλικ στο λογότυπο/header)
   const [editorOpen, setEditorOpen] = useState<boolean>(searchParams.get('edit') === '1');
   const [editorTab, setEditorTab] = useState<'categories' | 'items' | 'display'>('categories');
   const [selectedCategoryForItems, setSelectedCategoryForItems] = useState<string>('');
   const [statusMessage, setStatusMessage] = useState<string>('');
 
-  // Ρυθμίσεις οθόνης
   const [activeCategories, setActiveCategories] = useState<string[]>(
     DEFAULT_TV_LAYOUTS[initialTv].categories
   );
@@ -135,58 +135,108 @@ function TvMenuBoardInner() {
     DEFAULT_TV_LAYOUTS[initialTv].showStoreCard
   );
 
-  // Φόρτωση αποθηκευμένης διάταξης ανά οθόνη (tv=1 ή tv=2)
-  const loadLayoutForTv = useCallback(
-    (tv: TvKey, overrideLang?: LangKey) => {
+  const applyLayoutObject = useCallback(
+    (tv: TvKey, parsed?: Partial<TvSavedLayout> | null, overrideLang?: LangKey) => {
       const fallback = DEFAULT_TV_LAYOUTS[tv];
-      try {
-        const raw = localStorage.getItem(getStorageKey(tv));
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<TvSavedLayout>;
-          setActiveCategories(
-            Array.isArray(parsed.categories) && parsed.categories.length > 0
-              ? parsed.categories
-              : fallback.categories
-          );
-          setHiddenItemIds(
-            Array.isArray(parsed.hiddenItemIds) ? parsed.hiddenItemIds : fallback.hiddenItemIds
-          );
-          setLang(overrideLang || parsed.lang || fallback.lang);
-          setSize(parsed.size || fallback.size);
-          setShowStoreCard(
-            typeof parsed.showStoreCard === 'boolean'
-              ? parsed.showStoreCard
-              : fallback.showStoreCard
-          );
-          return;
-        }
-      } catch {
-        // αγνόηση σφαλμάτων storage
-      }
-      setActiveCategories(fallback.categories);
-      setHiddenItemIds(fallback.hiddenItemIds);
-      setLang(overrideLang || fallback.lang);
-      setSize(fallback.size);
-      setShowStoreCard(fallback.showStoreCard);
+      setActiveCategories(
+        Array.isArray(parsed?.categories) && parsed!.categories!.length > 0
+          ? parsed!.categories!
+          : fallback.categories
+      );
+      setHiddenItemIds(
+        Array.isArray(parsed?.hiddenItemIds) ? parsed!.hiddenItemIds! : fallback.hiddenItemIds
+      );
+      setLang(overrideLang || parsed?.lang || fallback.lang);
+      setSize(parsed?.size || fallback.size);
+      setShowStoreCard(
+        typeof parsed?.showStoreCard === 'boolean'
+          ? parsed!.showStoreCard!
+          : fallback.showStoreCard
+      );
     },
     []
   );
 
-  // Αποθήκευση κάθε live αλλαγής αυτόματα στο localStorage
-  useEffect(() => {
+  // Φόρτωση διάταξης: Πρώτα από Supabase, αλλιώς localStorage, αλλιώς Default
+  const loadLayoutForTv = useCallback(
+    async (tv: TvKey, overrideLang?: LangKey) => {
+      try {
+        const { data, error } = await supabase
+          .from('store_settings')
+          .select('tv_layouts')
+          .eq('id', 1)
+          .single();
+
+        if (!error && data?.tv_layouts && data.tv_layouts[tv]) {
+          const cloudLayout = data.tv_layouts[tv] as Partial<TvSavedLayout>;
+          applyLayoutObject(tv, cloudLayout, overrideLang);
+          localStorage.setItem(getStorageKey(tv), JSON.stringify(cloudLayout));
+          setHasUnsavedChanges(false);
+          return;
+        }
+      } catch {
+        // Fallback σε localStorage αν η στήλη δεν υπάρχει ακόμα
+      }
+
+      try {
+        const raw = localStorage.getItem(getStorageKey(tv));
+        if (raw) {
+          applyLayoutObject(tv, JSON.parse(raw), overrideLang);
+          setHasUnsavedChanges(false);
+          return;
+        }
+      } catch {
+        // αγνόηση
+      }
+
+      applyLayoutObject(tv, null, overrideLang);
+      setHasUnsavedChanges(false);
+    },
+    [applyLayoutObject]
+  );
+
+  // Αποθήκευση ΜΟΝΙΜΑ στη Supabase (για όλες τις οθόνες & μετά από κάθε refresh)
+  const saveLayoutToSupabase = async () => {
+    setIsSavingCloud(true);
     try {
-      const payload: TvSavedLayout = {
+      const currentPayload: TvSavedLayout = {
         categories: activeCategories,
         hiddenItemIds,
         lang,
         size,
         showStoreCard,
       };
-      localStorage.setItem(getStorageKey(tvScreen), JSON.stringify(payload));
-    } catch {
-      // αγνόηση σφαλμάτων storage
+
+      const { data: existingRow } = await supabase
+        .from('store_settings')
+        .select('tv_layouts')
+        .eq('id', 1)
+        .single();
+
+      const mergedLayouts = {
+        ...(existingRow?.tv_layouts || {}),
+        [tvScreen]: currentPayload,
+      };
+
+      const { error } = await supabase
+        .from('store_settings')
+        .update({ tv_layouts: mergedLayouts })
+        .eq('id', 1);
+
+      if (error) throw error;
+
+      localStorage.setItem(getStorageKey(tvScreen), JSON.stringify(currentPayload));
+      setHasUnsavedChanges(false);
+      notify(`Αποθηκεύτηκε μόνιμα για TV ${tvScreen}!`);
+    } catch (err: any) {
+      alert(
+        '⚠️ Δεν αποθηκεύτηκε στη Supabase. Βεβαιώσου ότι έχεις τρέξει το ALTER TABLE για το tv_layouts: ' +
+          (err?.message || '')
+      );
+    } finally {
+      setIsSavingCloud(false);
     }
-  }, [tvScreen, activeCategories, hiddenItemIds, lang, size, showStoreCard]);
+  };
 
   useEffect(() => {
     const nextTv: TvKey = searchParams.get('tv') === '2' ? '2' : '1';
@@ -224,11 +274,16 @@ function TvMenuBoardInner() {
 
   useEffect(() => {
     fetchMenu();
-    const interval = setInterval(fetchMenu, 60000);
+    const interval = setInterval(() => {
+      fetchMenu();
+      // Αν δεν υπάρχουν μη αποθηκευμένες αλλαγές στον editor, συγχρονίζει και τη διάταξη από τη βάση
+      if (!editorOpen && !hasUnsavedChanges) {
+        loadLayoutForTv(tvScreen);
+      }
+    }, 60000);
     return () => clearInterval(interval);
-  }, [fetchMenu]);
+  }, [fetchMenu, editorOpen, hasUnsavedChanges, loadLayoutForTv, tvScreen]);
 
-  // Κρυφό άνοιγμα/κλείσιμο με πλήκτρο 'E'
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -248,7 +303,6 @@ function TvMenuBoardInner() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Όλες οι διαθέσιμες κατηγορίες από τη βάση
   const allDbCategories = useMemo(() => {
     const set = new Set<string>();
     menuItems.forEach((item) => {
@@ -270,10 +324,9 @@ function TvMenuBoardInner() {
     setStatusMessage(msg);
     setTimeout(() => {
       setStatusMessage((curr) => (curr === msg ? '' : curr));
-    }, 2200);
+    }, 3000);
   };
 
-  // Μετακίνηση κατηγορίας πάνω / κάτω (αλλάζει άμεσα θέση στο board)
   const moveCategory = (index: number, direction: -1 | 1) => {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= activeCategories.length) return;
@@ -283,10 +336,9 @@ function TvMenuBoardInner() {
       copyArr.splice(targetIndex, 0, moved);
       return copyArr;
     });
-    notify('Η θέση της κατηγορίας ενημερώθηκε');
+    setHasUnsavedChanges(true);
   };
 
-  // Προσθήκη κατηγορίας στην οθόνη
   const addCategoryToScreen = (catUpper: string) => {
     if (!catUpper) return;
     const normalized = catUpper.toUpperCase().trim();
@@ -296,26 +348,23 @@ function TvMenuBoardInner() {
     }
     setActiveCategories((prev) => [...prev, normalized]);
     setSelectedCategoryForItems(normalized);
-    notify(`Προστέθηκε: ${normalized}`);
+    setHasUnsavedChanges(true);
   };
 
-  // Αφαίρεση κατηγορίας από την οθόνη
   const removeCategoryFromScreen = (catUpper: string) => {
     const normalized = catUpper.toUpperCase().trim();
     setActiveCategories((prev) =>
       prev.filter((c) => c.toUpperCase().trim() !== normalized)
     );
-    notify(`Αφαιρέθηκε: ${normalized}`);
+    setHasUnsavedChanges(true);
   };
 
-  // Εναλλαγή εμφάνισης/απόκρυψης προϊόντος στην οθόνη
   const toggleHideItem = (itemId: string | number) => {
     setHiddenItemIds((prev) => {
       const exists = prev.includes(itemId);
-      const next = exists ? prev.filter((id) => id !== itemId) : [...prev, itemId];
-      notify(exists ? 'Το προϊόν επανήλθε' : 'Το προϊόν κρύφτηκε από την οθόνη');
-      return next;
+      return exists ? prev.filter((id) => id !== itemId) : [...prev, itemId];
     });
+    setHasUnsavedChanges(true);
   };
 
   const resetCurrentScreen = () => {
@@ -326,7 +375,8 @@ function TvMenuBoardInner() {
     setLang(fallback.lang);
     setSize(fallback.size);
     setShowStoreCard(fallback.showStoreCard);
-    notify(`Επαναφορά TV ${tvScreen} στις προεπιλογές`);
+    setHasUnsavedChanges(true);
+    notify(`Επαναφορά προεπιλογών (πάτα Αποθήκευση για μόνιμα)`);
   };
 
   const copy = COPY[lang];
@@ -406,14 +456,12 @@ function TvMenuBoardInner() {
       {editorOpen && (
         <div className="bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl">
           <div className="max-w-[1880px] mx-auto flex flex-col gap-3">
-            {/* ΠΑΝΩ ΜΠΑΡΑ ΕΠΙΛΟΓΩΝ PANEL */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-black uppercase tracking-widest text-sky-300 bg-sky-500/15 border border-sky-400/30 px-2.5 py-1 rounded">
                   LIVE TV EDITOR
                 </span>
 
-                {/* Εναλλαγή Οθόνης 1 / 2 */}
                 <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-lg">
                   {(['1', '2'] as TvKey[]).map((k) => (
                     <button
@@ -434,7 +482,6 @@ function TvMenuBoardInner() {
                   ))}
                 </div>
 
-                {/* Καρτέλες Editor */}
                 <div className="flex items-center gap-1 ml-1">
                   <button
                     type="button"
@@ -481,29 +528,47 @@ function TvMenuBoardInner() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  onClick={saveLayoutToSupabase}
+                  disabled={isSavingCloud}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-colors shadow-md ${
+                    hasUnsavedChanges
+                      ? 'bg-emerald-500 hover:bg-emerald-400 text-[#07192c] animate-pulse'
+                      : 'bg-emerald-600/80 hover:bg-emerald-500 text-white'
+                  }`}
+                >
+                  {isSavingCloud
+                    ? 'Αποθήκευση...'
+                    : hasUnsavedChanges
+                    ? '💾 Αποθήκευση Μόνιμα*'
+                    : '💾 Αποθηκευμένο'}
+                </button>
+
+                <button
+                  type="button"
                   onClick={fetchMenu}
-                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-sky-200"
+                  className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-sky-200"
                 >
                   ↻ Sync ({lastSync || '--:--'})
                 </button>
+
                 <button
                   type="button"
                   onClick={resetCurrentScreen}
-                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs font-bold text-amber-200 border border-amber-400/30"
+                  className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs font-bold text-amber-200 border border-amber-400/30"
                 >
                   Επαναφορά
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setEditorOpen(false)}
-                  className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold text-white"
+                  className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold text-white"
                 >
-                  ✕ Κλείσιμο (E)
+                  ✕ (E)
                 </button>
               </div>
             </div>
 
-            {/* TAB 1: ΜΕΤΑΚΙΝΗΣΗ ΠΛΑΙΣΙΩΝ / ΠΡΟΣΘΗΚΗ / ΑΦΑΙΡΕΣΗ ΚΑΤΗΓΟΡΙΩΝ */}
             {editorTab === 'categories' && (
               <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -511,26 +576,23 @@ function TvMenuBoardInner() {
                     Ενεργές κατηγορίες στην TV {tvScreen} (χρησιμοποίησε ▲ ▼ για αλλαγή θέσης):
                   </span>
 
-                  <div className="flex items-center gap-2">
-                    <select
-                      id="add-tv-category-select"
-                      defaultValue=""
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          addCategoryToScreen(e.target.value);
-                          e.target.value = '';
-                        }
-                      }}
-                      className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 text-xs font-semibold outline-none"
-                    >
-                      <option value="">+ Προσθήκη κατηγορίας...</option>
-                      {availableToAdd.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        addCategoryToScreen(e.target.value);
+                        e.target.value = '';
+                      }
+                    }}
+                    className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 text-xs font-semibold outline-none"
+                  >
+                    <option value="">+ Προσθήκη κατηγορίας...</option>
+                    {availableToAdd.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
@@ -545,7 +607,6 @@ function TvMenuBoardInner() {
                         disabled={idx === 0}
                         onClick={() => moveCategory(idx, -1)}
                         className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200 font-bold"
-                        title="Μετακίνηση νωρίτερα"
                       >
                         ▲
                       </button>
@@ -554,7 +615,6 @@ function TvMenuBoardInner() {
                         disabled={idx === activeCategories.length - 1}
                         onClick={() => moveCategory(idx, 1)}
                         className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200 font-bold"
-                        title="Μετακίνηση αργότερα"
                       >
                         ▼
                       </button>
@@ -562,7 +622,6 @@ function TvMenuBoardInner() {
                         type="button"
                         onClick={() => removeCategoryFromScreen(cat)}
                         className="px-1.5 py-0.5 rounded bg-red-500/20 hover:bg-red-500/40 text-red-200 font-bold"
-                        title="Αφαίρεση από την οθόνη"
                       >
                         ✕
                       </button>
@@ -572,7 +631,6 @@ function TvMenuBoardInner() {
               </div>
             )}
 
-            {/* TAB 2: ΕΜΦΑΝΙΣΗ / ΑΠΟΚΡΥΨΗ ΠΡΟΪΟΝΤΩΝ */}
             {editorTab === 'items' && (
               <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
                 <div className="flex flex-wrap items-center gap-3">
@@ -613,7 +671,6 @@ function TvMenuBoardInner() {
               </div>
             )}
 
-            {/* TAB 3: ΜΕΓΕΘΟΣ, ΓΛΩΣΣΑ & ΚΑΡΤΑ ΚΑΤΑΣΤΗΜΑΤΟΣ */}
             {editorTab === 'display' && (
               <div className="flex flex-wrap items-center gap-4 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
                 <div className="flex items-center gap-1.5">
@@ -628,7 +685,10 @@ function TvMenuBoardInner() {
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setSize(opt.id)}
+                      onClick={() => {
+                        setSize(opt.id);
+                        setHasUnsavedChanges(true);
+                      }}
                       className={`px-2.5 py-1 rounded font-bold ${
                         size === opt.id
                           ? 'bg-sky-400 text-[#07192c]'
@@ -646,7 +706,10 @@ function TvMenuBoardInner() {
                     <button
                       key={l}
                       type="button"
-                      onClick={() => setLang(l)}
+                      onClick={() => {
+                        setLang(l);
+                        setHasUnsavedChanges(true);
+                      }}
                       className={`px-2.5 py-1 rounded font-bold uppercase ${
                         lang === l
                           ? 'bg-sky-400 text-[#07192c]'
@@ -660,7 +723,10 @@ function TvMenuBoardInner() {
 
                 <button
                   type="button"
-                  onClick={() => setShowStoreCard((prev) => !prev)}
+                  onClick={() => {
+                    setShowStoreCard((prev) => !prev);
+                    setHasUnsavedChanges(true);
+                  }}
                   className={`px-3 py-1 rounded font-bold border ${
                     showStoreCard
                       ? 'bg-sky-400 text-[#07192c] border-sky-300'
@@ -675,7 +741,7 @@ function TvMenuBoardInner() {
         </div>
       )}
 
-      {/* ΕΛΛΗΝΙΚΟΣ ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
+      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
       <header className="relative bg-white/95 border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-2.5 shadow-xs">
         <div className="h-1 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
@@ -713,7 +779,7 @@ function TvMenuBoardInner() {
         </div>
       </header>
 
-      {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ (COLUMNS ΔΙΑΤΑΞΗ ΧΩΡΙΣ ΚΕΝΕΣ ΤΡΥΠΕΣ ΜΕΤΑΞΥ ΣΕΙΡΩΝ) */}
+      {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
       <main className="flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2.5 xl:py-3">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
