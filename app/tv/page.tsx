@@ -8,7 +8,7 @@ import { translateCategory } from '../utils/orderTranslations';
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
-type TvKey = '1' | '2' | '3';
+type TvKey = '1' | '2';
 
 const HEADER_COPY: Record<
   'da' | 'en' | 'el',
@@ -32,9 +32,8 @@ const HEADER_COPY: Record<
     welcomeTitle: 'Velkommen til',
     welcomeDesc: 'Frisklavet gyros pita, pita club, portioner og kombo tilbud.',
     tvTaglines: {
-      '1': 'ÆGTE GRÆSK MAD • PITA, CLUB, PORTIONER & KOMBO',
-      '2': 'DIPS & TILBEHØR',
-      '3': 'DRIKKEVARER & KOMBO TILBUD',
+      '1': 'ÆGTE GRÆSK MAD • PITA, CLUB, PORTIONER & KOMBO TILBUD',
+      '2': 'DIPS, TILBEHØR & KOMBO TILBUD',
     },
   },
   en: {
@@ -46,9 +45,8 @@ const HEADER_COPY: Record<
     welcomeTitle: 'Welcome to',
     welcomeDesc: 'Freshly prepared gyros pita, pita club, portions & combo deals.',
     tvTaglines: {
-      '1': 'AUTHENTIC GREEK FOOD • PITA, CLUB, PORTIONS & COMBO',
-      '2': 'DIPS & SIDES',
-      '3': 'DRINKS & COMBO DEALS',
+      '1': 'AUTHENTIC GREEK FOOD • PITA, CLUB, PORTIONS & COMBO DEALS',
+      '2': 'DIPS, SIDES & COMBO DEALS',
     },
   },
   el: {
@@ -62,18 +60,18 @@ const HEADER_COPY: Record<
     tvTaglines: {
       '1': 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
       '2': 'DIPS & TILBEHØR',
-      '3': 'DRIKKEVARER & KOMBO TILBUD',
     },
   },
 };
 
 // ============================================================================
-// ΓΡΗΓΟΡΗ ΔΙΑΜΟΡΦΩΣΗ ΟΘΟΝΩΝ (ΑΛΛΑΖΕΙΣ ΕΔΩ ΣΕ 5 ΔΕΥΤΕΡΟΛΕΠΤΑ)
+// ΓΡΗΓΟΡΗ ΔΙΑΜΟΡΦΩΣΗ 2 ΟΘΟΝΩΝ (ΑΛΛΑΖΕΙΣ ΕΔΩ ΣΕ 5 ΔΕΥΤΕΡΟΛΕΠΤΑ)
 // ============================================================================
 const TV_CONFIG: Record<
   TvKey,
   {
     categories: string[];
+    featuredCategory?: string;
     showStoreCard?: boolean;
   }
 > = {
@@ -86,16 +84,12 @@ const TV_CONFIG: Record<
       'DOBBELT INDBAGT PITA (SKEPASTI)',
       'HALLOUMI PITA',
       'VEGETERIAN PITA',
-      'KOMBO TILBUD',
     ],
+    featuredCategory: 'KOMBO TILBUD',
     showStoreCard: false,
   },
   '2': {
     categories: ['DIPS', 'TILBEHØR'],
-    showStoreCard: true,
-  },
-  '3': {
-    categories: ['DRIKKEVARER', 'KOMBO TILBUD'],
     showStoreCard: true,
   },
 };
@@ -110,7 +104,7 @@ function TvMenuBoardInner() {
   const searchParams = useSearchParams();
 
   const paramTv = searchParams.get('tv');
-  const initialTv: TvKey = paramTv === '2' ? '2' : paramTv === '3' ? '3' : '1';
+  const initialTv: TvKey = paramTv === '2' ? '2' : '1';
 
   const paramLang = searchParams.get('lang');
   const initialLang: 'da' | 'en' | 'el' =
@@ -129,7 +123,7 @@ function TvMenuBoardInner() {
 
   useEffect(() => {
     const nextTv = searchParams.get('tv');
-    if (nextTv === '1' || nextTv === '2' || nextTv === '3') {
+    if (nextTv === '1' || nextTv === '2') {
       setTvScreen(nextTv);
     }
     const nextLang = searchParams.get('lang');
@@ -178,19 +172,33 @@ function TvMenuBoardInner() {
   const copy = HEADER_COPY[lang];
   const activeConfig = TV_CONFIG[tvScreen];
 
-  const categoriesWithItems = activeConfig.categories
-    .map((cat) => {
-      const normalized = cat.toUpperCase().trim();
-      const items = menuItems.filter(
-        (item) => (item.category || '').toUpperCase().trim() === normalized
-      );
-      return {
-        key: cat,
-        title: translateCategory(cat, lang),
-        items,
-      };
-    })
+  const getItemsForCategory = (catName: string) => {
+    const normalized = catName.toUpperCase().trim();
+    return menuItems.filter(
+      (item) => (item.category || '').toUpperCase().trim() === normalized
+    );
+  };
+
+  const standardCategories = activeConfig.categories
+    .map((cat) => ({
+      key: cat,
+      title: translateCategory(cat, lang),
+      items: getItemsForCategory(cat),
+    }))
     .filter((g) => g.items.length > 0);
+
+  const featuredGroup = activeConfig.featuredCategory
+    ? {
+        key: activeConfig.featuredCategory,
+        title: translateCategory(activeConfig.featuredCategory, lang),
+        items: getItemsForCategory(activeConfig.featuredCategory),
+      }
+    : null;
+
+  const hasAnyContent =
+    standardCategories.length > 0 ||
+    (featuredGroup && featuredGroup.items.length > 0) ||
+    Boolean(activeConfig.showStoreCard);
 
   const getItemTitle = (item: any) =>
     item[`title_${lang}`] || item.title_da || item.title_en || item.title_el || item.name || '';
@@ -245,7 +253,7 @@ function TvMenuBoardInner() {
         <div className="bg-[#0a2540] text-white px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs z-50 border-b border-sky-300/20">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-sky-300 uppercase tracking-wider">TV:</span>
-            {(['1', '2', '3'] as TvKey[]).map((k) => (
+            {(['1', '2'] as TvKey[]).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -314,7 +322,7 @@ function TvMenuBoardInner() {
             <button
               type="button"
               onClick={() => setShowQuickBar(false)}
-              className="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-bold"
+              className="px-2.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-bold"
             >
               ✕
             </button>
@@ -353,119 +361,204 @@ function TvMenuBoardInner() {
         </div>
       </header>
 
-      {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ ΜΕ ΣΦΙΧΤΑ ΚΕΝΑ */}
-      <main className="flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2.5 xl:py-3">
+      {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
+      <main className="flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2.5 xl:py-3 flex flex-col gap-3">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
             {copy.loading}
           </div>
-        ) : categoriesWithItems.length === 0 ? (
+        ) : !hasAnyContent ? (
           <div className="h-[65vh] flex flex-col items-center justify-center text-[#355c7d] gap-1">
             <p className="text-base font-bold">{copy.emptyScreen}</p>
             <p className="text-xs text-[#5c7d99]">{copy.emptyHint}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 xl:gap-3.5 items-start">
-            {categoriesWithItems.map((group) => (
-              <section
-                key={group.key}
-                className="bg-white rounded-xl border border-[#90caf9]/65 shadow-[0_4px_14px_rgba(13,59,102,0.06)] overflow-hidden"
-              >
-                {/* ΛΕΠΤΟΣ ΚΑΘΑΡΟΣ ΤΙΤΛΟΣ ΚΑΤΗΓΟΡΙΑΣ */}
-                <div className="bg-[#f2f9ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center">
-                  <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
-                    {group.title}
-                  </h2>
-                </div>
+          <>
+            {/* ΚΑΝΟΝΙΚΕΣ ΚΑΤΗΓΟΡΙΕΣ */}
+            {standardCategories.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 xl:gap-3.5 items-start">
+                {standardCategories.map((group) => (
+                  <section
+                    key={group.key}
+                    className="bg-white rounded-xl border border-[#90caf9]/65 shadow-[0_4px_14px_rgba(13,59,102,0.06)] overflow-hidden"
+                  >
+                    <div className="bg-[#f2f9ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center">
+                      <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
+                        {group.title}
+                      </h2>
+                    </div>
 
-                {/* ΛΙΣΤΑ ΕΙΔΩΝ */}
-                <div className="divide-y divide-[#eaf4fc]">
-                  {group.items.map((item) => {
-                    const available = item.is_available !== false;
-                    const price = getItemPrice(item);
-                    const desc = getItemDesc(item);
+                    <div className="divide-y divide-[#eaf4fc]">
+                      {group.items.map((item) => {
+                        const available = item.is_available !== false;
+                        const price = getItemPrice(item);
+                        const desc = getItemDesc(item);
 
-                    return (
-                      <div
-                        key={item.id}
-                        className={`${rowPadClass} flex items-center justify-between gap-3 transition-colors ${
-                          !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {item.image_path && (
-                            <img
-                              src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
-                              alt={getItemTitle(item)}
-                              className={`${imageSizeClass} rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
-                            />
-                          )}
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <h3
-                                className={`${itemTitleClass} font-extrabold text-[#0c2d48] leading-snug`}
-                              >
-                                {getItemTitle(item)}
-                              </h3>
-                              {!available && (
-                                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
-                                  {copy.soldOut}
-                                </span>
+                        return (
+                          <div
+                            key={item.id}
+                            className={`${rowPadClass} flex items-center justify-between gap-3 transition-colors ${
+                              !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              {item.image_path && (
+                                <img
+                                  src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
+                                  alt={getItemTitle(item)}
+                                  className={`${imageSizeClass} rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
+                                />
                               )}
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <h3
+                                    className={`${itemTitleClass} font-extrabold text-[#0c2d48] leading-snug`}
+                                  >
+                                    {getItemTitle(item)}
+                                  </h3>
+                                  {!available && (
+                                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
+                                      {copy.soldOut}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {desc && (
+                                  <p
+                                    className={`${itemDescClass} text-[#4a6b88] leading-snug mt-0.5 line-clamp-2`}
+                                  >
+                                    {desc}
+                                  </p>
+                                )}
+                              </div>
                             </div>
 
-                            {desc && (
-                              <p
-                                className={`${itemDescClass} text-[#4a6b88] leading-snug mt-0.5 line-clamp-2`}
+                            <div className="shrink-0 text-right">
+                              <span
+                                className={`${itemPriceClass} font-black text-[#1565c0] whitespace-nowrap`}
                               >
-                                {desc}
-                              </p>
-                            )}
+                                {price} DKK
+                              </span>
+                            </div>
                           </div>
-                        </div>
-
-                        <div className="shrink-0 text-right">
-                          <span
-                            className={`${itemPriceClass} font-black text-[#1565c0] whitespace-nowrap`}
-                          >
-                            {price} DKK
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
-
-            {/* ΚΑΡΤΑ ΚΑΤΑΣΤΗΜΑΤΟΣ ΣΤΗ ΔΕΥΤΕΡΗ / ΤΡΙΤΗ ΟΘΟΝΗ */}
-            {activeConfig.showStoreCard && (
-              <section className="bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-4 xl:p-5 shadow-[0_6px_18px_rgba(21,101,192,0.18)] border border-white/40 flex flex-col justify-between gap-2">
-                <div className="border-b border-white/20 pb-2">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-sky-100">
-                    {copy.welcomeTitle}
-                  </p>
-                  <h2 className="text-lg xl:text-xl font-black uppercase tracking-wide mt-0.5">
-                    {STORE_CONTACT.name}
-                  </h2>
-                </div>
-
-                <div className="space-y-0.5">
-                  <p className="text-sm xl:text-base font-extrabold text-white">
-                    {STORE_CONTACT.address}
-                  </p>
-                  <p className="text-xs xl:text-sm font-semibold text-sky-100">
-                    {copy.phonePrefix} {STORE_CONTACT.phone}
-                  </p>
-                </div>
-
-                <p className="text-xs text-sky-50/95 leading-snug">
-                  {copy.welcomeDesc}
-                </p>
-              </section>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+              </div>
             )}
-          </div>
+
+            {/* FEATURED ΕΝΟΤΗΤΑ (π.χ. KOMBO TILBUD) + ΚΑΡΤΑ ΚΑΤΑΣΤΗΜΑΤΟΣ */}
+            {( (featuredGroup && featuredGroup.items.length > 0) || activeConfig.showStoreCard ) && (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 xl:gap-3.5 items-stretch">
+                {featuredGroup && featuredGroup.items.length > 0 && (
+                  <section
+                    className={`${
+                      activeConfig.showStoreCard ? 'xl:col-span-9' : 'xl:col-span-12'
+                    } bg-white rounded-xl border border-[#64b5f6]/80 shadow-[0_4px_16px_rgba(13,59,102,0.07)] overflow-hidden`}
+                  >
+                    <div className="bg-[#e8f4fd] border-b-2 border-[#1565c0] px-3.5 py-1.5 flex items-center justify-between">
+                      <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0d3b66]">
+                        {featuredGroup.title}
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#eaf4fc]">
+                      {featuredGroup.items.map((item) => {
+                        const available = item.is_available !== false;
+                        const price = getItemPrice(item);
+                        const desc = getItemDesc(item);
+
+                        return (
+                          <div
+                            key={item.id}
+                            className={`${rowPadClass} border-b border-[#eaf4fc] flex items-center justify-between gap-3 transition-colors ${
+                              !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              {item.image_path && (
+                                <img
+                                  src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
+                                  alt={getItemTitle(item)}
+                                  className={`${imageSizeClass} rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
+                                />
+                              )}
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <h3
+                                    className={`${itemTitleClass} font-extrabold text-[#0c2d48] leading-snug`}
+                                  >
+                                    {getItemTitle(item)}
+                                  </h3>
+                                  {!available && (
+                                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
+                                      {copy.soldOut}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {desc && (
+                                  <p
+                                    className={`${itemDescClass} text-[#4a6b88] leading-snug mt-0.5 line-clamp-2`}
+                                  >
+                                    {desc}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="shrink-0 text-right">
+                              <span
+                                className={`${itemPriceClass} font-black text-[#1565c0] whitespace-nowrap`}
+                              >
+                                {price} DKK
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {activeConfig.showStoreCard && (
+                  <section
+                    className={`${
+                      featuredGroup && featuredGroup.items.length > 0
+                        ? 'xl:col-span-3'
+                        : 'xl:col-span-12'
+                    } bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-4 shadow-[0_6px_18px_rgba(21,101,192,0.18)] border border-white/40 flex flex-col justify-between gap-2`}
+                  >
+                    <div className="border-b border-white/20 pb-2">
+                      <p className="text-[11px] font-bold uppercase tracking-widest text-sky-100">
+                        {copy.welcomeTitle}
+                      </p>
+                      <h2 className="text-lg xl:text-xl font-black uppercase tracking-wide mt-0.5">
+                        {STORE_CONTACT.name}
+                      </h2>
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <p className="text-sm xl:text-base font-extrabold text-white">
+                        {STORE_CONTACT.address}
+                      </p>
+                      <p className="text-xs xl:text-sm font-semibold text-sky-100">
+                        {copy.phonePrefix} {STORE_CONTACT.phone}
+                      </p>
+                    </div>
+
+                    <p className="text-xs text-sky-50/95 leading-snug">
+                      {copy.welcomeDesc}
+                    </p>
+                  </section>
+                )}
+              </div>
+            )}
+          </>
         )}
       </main>
     </div>
