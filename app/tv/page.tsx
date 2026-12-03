@@ -10,19 +10,74 @@ const SUPABASE_IMAGE_URL =
 
 type TvKey = '1' | '2' | '3';
 
+const HEADER_COPY: Record<
+  'da' | 'en' | 'el',
+  {
+    phonePrefix: string;
+    soldOut: string;
+    emptyScreen: string;
+    emptyHint: string;
+    loading: string;
+    welcomeTitle: string;
+    welcomeDesc: string;
+    tvTaglines: Record<TvKey, string>;
+  }
+> = {
+  da: {
+    phonePrefix: 'Tlf.',
+    soldOut: 'Udsolgt',
+    emptyScreen: 'Ingen varer på denne skærm.',
+    emptyHint: 'Tjek TV_CONFIG eller tryk E for hurtige indstillinger.',
+    loading: 'Indlæser menu...',
+    welcomeTitle: 'Velkommen til',
+    welcomeDesc: 'Frisklavet gyros pita, pita club, portioner og kombo tilbud.',
+    tvTaglines: {
+      '1': 'ÆGTE GRÆSK MAD • PITA, CLUB, PORTIONER & KOMBO',
+      '2': 'DIPS & TILBEHØR',
+      '3': 'DRIKKEVARER & KOMBO TILBUD',
+    },
+  },
+  en: {
+    phonePrefix: 'Tel.',
+    soldOut: 'Sold out',
+    emptyScreen: 'No items configured for this screen.',
+    emptyHint: 'Check TV_CONFIG or press E for quick settings.',
+    loading: 'Loading menu...',
+    welcomeTitle: 'Welcome to',
+    welcomeDesc: 'Freshly prepared gyros pita, pita club, portions & combo deals.',
+    tvTaglines: {
+      '1': 'AUTHENTIC GREEK FOOD • PITA, CLUB, PORTIONS & COMBO',
+      '2': 'DIPS & SIDES',
+      '3': 'DRINKS & COMBO DEALS',
+    },
+  },
+  el: {
+    phonePrefix: 'Τηλ.',
+    soldOut: 'Εξαντλήθηκε',
+    emptyScreen: 'Δεν υπάρχουν διαθέσιμα είδη για αυτή την οθόνη.',
+    emptyHint: 'Ελέγξτε το TV_CONFIG ή πατήστε E για γρήγορες ρυθμίσεις.',
+    loading: 'Φόρτωση μενού...',
+    welcomeTitle: 'Καλώς ήρθατε στο',
+    welcomeDesc: 'Φρέσκος γύρος, πίτες, μερίδες και προσφορές με μεράκι.',
+    tvTaglines: {
+      '1': 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
+      '2': 'DIPS & TILBEHØR',
+      '3': 'DRIKKEVARER & KOMBO TILBUD',
+    },
+  },
+};
+
 // ============================================================================
 // ΓΡΗΓΟΡΗ ΔΙΑΜΟΡΦΩΣΗ ΟΘΟΝΩΝ (ΑΛΛΑΖΕΙΣ ΕΔΩ ΣΕ 5 ΔΕΥΤΕΡΟΛΕΠΤΑ)
 // ============================================================================
 const TV_CONFIG: Record<
   TvKey,
   {
-    tagline: string;
     categories: string[];
     showStoreCard?: boolean;
   }
 > = {
   '1': {
-    tagline: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
     categories: [
       'GYROS PITA',
       'PITA CLUB',
@@ -36,12 +91,10 @@ const TV_CONFIG: Record<
     showStoreCard: false,
   },
   '2': {
-    tagline: 'DIPS & TILBEHØR',
     categories: ['DIPS', 'TILBEHØR'],
     showStoreCard: true,
   },
   '3': {
-    tagline: 'DRIKKEVARER & KOMBO TILBUD',
     categories: ['DRIKKEVARER', 'KOMBO TILBUD'],
     showStoreCard: true,
   },
@@ -122,6 +175,7 @@ function TvMenuBoardInner() {
     return () => window.removeEventListener('keydown', handleKey);
   }, []);
 
+  const copy = HEADER_COPY[lang];
   const activeConfig = TV_CONFIG[tvScreen];
 
   const categoriesWithItems = activeConfig.categories
@@ -151,69 +205,76 @@ function TvMenuBoardInner() {
 
   const itemTitleClass =
     density === 'large'
-      ? 'text-lg xl:text-2xl'
+      ? 'text-lg xl:text-xl'
       : density === 'compact'
       ? 'text-sm xl:text-base'
       : 'text-base xl:text-lg';
 
   const itemPriceClass =
     density === 'large'
-      ? 'text-lg xl:text-2xl'
+      ? 'text-lg xl:text-xl'
       : density === 'compact'
       ? 'text-sm xl:text-base'
-      : 'text-base xl:text-xl';
+      : 'text-base xl:text-lg';
 
   const itemDescClass =
     density === 'large'
       ? 'text-xs xl:text-sm'
       : density === 'compact'
       ? 'text-[10px] xl:text-xs'
-      : 'text-xs';
+      : 'text-[11px] xl:text-xs';
+
+  const imageSizeClass =
+    density === 'large'
+      ? 'w-24 h-24 xl:w-28 xl:h-28'
+      : density === 'compact'
+      ? 'w-16 h-16 xl:w-20 xl:h-20'
+      : 'w-20 h-20 xl:w-24 xl:h-24';
 
   const rowPadClass =
     density === 'large'
-      ? 'py-3 px-4'
+      ? 'py-2.5 px-3.5'
       : density === 'compact'
-      ? 'py-1.5 px-3.5'
-      : 'py-2 px-4';
+      ? 'py-1.5 px-3'
+      : 'py-2 px-3.5';
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-[#e8f4fc] via-[#f4f9fd] to-[#dceef9] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
+    <div className="min-h-screen w-full bg-gradient-to-b from-[#eaf5fc] via-[#f6fbff] to-[#e1f1fb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
       {/* ΚΡΥΦΗ ΜΠΑΡΑ ΓΡΗΓΟΡΗΣ ΡΥΘΜΙΣΗΣ (Πλήκτρο "E" ή διπλό κλικ στα στοιχεία καταστήματος) */}
       {showQuickBar && (
-        <div className="bg-[#0a2540] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-50 border-b border-sky-300/20">
+        <div className="bg-[#0a2540] text-white px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs z-50 border-b border-sky-300/20">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-sky-300 uppercase tracking-wider">Οθόνη:</span>
+            <span className="font-bold text-sky-300 uppercase tracking-wider">TV:</span>
             {(['1', '2', '3'] as TvKey[]).map((k) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setTvScreen(k)}
-                className={`px-3 py-1 rounded-md font-bold transition-colors ${
+                className={`px-2.5 py-0.5 rounded font-bold transition-colors ${
                   tvScreen === k
                     ? 'bg-sky-400 text-[#07192c]'
                     : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
-                TV {k}
+                {k}
               </button>
             ))}
 
             <span className="font-bold text-sky-300 uppercase tracking-wider ml-2">
-              Μέγεθος:
+              Size:
             </span>
             {(
               [
-                { id: 'compact', label: 'Μικρό' },
-                { id: 'normal', label: 'Κανονικό' },
-                { id: 'large', label: 'Μεγάλο' },
+                { id: 'compact', label: 'S' },
+                { id: 'normal', label: 'M' },
+                { id: 'large', label: 'L' },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setDensity(opt.id)}
-                className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                className={`px-2.5 py-0.5 rounded font-bold transition-colors ${
                   density === opt.id
                     ? 'bg-white text-[#0c2d48]'
                     : 'bg-white/10 text-white hover:bg-white/20'
@@ -224,14 +285,14 @@ function TvMenuBoardInner() {
             ))}
 
             <span className="font-bold text-sky-300 uppercase tracking-wider ml-2">
-              Γλώσσα:
+              Lang:
             </span>
             {(['da', 'en', 'el'] as const).map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => setLang(l)}
-                className={`px-2.5 py-1 rounded-md font-bold uppercase transition-colors ${
+                className={`px-2.5 py-0.5 rounded font-bold uppercase transition-colors ${
                   lang === l
                     ? 'bg-sky-400 text-[#07192c]'
                     : 'bg-white/10 text-white hover:bg-white/20'
@@ -246,14 +307,14 @@ function TvMenuBoardInner() {
             <button
               type="button"
               onClick={fetchMenu}
-              className="px-3 py-1 rounded-md bg-white/10 hover:bg-white/20 text-sky-200 font-semibold"
+              className="px-2.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-sky-200 font-semibold"
             >
-              Ανανέωση ({lastSync || '--:--'})
+              ↻ {lastSync || '--:--'}
             </button>
             <button
               type="button"
               onClick={() => setShowQuickBar(false)}
-              className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white font-bold"
+              className="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-bold"
             >
               ✕
             </button>
@@ -261,66 +322,64 @@ function TvMenuBoardInner() {
         </div>
       )}
 
-      {/* ΕΛΛΗΝΙΚΟΣ ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
-      <header className="relative bg-white/95 border-b-2 border-[#1d6fa5]/25 px-6 xl:px-10 py-3.5 shadow-sm">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
+      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
+      <header className="relative bg-white/95 border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-2.5 shadow-xs">
+        <div className="h-1 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
-        <div className="max-w-[1820px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+        <div className="max-w-[1880px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-0.5">
           <div>
-            <div className="flex items-center gap-3">
-              <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#1976d2]" />
-              <h1 className="text-2xl xl:text-4xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-block w-2 h-2 rounded-full bg-[#1976d2]" />
+              <h1 className="text-xl xl:text-3xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
                 {STORE_CONTACT.name}
               </h1>
             </div>
-            <p className="text-xs xl:text-sm font-semibold tracking-wider uppercase text-[#1e6091] mt-1 pl-5">
-              {activeConfig.tagline}
+            <p className="text-[11px] xl:text-xs font-bold tracking-wider uppercase text-[#1e6091] mt-1 pl-4">
+              {copy.tvTaglines[tvScreen]}
             </p>
           </div>
 
           <div
             onDoubleClick={() => setShowQuickBar((prev) => !prev)}
-            className="sm:text-right cursor-pointer pl-5 sm:pl-0"
+            className="sm:text-right cursor-pointer pl-4 sm:pl-0"
           >
-            <p className="text-sm xl:text-base font-extrabold text-[#0d3b66]">
+            <p className="text-xs xl:text-sm font-extrabold text-[#0d3b66] leading-tight">
               {STORE_CONTACT.address}
             </p>
-            <p className="text-xs xl:text-sm font-bold text-[#1976d2]">
-              Τηλ. {STORE_CONTACT.phone}
+            <p className="text-[11px] xl:text-xs font-bold text-[#1976d2] leading-tight mt-0.5">
+              {copy.phonePrefix} {STORE_CONTACT.phone}
             </p>
           </div>
         </div>
       </header>
 
-      {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
-      <main className="flex-1 max-w-[1820px] w-full mx-auto px-5 xl:px-9 py-4 xl:py-5">
+      {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ ΜΕ ΣΦΙΧΤΑ ΚΕΝΑ */}
+      <main className="flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2.5 xl:py-3">
         {isLoading ? (
-          <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-lg tracking-wide">
-            Φόρτωση μενού...
+          <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
+            {copy.loading}
           </div>
         ) : categoriesWithItems.length === 0 ? (
-          <div className="h-[65vh] flex flex-col items-center justify-center text-[#355c7d] gap-1.5">
-            <p className="text-lg font-bold">Δεν υπάρχουν διαθέσιμα είδη για αυτή την οθόνη.</p>
-            <p className="text-sm text-[#5c7d99]">
-              Ελέγξτε τις κατηγορίες στο TV_CONFIG ή πατήστε E για γρήγορες ρυθμίσεις.
-            </p>
+          <div className="h-[65vh] flex flex-col items-center justify-center text-[#355c7d] gap-1">
+            <p className="text-base font-bold">{copy.emptyScreen}</p>
+            <p className="text-xs text-[#5c7d99]">{copy.emptyHint}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 xl:gap-5 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 xl:gap-3.5 items-start">
             {categoriesWithItems.map((group) => (
               <section
                 key={group.key}
-                className="bg-white rounded-2xl border border-[#90caf9]/60 shadow-[0_8px_24px_rgba(13,59,102,0.07)] overflow-hidden"
+                className="bg-white rounded-xl border border-[#90caf9]/65 shadow-[0_4px_14px_rgba(13,59,102,0.06)] overflow-hidden"
               >
-                {/* ΓΑΛΑΖΙΑ ΚΕΦΑΛΙΔΑ ΚΑΤΗΓΟΡΙΑΣ */}
-                <div className="bg-gradient-to-r from-[#1565c0] to-[#1e88e5] px-4 py-2 border-b border-[#0d47a1]/20">
-                  <h2 className="text-sm xl:text-base font-extrabold uppercase tracking-wider text-white">
+                {/* ΛΕΠΤΟΣ ΚΑΘΑΡΟΣ ΤΙΤΛΟΣ ΚΑΤΗΓΟΡΙΑΣ */}
+                <div className="bg-[#f2f9ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center">
+                  <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
                     {group.title}
                   </h2>
                 </div>
 
                 {/* ΛΙΣΤΑ ΕΙΔΩΝ */}
-                <div className="divide-y divide-[#e3f2fd]">
+                <div className="divide-y divide-[#eaf4fc]">
                   {group.items.map((item) => {
                     const available = item.is_available !== false;
                     const price = getItemPrice(item);
@@ -329,8 +388,8 @@ function TvMenuBoardInner() {
                     return (
                       <div
                         key={item.id}
-                        className={`${rowPadClass} flex items-center justify-between gap-3.5 transition-colors ${
-                          !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f0f8ff]'
+                        className={`${rowPadClass} flex items-center justify-between gap-3 transition-colors ${
+                          !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -338,20 +397,20 @@ function TvMenuBoardInner() {
                             <img
                               src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
                               alt={getItemTitle(item)}
-                              className="w-12 h-12 xl:w-14 xl:h-14 rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]"
+                              className={`${imageSizeClass} rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
                             />
                           )}
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <h3
                                 className={`${itemTitleClass} font-extrabold text-[#0c2d48] leading-snug`}
                               >
                                 {getItemTitle(item)}
                               </h3>
                               {!available && (
-                                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200 text-slate-600">
-                                  Εξαντλήθηκε
+                                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
+                                  {copy.soldOut}
                                 </span>
                               )}
                             </div>
@@ -382,27 +441,27 @@ function TvMenuBoardInner() {
 
             {/* ΚΑΡΤΑ ΚΑΤΑΣΤΗΜΑΤΟΣ ΣΤΗ ΔΕΥΤΕΡΗ / ΤΡΙΤΗ ΟΘΟΝΗ */}
             {activeConfig.showStoreCard && (
-              <section className="bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-2xl p-5 xl:p-6 shadow-[0_10px_28px_rgba(21,101,192,0.22)] border border-white/40 flex flex-col justify-between gap-3">
-                <div className="border-b border-white/20 pb-3">
-                  <p className="text-xs font-bold uppercase tracking-widest text-sky-100">
-                    Καλώς ήρθατε
+              <section className="bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-4 xl:p-5 shadow-[0_6px_18px_rgba(21,101,192,0.18)] border border-white/40 flex flex-col justify-between gap-2">
+                <div className="border-b border-white/20 pb-2">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-sky-100">
+                    {copy.welcomeTitle}
                   </p>
-                  <h2 className="text-xl xl:text-2xl font-black uppercase tracking-wide mt-0.5">
+                  <h2 className="text-lg xl:text-xl font-black uppercase tracking-wide mt-0.5">
                     {STORE_CONTACT.name}
                   </h2>
                 </div>
 
-                <div className="space-y-1">
-                  <p className="text-base xl:text-lg font-extrabold text-white">
+                <div className="space-y-0.5">
+                  <p className="text-sm xl:text-base font-extrabold text-white">
                     {STORE_CONTACT.address}
                   </p>
-                  <p className="text-sm xl:text-base font-semibold text-sky-100">
-                    Τηλέφωνο: {STORE_CONTACT.phone}
+                  <p className="text-xs xl:text-sm font-semibold text-sky-100">
+                    {copy.phonePrefix} {STORE_CONTACT.phone}
                   </p>
                 </div>
 
-                <p className="text-xs xl:text-sm text-sky-50/95 leading-relaxed">
-                  Φρέσκος γύρος, πίτες, μερίδες και προσφορές με μεράκι κάθε μέρα.
+                <p className="text-xs text-sky-50/95 leading-snug">
+                  {copy.welcomeDesc}
                 </p>
               </section>
             )}
@@ -417,8 +476,8 @@ export default function TvPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#e8f4fc] flex items-center justify-center text-[#1565c0] font-bold text-lg">
-          Φόρτωση μενού...
+        <div className="min-h-screen bg-[#eaf5fc] flex items-center justify-center text-[#1565c0] font-bold text-base">
+          Indlæser menu...
         </div>
       }
     >
