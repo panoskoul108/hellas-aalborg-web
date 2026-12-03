@@ -22,7 +22,7 @@ const TV_CONFIG: Record<
   }
 > = {
   '1': {
-    tagline: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB & PORTIONER',
+    tagline: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
     categories: [
       'GYROS PITA',
       'PITA CLUB',
@@ -31,17 +31,18 @@ const TV_CONFIG: Record<
       'DOBBELT INDBAGT PITA (SKEPASTI)',
       'HALLOUMI PITA',
       'VEGETERIAN PITA',
+      'KOMBO TILBUD',
     ],
     showStoreCard: false,
   },
   '2': {
-    tagline: 'TILBEHØR, DRIKKEVARER & KOMBO TILBUD',
-    categories: ['TILBEHØR', 'DRIKKEVARER', 'KOMBO TILBUD'],
+    tagline: 'DIPS & TILBEHØR',
+    categories: ['DIPS', 'TILBEHØR'],
     showStoreCard: true,
   },
   '3': {
-    tagline: 'KOMBO TILBUD & DIPS',
-    categories: ['KOMBO TILBUD', 'DIPS', 'TILBEHØR'],
+    tagline: 'DRIKKEVARER & KOMBO TILBUD',
+    categories: ['DRIKKEVARER', 'KOMBO TILBUD'],
     showStoreCard: true,
   },
 };
@@ -171,10 +172,10 @@ function TvMenuBoardInner() {
 
   const rowPadClass =
     density === 'large'
-      ? 'py-3.5 px-4'
+      ? 'py-3 px-4'
       : density === 'compact'
-      ? 'py-2 px-3.5'
-      : 'py-2.5 px-4';
+      ? 'py-1.5 px-3.5'
+      : 'py-2 px-4';
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-b from-[#e8f4fc] via-[#f4f9fd] to-[#dceef9] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
@@ -261,7 +262,7 @@ function TvMenuBoardInner() {
       )}
 
       {/* ΕΛΛΗΝΙΚΟΣ ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
-      <header className="relative bg-white/95 border-b-2 border-[#1d6fa5]/25 px-6 xl:px-10 py-4 shadow-sm">
+      <header className="relative bg-white/95 border-b-2 border-[#1d6fa5]/25 px-6 xl:px-10 py-3.5 shadow-sm">
         <div className="h-1.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
         <div className="max-w-[1820px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
@@ -292,7 +293,7 @@ function TvMenuBoardInner() {
       </header>
 
       {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
-      <main className="flex-1 max-w-[1820px] w-full mx-auto px-5 xl:px-9 py-5 xl:py-6">
+      <main className="flex-1 max-w-[1820px] w-full mx-auto px-5 xl:px-9 py-4 xl:py-5">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-lg tracking-wide">
             Φόρτωση μενού...
@@ -305,14 +306,14 @@ function TvMenuBoardInner() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 xl:gap-6 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 xl:gap-5 items-start">
             {categoriesWithItems.map((group) => (
               <section
                 key={group.key}
                 className="bg-white rounded-2xl border border-[#90caf9]/60 shadow-[0_8px_24px_rgba(13,59,102,0.07)] overflow-hidden"
               >
                 {/* ΓΑΛΑΖΙΑ ΚΕΦΑΛΙΔΑ ΚΑΤΗΓΟΡΙΑΣ */}
-                <div className="bg-gradient-to-r from-[#1565c0] to-[#1e88e5] px-4 py-2.5 border-b border-[#0d47a1]/20">
+                <div className="bg-gradient-to-r from-[#1565c0] to-[#1e88e5] px-4 py-2 border-b border-[#0d47a1]/20">
                   <h2 className="text-sm xl:text-base font-extrabold uppercase tracking-wider text-white">
                     {group.title}
                   </h2>
@@ -328,16 +329,16 @@ function TvMenuBoardInner() {
                     return (
                       <div
                         key={item.id}
-                        className={`${rowPadClass} flex items-center justify-between gap-4 transition-colors ${
+                        className={`${rowPadClass} flex items-center justify-between gap-3.5 transition-colors ${
                           !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f0f8ff]'
                         }`}
                       >
-                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
                           {item.image_path && (
                             <img
                               src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
                               alt={getItemTitle(item)}
-                              className="w-14 h-14 xl:w-16 xl:h-16 rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]"
+                              className="w-12 h-12 xl:w-14 xl:h-14 rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]"
                             />
                           )}
 
