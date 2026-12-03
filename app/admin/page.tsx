@@ -191,7 +191,7 @@ export default function AdminDashboard() {
             setTimeout(() => playSound(), 1000);
             setReminderAlert({ show: true, orderId: order.order_number || order.id.toString().slice(-4), time: order.requested_time.slice(0, 5) });
             remindedOrdersRef.current.add(order.id);
-            setTimeout(() => setReminderAlert({ show: false, orderId: '', time: '' }), 12000);
+            setTimeout(() => setReminderAlert(prev => ({ ...prev, show: false })), 12000);
           }
         }
       });
@@ -399,12 +399,27 @@ export default function AdminDashboard() {
       <audio id="chat-alert-sound" src={CHAT_SOUND} preload="auto" />
 
       {reminderAlert.show && (
-        <div className="fixed top-16 md:top-10 left-1/2 -translate-x-1/2 bg-red-600 text-white px-5 py-4 md:px-8 md:py-5 rounded-2xl md:rounded-3xl shadow-[0_20px_50px_rgba(220,38,38,0.7)] z-[9999] animate-bounce border-2 md:border-4 border-white flex flex-col items-center w-[92vw] max-w-md md:min-w-[320px]">
-          <span className="text-3xl md:text-5xl mb-1 md:mb-2">⚠️</span>
-          <span className="font-black text-base md:text-2xl uppercase tracking-widest text-center">ΠΡΟΣΟΧΗ ΧΡΟΝΟΣ!</span>
-          <span className="font-bold text-sm md:text-xl mt-1 md:mt-2 text-red-100 text-center">
-            Η παραγγελία <strong className="text-white text-lg md:text-2xl">#{reminderAlert.orderId}</strong> πρέπει να βγει στις <strong className="text-white text-lg md:text-2xl">{reminderAlert.time}</strong>
-          </span>
+        <div className="fixed top-20 right-3 left-3 sm:left-auto md:top-24 md:right-6 bg-slate-900/95 text-gray-100 px-4 py-3 rounded-2xl shadow-xl z-[9999] border border-amber-500/50 backdrop-blur-md flex items-center justify-between gap-3 w-auto sm:w-full max-w-sm">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="text-lg shrink-0 mt-0.5">⏰</span>
+            <div className="min-w-0">
+              <p className="font-black text-[11px] uppercase tracking-wider text-amber-400">
+                Υπενθύμιση Χρόνου
+              </p>
+              <p className="text-xs text-gray-200 mt-0.5 leading-snug">
+                Η παραγγελία <strong className="text-white">#{reminderAlert.orderId}</strong> είναι για τις <strong className="text-amber-300">{reminderAlert.time}</strong>
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setReminderAlert(prev => ({ ...prev, show: false }))}
+            aria-label="Κλείσιμο ειδοποίησης"
+            className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-gray-400 hover:text-white flex items-center justify-center text-xs font-black shrink-0 transition-colors border border-white/10"
+          >
+            ✕
+          </button>
         </div>
       )}
 
