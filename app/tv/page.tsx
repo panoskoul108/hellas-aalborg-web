@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '../supabase';
-import { saveTvLayoutAction, getTvLayoutsAction } from '../actions/tvActions';
 import {
   translateCategory,
   translateDay,
@@ -181,7 +180,7 @@ const COPY: Record<
 };
 
 function getStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v7_${tv}`;
+  return `hellas_tv_live_layout_v8_${tv}`;
 }
 
 function TvMenuBoardInner() {
@@ -363,13 +362,17 @@ function TvMenuBoardInner() {
 
   const loadLayoutForTv = useCallback(
     async (tv: TvKey, overrideLang?: LangKey) => {
-      // Αν υπάρχουν μη αποθηκευμένες αλλαγές στη σελίδα, μην τις πατάς
       if (hasUnsavedRef.current) return;
 
       try {
-        const res = await getTvLayoutsAction();
-        if (res.success && res.layouts && res.layouts[tv]) {
-          const cloudLayout = res.layouts[tv] as Partial<TvSavedLayout>;
+        const { data, error } = await supabase
+          .from('store_settings')
+          .select('tv_layouts')
+          .eq('id', 1)
+          .maybeSingle();
+
+        if (!error && data?.tv_layouts && data.tv_layouts[tv]) {
+          const cloudLayout = data.tv_layouts[tv] as Partial<TvSavedLayout>;
           applyLayoutObject(tv, cloudLayout, overrideLang);
           persistLocalDraft(tv, {
             ...DEFAULT_TV_LAYOUTS[tv],
@@ -404,9 +407,26 @@ function TvMenuBoardInner() {
       const currentPayload = getCurrentPayload();
       persistLocalDraft(tvScreen, currentPayload);
 
-      const res = await saveTvLayoutAction(tvScreen, currentPayload);
-      if (!res.success) {
-        alert('⚠️ Σφάλμα αποθήκευσης: ' + (res.error || 'Άγνωστο σφάλμα'));
+      const { data: existingRow } = await supabase
+        .from('store_settings')
+        .select('tv_layouts')
+        .eq('id', 1)
+        .maybeSingle();
+
+      const mergedLayouts = {
+        ...(existingRow?.tv_layouts && typeof existingRow.tv_layouts === 'object'
+          ? existingRow.tv_layouts
+          : {}),
+        [tvScreen]: currentPayload,
+      };
+
+      const { error } = await supabase
+        .from('store_settings')
+        .update({ tv_layouts: mergedLayouts })
+        .eq('id', 1);
+
+      if (error) {
+        alert('⚠️ Δεν αποθηκεύτηκε στη Supabase: ' + error.message);
         return;
       }
 
@@ -419,7 +439,6 @@ function TvMenuBoardInner() {
     }
   };
 
-  // Αρχική φόρτωση ΜΟΝΟ όταν αλλάζει το URL (?tv=1 / ?tv=2 / ?lang=...)
   useEffect(() => {
     const nextTv: TvKey = searchParams.get('tv') === '2' ? '2' : '1';
     const nextLangParam = searchParams.get('lang');
@@ -482,7 +501,6 @@ function TvMenuBoardInner() {
     }
   }, []);
 
-  // Κάθε 30s συγχρονίζει το μενού & το αποθηκευμένο layout από τον server (αν δεν επεξεργάζεσαι εκείνη τη στιγμή)
   useEffect(() => {
     fetchMenu();
     const interval = setInterval(() => {
