@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '../supabase';
+import { saveTvLayoutAction, getTvLayoutsAction } from '../actions/tvActions';
 import {
   translateCategory,
   translateDay,
@@ -180,7 +181,7 @@ const COPY: Record<
 };
 
 function getStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v6_${tv}`;
+  return `hellas_tv_live_layout_v7_${tv}`;
 }
 
 function TvMenuBoardInner() {
@@ -205,6 +206,7 @@ function TvMenuBoardInner() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const hasUnsavedRef = useRef<boolean>(false);
   const [lastSync, setLastSync] = useState('');
 
   const [editorOpen, setEditorOpen] = useState<boolean>(searchParams.get('edit') === '1');
@@ -242,11 +244,16 @@ function TvMenuBoardInner() {
     DEFAULT_TV_LAYOUTS[initialTv].showBottomBar
   );
 
+  const setDirtyFlag = useCallback((val: boolean) => {
+    hasUnsavedRef.current = val;
+    setHasUnsavedChanges(val);
+  }, []);
+
   const notify = useCallback((msg: string) => {
     setStatusMessage(msg);
     setTimeout(() => {
       setStatusMessage((curr) => (curr === msg ? '' : curr));
-    }, 3000);
+    }, 3500);
   }, []);
 
   const persistLocalDraft = useCallback(
@@ -349,45 +356,30 @@ function TvMenuBoardInner() {
         ...(nextPartial || {}),
       };
       persistLocalDraft(tvScreen, fullPayload);
-      setHasUnsavedChanges(true);
+      setDirtyFlag(true);
     },
-    [getCurrentPayload, persistLocalDraft, tvScreen]
+    [getCurrentPayload, persistLocalDraft, tvScreen, setDirtyFlag]
   );
 
-  // Προτεραιότητα στη Supabase ώστε να συγχρονίζεται η τηλεόραση με όσα αποθηκεύτηκαν από τον υπολογιστή
   const loadLayoutForTv = useCallback(
-    async (tv: TvKey, overrideLang?: LangKey, forceFromCloud = false) => {
-      if (!forceFromCloud && hasUnsavedChanges) {
-        try {
-          const raw = localStorage.getItem(getStorageKey(tv));
-          if (raw) {
-            applyLayoutObject(tv, JSON.parse(raw), overrideLang);
-            return;
-          }
-        } catch {
-          // αγνόηση
-        }
-      }
+    async (tv: TvKey, overrideLang?: LangKey) => {
+      // Αν υπάρχουν μη αποθηκευμένες αλλαγές στη σελίδα, μην τις πατάς
+      if (hasUnsavedRef.current) return;
 
       try {
-        const { data, error } = await supabase
-          .from('store_settings')
-          .select('tv_layouts')
-          .eq('id', 1)
-          .single();
-
-        if (!error && data?.tv_layouts && data.tv_layouts[tv]) {
-          const cloudLayout = data.tv_layouts[tv] as Partial<TvSavedLayout>;
+        const res = await getTvLayoutsAction();
+        if (res.success && res.layouts && res.layouts[tv]) {
+          const cloudLayout = res.layouts[tv] as Partial<TvSavedLayout>;
           applyLayoutObject(tv, cloudLayout, overrideLang);
           persistLocalDraft(tv, {
             ...DEFAULT_TV_LAYOUTS[tv],
             ...cloudLayout,
           });
-          setHasUnsavedChanges(false);
+          setDirtyFlag(false);
           return;
         }
       } catch {
-        // Fallback
+        // Fallback σε localStorage
       }
 
       try {
@@ -401,9 +393,9 @@ function TvMenuBoardInner() {
       }
 
       applyLayoutObject(tv, null, overrideLang);
-      setHasUnsavedChanges(false);
+      setDirtyFlag(false);
     },
-    [applyLayoutObject, persistLocalDraft, hasUnsavedChanges]
+    [applyLayoutObject, persistLocalDraft, setDirtyFlag]
   );
 
   const saveLayoutToSupabase = async () => {
@@ -412,33 +404,22 @@ function TvMenuBoardInner() {
       const currentPayload = getCurrentPayload();
       persistLocalDraft(tvScreen, currentPayload);
 
-      const { data: existingRow } = await supabase
-        .from('store_settings')
-        .select('tv_layouts')
-        .eq('id', 1)
-        .single();
+      const res = await saveTvLayoutAction(tvScreen, currentPayload);
+      if (!res.success) {
+        alert('⚠️ Σφάλμα αποθήκευσης: ' + (res.error || 'Άγνωστο σφάλμα'));
+        return;
+      }
 
-      const mergedLayouts = {
-        ...(existingRow?.tv_layouts || {}),
-        [tvScreen]: currentPayload,
-      };
-
-      const { error } = await supabase
-        .from('store_settings')
-        .update({ tv_layouts: mergedLayouts })
-        .eq('id', 1);
-
-      if (error) throw error;
-
-      setHasUnsavedChanges(false);
+      setDirtyFlag(false);
       notify(`Αποθηκεύτηκε μόνιμα για TV ${tvScreen}!`);
     } catch (err: any) {
-      alert('⚠️ Δεν αποθηκεύτηκε στη Supabase: ' + (err?.message || ''));
+      alert('⚠️ Δεν αποθηκεύτηκε: ' + (err?.message || ''));
     } finally {
       setIsSavingCloud(false);
     }
   };
 
+  // Αρχική φόρτωση ΜΟΝΟ όταν αλλάζει το URL (?tv=1 / ?tv=2 / ?lang=...)
   useEffect(() => {
     const nextTv: TvKey = searchParams.get('tv') === '2' ? '2' : '1';
     const nextLangParam = searchParams.get('lang');
@@ -448,12 +429,14 @@ function TvMenuBoardInner() {
         : undefined;
 
     setTvScreen(nextTv);
-    loadLayoutForTv(nextTv, nextLang, true);
+    setDirtyFlag(false);
+    loadLayoutForTv(nextTv, nextLang);
 
     if (searchParams.get('edit') === '1') {
       setEditorOpen(true);
     }
-  }, [searchParams, loadLayoutForTv]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const fetchMenu = useCallback(async () => {
     try {
@@ -499,17 +482,17 @@ function TvMenuBoardInner() {
     }
   }, []);
 
-  // Κάθε 30s ανανεώνουμε μενού, ωράριο και φρέσκο layout από τη Supabase (όταν δεν έχεις μη αποθηκευμένες αλλαγές)
+  // Κάθε 30s συγχρονίζει το μενού & το αποθηκευμένο layout από τον server (αν δεν επεξεργάζεσαι εκείνη τη στιγμή)
   useEffect(() => {
     fetchMenu();
     const interval = setInterval(() => {
       fetchMenu();
-      if (!hasUnsavedChanges) {
-        loadLayoutForTv(tvScreen, undefined, true);
+      if (!hasUnsavedRef.current) {
+        loadLayoutForTv(tvScreen);
       }
     }, 30000);
     return () => clearInterval(interval);
-  }, [fetchMenu, hasUnsavedChanges, loadLayoutForTv, tvScreen]);
+  }, [fetchMenu, loadLayoutForTv, tvScreen]);
 
   useEffect(() => {
     const tickerInterval = setInterval(() => {
@@ -720,7 +703,7 @@ function TvMenuBoardInner() {
       });
       return updated;
     });
-    setHasUnsavedChanges(true);
+    setDirtyFlag(true);
   };
 
   const handleCanvasPointerUp = () => {
@@ -956,7 +939,8 @@ function TvMenuBoardInner() {
                       type="button"
                       onClick={() => {
                         setTvScreen(k);
-                        loadLayoutForTv(k, undefined, true);
+                        setDirtyFlag(false);
+                        loadLayoutForTv(k);
                       }}
                       className={`px-3 py-1 rounded-md text-xs font-extrabold transition-colors ${
                         tvScreen === k
@@ -1056,8 +1040,9 @@ function TvMenuBoardInner() {
                 <button
                   type="button"
                   onClick={() => {
+                    setDirtyFlag(false);
                     fetchMenu();
-                    loadLayoutForTv(tvScreen, undefined, true);
+                    loadLayoutForTv(tvScreen);
                   }}
                   className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-sky-200"
                 >
@@ -1086,7 +1071,7 @@ function TvMenuBoardInner() {
               <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-sky-200">
-                    Κατηγορίες στην TV {tvScreen} (πάτα Αποθήκευση Μόνιμα για να συγχρονιστεί η TV):
+                    Κατηγορίες στην TV {tvScreen} (πάτα Αποθήκευση Μόνιμα για να ενημερωθεί και η τηλεόραση):
                   </span>
 
                   <select
