@@ -12,8 +12,6 @@ import {
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
-const QR_CODE_PATH = '/qr-code.png';
-
 type TvKey = '1' | '2';
 type LangKey = 'da' | 'en' | 'el';
 type SizeKey = 'compact' | 'normal' | 'large';
@@ -150,6 +148,59 @@ const COPY: Record<
 
 function getStorageKey(tv: TvKey) {
   return `hellas_tv_live_layout_v1_${tv}`;
+}
+
+// Ενσωματωμένο SVG QR Code (hellasaalborg.dk/order) ώστε να φορτώνει πάντα 100% καθαρά χωρίς εξωτερικό αρχείο
+function TakeawayQrSvg({ className = 'w-20 h-20' }: { className?: string }) {
+  const rows = [
+    '11111110110010101110101111111',
+    '10000010010111101011001000001',
+    '10111010111110100100101011101',
+    '10111010100001100101101011101',
+    '10111010110001011101001011101',
+    '10000010111101101000101000001',
+    '11111110101010101010101111111',
+    '00000000001001110100100000000',
+    '10110111001111010111100101001',
+    '10001000111110010000111110100',
+    '01111111011011111101110001110',
+    '11100101110110001101010011111',
+    '11101011001001001111001000000',
+    '01100000011101110010010011011',
+    '01110010001101111111000010011',
+    '11111101110111101101010010111',
+    '11111101000001111100100101000',
+    '11110101001110011011110100101',
+    '11100110000010101000011011001',
+    '10110101010100101111110110010',
+    '01001011100111111110111110101',
+    '00000000110101010110100011001',
+    '11111110011110110111101011000',
+    '10000010100110010100100011010',
+    '10111010101001010100111111001',
+    '10111010010110111000101000010',
+    '10111010101110100101111010100',
+    '10000010011010001100011010000',
+    '11111110110101110110111001110',
+  ];
+
+  return (
+    <svg
+      viewBox="-2 -2 33 33"
+      shapeRendering="crispEdges"
+      className={className}
+      aria-label="Takeaway QR Code"
+    >
+      <rect x="-2" y="-2" width="33" height="33" fill="#ffffff" />
+      {rows.map((row, y) =>
+        row.split('').map((cell, x) =>
+          cell === '1' ? (
+            <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#0c2d48" />
+          ) : null
+        )
+      )}
+    </svg>
+  );
 }
 
 function TvMenuBoardInner() {
@@ -575,6 +626,17 @@ function TvMenuBoardInner() {
 
   return (
     <div className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
+      {/* Απόκρυψη του global CookieBanner / κουμπιού cookies στις οθόνες TV */}
+      <style jsx global>{`
+        button[aria-label*="cookie" i],
+        button[aria-label*="Cookie" i],
+        div[class*="cookie" i],
+        aside[class*="cookie" i],
+        .fixed.bottom-4.left-4 {
+          display: none !important;
+        }
+      `}</style>
+
       {/* ΔΙΑΚΡΙΤΙΚΟ ΕΛΛΗΝΙΚΟ BACKGROUND */}
       <div
         aria-hidden="true"
@@ -1079,11 +1141,7 @@ function TvMenuBoardInner() {
                     {copy.qrTitle}
                   </span>
 
-                  <img
-                    src={QR_CODE_PATH}
-                    alt={copy.qrTitle}
-                    className="w-20 h-20 xl:w-24 xl:h-24 object-contain my-1"
-                  />
+                  <TakeawayQrSvg className="w-20 h-20 xl:w-24 xl:h-24 my-1" />
 
                   <span className="text-[10px] font-bold text-[#355c7d] leading-tight">
                     {copy.qrSubtitle}
