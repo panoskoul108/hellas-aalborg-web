@@ -942,42 +942,45 @@ function TvMenuBoardInner() {
         </div>
       )}
 
-      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
-      <header className="relative z-10 bg-white/90 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-1 shadow-xs">
+      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER (εφαρμοστό logo + χαμηλό ύψος για περισσότερο χώρο στο μενού) */}
+      <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-1 shadow-xs">
         <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
-        <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2">
+        <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-3">
           <div
             onClick={(e) => {
               if (e.detail === 3) setEditorOpen((prev) => !prev);
             }}
-            className="cursor-default"
+            className="flex items-center gap-3.5 cursor-default min-w-0"
           >
-            <div className="flex items-center gap-3.5">
-              {!logoError ? (
+            {!logoError ? (
+              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full overflow-hidden shrink-0 border-2 border-[#90caf9] bg-white shadow-xs">
                 <img
                   src={LOGO_SRC}
                   alt={STORE_CONTACT.name}
                   onError={() => setLogoError(true)}
-                  className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl object-contain shrink-0 border border-[#bbdefb] bg-white p-0.5 shadow-2xs"
+                  className="w-full h-full object-cover scale-125"
                 />
-              ) : (
-                <span className="inline-block w-3 h-3 rounded-full bg-[#1976d2]" />
-              )}
+              </div>
+            ) : (
+              <span className="inline-block w-3 h-3 rounded-full bg-[#1976d2] shrink-0" />
+            )}
+
+            <div className="min-w-0">
               <h1 className="text-xl lg:text-2xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
                 {STORE_CONTACT.name}
               </h1>
+              <p className="text-[10px] lg:text-[11px] font-bold tracking-wider uppercase text-[#1e6091] mt-1">
+                {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
+              </p>
             </div>
-            <p className="text-[10px] lg:text-[11px] font-bold tracking-wider uppercase text-[#1e6091] mt-0.5 pl-[3.625rem] lg:pl-[4.375rem]">
-              {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
-            </p>
           </div>
 
           <div
             onClick={(e) => {
               if (e.detail === 3) setEditorOpen((prev) => !prev);
             }}
-            className="text-right cursor-default"
+            className="text-right cursor-default shrink-0"
           >
             <p className="text-xs lg:text-sm font-extrabold text-[#0d3b66] leading-tight">
               {STORE_CONTACT.address}
@@ -1054,7 +1057,7 @@ function TvMenuBoardInner() {
                               </div>
 
                               {desc && (
-                                <p className={`${descClass} leading-tight mt-0.5 line-clamp-2`}>
+                                <p className={`${descClass} leading-tight mt-0.5`}>
                                   {desc}
                                 </p>
                               )}
@@ -1176,7 +1179,7 @@ function TvMenuBoardInner() {
                             </div>
 
                             {desc && (
-                              <p className={`${descClass} leading-tight mt-0.5 line-clamp-2`}>
+                              <p className={`${descClass} leading-tight mt-0.5`}>
                                 {desc}
                               </p>
                             )}
