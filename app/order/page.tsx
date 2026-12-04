@@ -21,6 +21,7 @@ const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/ob
 const CATEGORY_ORDER = [
   'KOMBO TILBUD',
   'GYROS PITA',
+  'SPECIAL PITA',
   'VEGETERIAN PITA',
   'PITA CLUB',
   'DOBBELT INDBAGT PITA',
