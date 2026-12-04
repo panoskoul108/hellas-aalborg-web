@@ -26,6 +26,7 @@ interface TvSavedLayout {
   size: SizeKey;
   showStoreCard: boolean;
   showBottomBar?: boolean;
+  showDescriptions?: boolean;
 }
 
 const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
@@ -41,17 +42,19 @@ const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     ],
     hiddenItemIds: [],
     lang: 'da',
-    size: 'normal',
+    size: 'compact',
     showStoreCard: false,
     showBottomBar: true,
+    showDescriptions: true,
   },
   '2': {
     categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
     hiddenItemIds: [],
     lang: 'da',
-    size: 'normal',
+    size: 'compact',
     showStoreCard: true,
     showBottomBar: true,
+    showDescriptions: true,
   },
 };
 
@@ -150,7 +153,7 @@ const COPY: Record<
 };
 
 function getStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v3_${tv}`;
+  return `hellas_tv_live_layout_v4_${tv}`;
 }
 
 function TvMenuBoardInner() {
@@ -195,6 +198,9 @@ function TvMenuBoardInner() {
   const [showBottomBar, setShowBottomBar] = useState<boolean>(
     DEFAULT_TV_LAYOUTS[initialTv].showBottomBar !== false
   );
+  const [showDescriptions, setShowDescriptions] = useState<boolean>(
+    DEFAULT_TV_LAYOUTS[initialTv].showDescriptions !== false
+  );
 
   const applyLayoutObject = useCallback(
     (tv: TvKey, parsed?: Partial<TvSavedLayout> | null, overrideLang?: LangKey) => {
@@ -218,6 +224,11 @@ function TvMenuBoardInner() {
         typeof parsed?.showBottomBar === 'boolean'
           ? parsed!.showBottomBar!
           : fallback.showBottomBar !== false
+      );
+      setShowDescriptions(
+        typeof parsed?.showDescriptions === 'boolean'
+          ? parsed!.showDescriptions!
+          : fallback.showDescriptions !== false
       );
     },
     []
@@ -270,6 +281,7 @@ function TvMenuBoardInner() {
         size,
         showStoreCard,
         showBottomBar,
+        showDescriptions,
       };
 
       const { data: existingRow } = await supabase
@@ -468,6 +480,7 @@ function TvMenuBoardInner() {
     setSize(fallback.size);
     setShowStoreCard(fallback.showStoreCard);
     setShowBottomBar(fallback.showBottomBar !== false);
+    setShowDescriptions(fallback.showDescriptions !== false);
     setHasUnsavedChanges(true);
     notify(`Επαναφορά προεπιλογών (πάτα Αποθήκευση για μόνιμα)`);
   };
@@ -548,36 +561,37 @@ function TvMenuBoardInner() {
     return Number(p) || 0;
   };
 
+  // Ισορροπημένα μεγέθη ώστε να χωράνε όλα τα προϊόντα σε TV 1 & TV 2 χωρίς να κόβονται
   const titleClass =
     size === 'large'
-      ? 'text-xl lg:text-2xl'
+      ? 'text-lg lg:text-xl'
       : size === 'compact'
-      ? 'text-[15px] lg:text-base'
-      : 'text-base lg:text-[18px]';
+      ? 'text-sm lg:text-[15px]'
+      : 'text-[15px] lg:text-base';
 
   const priceClass =
     size === 'large'
-      ? 'text-xl lg:text-2xl'
+      ? 'text-lg lg:text-xl'
       : size === 'compact'
-      ? 'text-[15px] lg:text-base'
-      : 'text-base lg:text-[18px]';
+      ? 'text-sm lg:text-[15px]'
+      : 'text-[15px] lg:text-base';
 
   const descClass =
     size === 'large'
-      ? 'text-xs lg:text-sm font-bold text-[#133b5c]'
+      ? 'text-xs font-bold text-[#133b5c]'
       : size === 'compact'
-      ? 'text-[11px] lg:text-xs font-bold text-[#133b5c]'
-      : 'text-xs lg:text-[13px] font-bold text-[#133b5c]';
+      ? 'text-[10px] lg:text-[11px] font-bold text-[#133b5c]'
+      : 'text-[11px] font-bold text-[#133b5c]';
 
   const imgClass =
     size === 'large'
-      ? 'w-16 h-16 lg:w-20 lg:h-20'
+      ? 'w-12 h-12 lg:w-14 lg:h-14'
       : size === 'compact'
-      ? 'w-11 h-11 lg:w-12 lg:h-12'
-      : 'w-12 h-12 lg:w-14 lg:h-14';
+      ? 'w-9 h-9 lg:w-10 lg:h-10'
+      : 'w-10 h-10 lg:w-12 lg:h-12';
 
-  const rowPadClass = size === 'compact' ? 'py-1 px-3' : 'py-1.5 px-3.5';
-  const sectionGapClass = size === 'compact' ? 'space-y-2' : 'space-y-2.5';
+  const rowPadClass = size === 'compact' ? 'py-1 px-2.5' : 'py-1.5 px-3';
+  const sectionGapClass = size === 'compact' ? 'space-y-1.5' : 'space-y-2';
 
   const availableToAdd = allDbCategories.filter(
     (c) => !activeCategories.some((ac) => ac.toUpperCase().trim() === c.toUpperCase().trim())
@@ -910,6 +924,21 @@ function TvMenuBoardInner() {
                 <button
                   type="button"
                   onClick={() => {
+                    setShowDescriptions((prev) => !prev);
+                    setHasUnsavedChanges(true);
+                  }}
+                  className={`px-3 py-1 rounded font-bold border ${
+                    showDescriptions
+                      ? 'bg-sky-400 text-[#07192c] border-sky-300'
+                      : 'bg-white/10 text-sky-100 border-white/20'
+                  }`}
+                >
+                  Περιγραφές: {showDescriptions ? 'ΝΑΙ' : 'ΟΧΙ'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
                     setShowStoreCard((prev) => !prev);
                     setHasUnsavedChanges(true);
                   }}
@@ -942,7 +971,7 @@ function TvMenuBoardInner() {
         </div>
       )}
 
-      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER (εφαρμοστό logo + χαμηλό ύψος για περισσότερο χώρο στο μενού) */}
+      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
       <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-1 shadow-xs">
         <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
@@ -954,7 +983,7 @@ function TvMenuBoardInner() {
             className="flex items-center gap-3.5 cursor-default min-w-0"
           >
             {!logoError ? (
-              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full overflow-hidden shrink-0 border-2 border-[#90caf9] bg-white shadow-xs">
+              <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-full overflow-hidden shrink-0 border-2 border-[#90caf9] bg-white shadow-xs">
                 <img
                   src={LOGO_SRC}
                   alt={STORE_CONTACT.name}
@@ -1014,8 +1043,8 @@ function TvMenuBoardInner() {
                   key={group.key}
                   className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
                 >
-                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
-                    <h2 className="text-xs lg:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
+                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3 py-1 flex items-center justify-between">
+                    <h2 className="text-xs font-black uppercase tracking-wider text-[#0f4c81]">
                       {group.title}
                     </h2>
                   </div>
@@ -1029,7 +1058,7 @@ function TvMenuBoardInner() {
                       return (
                         <div
                           key={item.id}
-                          className={`${rowPadClass} flex items-center justify-between gap-3 transition-colors ${
+                          className={`${rowPadClass} flex items-center justify-between gap-2.5 transition-colors ${
                             !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
                           }`}
                         >
@@ -1056,8 +1085,8 @@ function TvMenuBoardInner() {
                                 )}
                               </div>
 
-                              {desc && (
-                                <p className={`${descClass} leading-tight mt-0.5`}>
+                              {showDescriptions && desc && (
+                                <p className={`${descClass} leading-tight mt-0.5 line-clamp-2`}>
                                   {desc}
                                 </p>
                               )}
@@ -1136,8 +1165,8 @@ function TvMenuBoardInner() {
                 key={group.key}
                 className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
               >
-                <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
-                  <h2 className="text-xs lg:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
+                <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3 py-1 flex items-center justify-between">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-[#0f4c81]">
                     {group.title}
                   </h2>
                 </div>
@@ -1151,7 +1180,7 @@ function TvMenuBoardInner() {
                     return (
                       <div
                         key={item.id}
-                        className={`${rowPadClass} flex items-center justify-between gap-3 transition-colors ${
+                        className={`${rowPadClass} flex items-center justify-between gap-2.5 transition-colors ${
                           !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
                         }`}
                       >
@@ -1178,8 +1207,8 @@ function TvMenuBoardInner() {
                               )}
                             </div>
 
-                            {desc && (
-                              <p className={`${descClass} leading-tight mt-0.5`}>
+                            {showDescriptions && desc && (
+                              <p className={`${descClass} leading-tight mt-0.5 line-clamp-2`}>
                                 {desc}
                               </p>
                             )}
