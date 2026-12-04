@@ -12,6 +12,9 @@ import {
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
+// ΑΛΛΑΞΕ ΑΥΤΟ ΣΤΟ ΠΡΑΓΜΑΤΙΚΟ URL ΤΗΣ ΣΕΛΙΔΑΣ ΠΑΡΑΓΓΕΛΙΩΝ ΣΟΥ ΑΝ ΧΡΕΙΑΖΕΤΑΙ
+const TAKEAWAY_ORDER_URL = 'https://hellasaalborg.dk/order';
+
 type TvKey = '1' | '2';
 type LangKey = 'da' | 'en' | 'el';
 type SizeKey = 'compact' | 'normal' | 'large';
@@ -95,7 +98,7 @@ const COPY: Record<
     hoursCardTitle: 'Åbningstider',
     closedLabel: 'LUKKET',
     qrTitle: 'Bestil Takeaway',
-    qrSubtitle: 'Scan QR-koden for nem bestilling',
+    qrSubtitle: 'Peg kameraet på QR-koden for nem bestilling',
     loading: 'Indlæser menu...',
     empty: 'Ingen aktive kategorier på denne skærm.',
     hoursLabel: 'I dag',
@@ -114,7 +117,7 @@ const COPY: Record<
     hoursCardTitle: 'Opening Hours',
     closedLabel: 'CLOSED',
     qrTitle: 'Order Takeaway',
-    qrSubtitle: 'Scan QR code to order',
+    qrSubtitle: 'Point your camera at the QR code to order',
     loading: 'Loading menu...',
     empty: 'No active categories on this screen.',
     hoursLabel: 'Today',
@@ -133,7 +136,7 @@ const COPY: Record<
     hoursCardTitle: 'Ωράριο Λειτουργίας',
     closedLabel: 'ΚΛΕΙΣΤΑ',
     qrTitle: 'Παραγγελία Takeaway',
-    qrSubtitle: 'Σκάναρε για παραγγελία',
+    qrSubtitle: 'Στρέψε την κάμερα στο QR για παραγγελία',
     loading: 'Φόρτωση μενού...',
     empty: 'Δεν υπάρχουν ενεργές κατηγορίες σε αυτή την οθόνη.',
     hoursLabel: 'Σήμερα',
@@ -148,59 +151,6 @@ const COPY: Record<
 
 function getStorageKey(tv: TvKey) {
   return `hellas_tv_live_layout_v1_${tv}`;
-}
-
-// Ενσωματωμένο SVG QR Code (hellasaalborg.dk/order) ώστε να φορτώνει πάντα 100% καθαρά χωρίς εξωτερικό αρχείο
-function TakeawayQrSvg({ className = 'w-20 h-20' }: { className?: string }) {
-  const rows = [
-    '11111110110010101110101111111',
-    '10000010010111101011001000001',
-    '10111010111110100100101011101',
-    '10111010100001100101101011101',
-    '10111010110001011101001011101',
-    '10000010111101101000101000001',
-    '11111110101010101010101111111',
-    '00000000001001110100100000000',
-    '10110111001111010111100101001',
-    '10001000111110010000111110100',
-    '01111111011011111101110001110',
-    '11100101110110001101010011111',
-    '11101011001001001111001000000',
-    '01100000011101110010010011011',
-    '01110010001101111111000010011',
-    '11111101110111101101010010111',
-    '11111101000001111100100101000',
-    '11110101001110011011110100101',
-    '11100110000010101000011011001',
-    '10110101010100101111110110010',
-    '01001011100111111110111110101',
-    '00000000110101010110100011001',
-    '11111110011110110111101011000',
-    '10000010100110010100100011010',
-    '10111010101001010100111111001',
-    '10111010010110111000101000010',
-    '10111010101110100101111010100',
-    '10000010011010001100011010000',
-    '11111110110101110110111001110',
-  ];
-
-  return (
-    <svg
-      viewBox="-2 -2 33 33"
-      shapeRendering="crispEdges"
-      className={className}
-      aria-label="Takeaway QR Code"
-    >
-      <rect x="-2" y="-2" width="33" height="33" fill="#ffffff" />
-      {rows.map((row, y) =>
-        row.split('').map((cell, x) =>
-          cell === '1' ? (
-            <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#0c2d48" />
-          ) : null
-        )
-      )}
-    </svg>
-  );
 }
 
 function TvMenuBoardInner() {
@@ -530,6 +480,10 @@ function TvMenuBoardInner() {
       ? copy.closedToday
       : todayHoursText || '16:00 - 22:00';
 
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=16&ecc=M&data=${encodeURIComponent(
+    TAKEAWAY_ORDER_URL
+  )}`;
+
   const visibleSections = useMemo(() => {
     return activeCategories
       .map((cat) => {
@@ -568,7 +522,8 @@ function TvMenuBoardInner() {
     return FALLBACK_DAYS.map((dayKey, idx) => ({
       id: idx,
       dayLabel: translateDay(dayKey, lang),
-      timeLabel: idx === 4 || idx === 5 ? '17:00 - 05:00' : idx === 6 ? '17:00 - 22:00' : '16:00 - 22:00',
+      timeLabel:
+        idx === 4 || idx === 5 ? '17:00 - 05:00' : idx === 6 ? '17:00 - 22:00' : '16:00 - 22:00',
       isClosed: false,
     }));
   }, [storeHours, lang, copy.closedLabel]);
@@ -1032,6 +987,134 @@ function TvMenuBoardInner() {
               Πάτησε <strong>E</strong> για να ανοίξεις το κρυφό panel και να προσθέσεις κατηγορίες.
             </p>
           </div>
+        ) : showStoreCard ? (
+          /* ΝΕΑ ΔΙΑΤΑΞΗ ΜΕ ΜΕΓΑΛΟ ΠΛΑΙΣΙΟ ΩΡΑΡΙΟΥ & QR CODE */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 xl:gap-4 items-start">
+            <div className="lg:col-span-8 columns-1 md:columns-2 gap-3 xl:gap-4 space-y-3 xl:space-y-4">
+              {visibleSections.map((group) => (
+                <section
+                  key={group.key}
+                  className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
+                >
+                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
+                    <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
+                      {group.title}
+                    </h2>
+                  </div>
+
+                  <div className="divide-y divide-[#eaf4fc]">
+                    {group.items.map((item) => {
+                      const available = item.is_available !== false;
+                      const price = getPrice(item);
+                      const desc = getDesc(item);
+
+                      return (
+                        <div
+                          key={item.id}
+                          className={`py-2 px-3.5 flex items-center justify-between gap-3 transition-colors ${
+                            !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            {item.image_path && (
+                              <img
+                                src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
+                                alt={getTitle(item)}
+                                className={`${imgClass} rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
+                              />
+                            )}
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <h3
+                                  className={`${titleClass} font-extrabold text-[#0c2d48] leading-snug`}
+                                >
+                                  {getTitle(item)}
+                                </h3>
+                                {!available && (
+                                  <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
+                                    {copy.soldOut}
+                                  </span>
+                                )}
+                              </div>
+
+                              {desc && (
+                                <p
+                                  className={`${descClass} text-[#4a6b88] leading-snug mt-0.5 line-clamp-2`}
+                                >
+                                  {desc}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 text-right">
+                            <span
+                              className={`${priceClass} font-black text-[#1565c0] whitespace-nowrap`}
+                            >
+                              {price} DKK
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            {/* ΜΕΓΑΛΟ ΠΛΑΙΣΙΟ ΩΡΑΡΙΟΥ & QR CODE TAKEAWAY */}
+            <aside className="lg:col-span-4 bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-2xl p-5 xl:p-6 shadow-[0_10px_28px_rgba(21,101,192,0.24)] border border-white/40 flex flex-col justify-between gap-6">
+              {/* ΩΡΕΣ ΛΕΙΤΟΥΡΓΙΑΣ */}
+              <div>
+                <div className="border-b border-white/25 pb-2.5 mb-3.5">
+                  <h2 className="text-base xl:text-xl font-black uppercase tracking-wider text-white">
+                    {copy.hoursCardTitle}
+                  </h2>
+                </div>
+
+                <ul className="space-y-2 text-sm xl:text-base">
+                  {formattedHoursRows.map((row) => (
+                    <li
+                      key={row.id}
+                      className="flex items-center justify-between gap-3 border-b border-white/10 last:border-b-0 pb-1.5 last:pb-0"
+                    >
+                      <span className="font-semibold text-sky-100">{row.dayLabel}</span>
+                      <span
+                        className={`font-extrabold whitespace-nowrap ${
+                          row.isClosed ? 'text-amber-200' : 'text-white'
+                        }`}
+                      >
+                        {row.timeLabel}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* ΜΕΓΑΛΟ QR CODE TAKEAWAY */}
+              <div className="bg-white text-[#0c2d48] rounded-2xl p-4 xl:p-5 flex flex-col items-center justify-center text-center shadow-lg">
+                <span className="text-xs xl:text-sm font-black uppercase tracking-widest text-[#1565c0] mb-2.5">
+                  {copy.qrTitle}
+                </span>
+
+                <div className="bg-white p-2 rounded-xl border border-[#bbdefb]">
+                  <img
+                    src={qrImageUrl}
+                    alt={copy.qrTitle}
+                    className="w-40 h-40 xl:w-48 xl:h-48 object-contain"
+                  />
+                </div>
+
+                <p className="text-xs xl:text-sm font-bold text-[#0c2d48] mt-3">
+                  {copy.qrSubtitle}
+                </p>
+                <span className="text-[11px] font-semibold text-[#4a6b88] mt-0.5">
+                  {STORE_CONTACT.orderUrl}
+                </span>
+              </div>
+            </aside>
+          </div>
         ) : (
           <div className="columns-1 md:columns-2 xl:columns-3 gap-3 xl:gap-4 space-y-3 xl:space-y-4">
             {visibleSections.map((group) => (
@@ -1104,51 +1187,6 @@ function TvMenuBoardInner() {
                 </div>
               </section>
             ))}
-
-            {/* ΚΑΡΤΑ ΩΡΑΡΙΟΥ ΛΕΙΤΟΥΡΓΙΑΣ + QR CODE TAKEAWAY */}
-            {showStoreCard && (
-              <section className="break-inside-avoid bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-4 shadow-[0_8px_22px_rgba(21,101,192,0.22)] border border-white/40 flex flex-col sm:flex-row items-stretch justify-between gap-4">
-                {/* ΩΡΕΣ ΛΕΙΤΟΥΡΓΙΑΣ */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between">
-                  <div className="border-b border-white/20 pb-1.5 mb-2">
-                    <h2 className="text-sm xl:text-base font-black uppercase tracking-wider text-white">
-                      {copy.hoursCardTitle}
-                    </h2>
-                  </div>
-
-                  <ul className="space-y-1 text-xs">
-                    {formattedHoursRows.map((row) => (
-                      <li
-                        key={row.id}
-                        className="flex items-center justify-between gap-2 border-b border-white/10 last:border-b-0 pb-0.5 last:pb-0"
-                      >
-                        <span className="font-semibold text-sky-100">{row.dayLabel}</span>
-                        <span
-                          className={`font-extrabold whitespace-nowrap ${
-                            row.isClosed ? 'text-amber-200' : 'text-white'
-                          }`}
-                        >
-                          {row.timeLabel}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* QR CODE TAKEAWAY */}
-                <div className="sm:w-32 shrink-0 bg-white text-[#0c2d48] rounded-xl p-2.5 flex flex-col items-center justify-between text-center shadow-md">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#1565c0] leading-tight">
-                    {copy.qrTitle}
-                  </span>
-
-                  <TakeawayQrSvg className="w-20 h-20 xl:w-24 xl:h-24 my-1" />
-
-                  <span className="text-[10px] font-bold text-[#355c7d] leading-tight">
-                    {copy.qrSubtitle}
-                  </span>
-                </div>
-              </section>
-            )}
           </div>
         )}
       </main>
