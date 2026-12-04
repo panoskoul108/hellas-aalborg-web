@@ -1,9 +1,7 @@
 'use client';
-import React, { useEffect, useState } from "react";
-import { supabase } from '../../supabase'; 
-import Image from 'next/image';
+import React, { useState } from "react";
 import { useProducts } from '../../hooks/useProducts'; 
-import { useProductForm, parseExtrasToUI, buildExtrasForDB } from '../../hooks/useProductForm';
+import { useProductForm } from '../../hooks/useProductForm';
 import { updateProductAvailability } from '@/app/actions/storeActions';
 
 const SUPABASE_IMAGE_URL = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/";
@@ -28,6 +26,16 @@ export default function ProductsPage() {
     // On success refresh the products
     window.location.reload(); 
   }, setIsUploading);
+
+  // Μετακίνηση ομάδας Add-on πάνω / κάτω μέσα στο modal
+  const moveAddonGroup = (groupIndex: number, direction: -1 | 1) => {
+    const currentAddons = Array.isArray(editForm.addons) ? [...editForm.addons] : [];
+    const targetIndex = groupIndex + direction;
+    if (targetIndex < 0 || targetIndex >= currentAddons.length) return;
+    const [moved] = currentAddons.splice(groupIndex, 1);
+    currentAddons.splice(targetIndex, 0, moved);
+    setEditForm({ ...editForm, addons: currentAddons });
+  };
 
   const hasRecommended = products.some(p => p.popular);
   let displayCategories = [...new Set(products.map((p) => p.category))].filter(Boolean);
@@ -316,7 +324,7 @@ export default function ProductsPage() {
                       <h3 className="font-black uppercase tracking-widest text-sm flex items-center gap-2 text-[#38BDF8]">
                         <span className="text-xl">🎛️</span> Επιλογες (Add-ons)
                       </h3>
-                      <button onClick={addAddonGroup} className="px-4 py-2 rounded-xl font-black text-[10px] uppercase shadow-md bg-blue-600 text-white hover:bg-blue-500">
+                      <button type="button" onClick={addAddonGroup} className="px-4 py-2 rounded-xl font-black text-[10px] uppercase shadow-md bg-blue-600 text-white hover:bg-blue-500">
                         + Νεα Ομαδα
                       </button>
                     </div>
@@ -325,12 +333,34 @@ export default function ProductsPage() {
                       <div key={group.id} className="p-4 sm:p-5 rounded-3xl border-2 shadow-sm bg-slate-800 border-slate-700">
                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3 p-3 rounded-2xl border bg-slate-900 border-slate-700">
                           
+                          {/* ΚΟΥΜΠΙΑ ↑ / ↓ ΓΙΑ ΑΛΛΑΓΗ ΣΕΙΡΑΣ ΤΗΣ ΟΜΑΔΑΣ */}
+                          <div className="flex sm:flex-col gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => moveAddonGroup(gIndex, -1)}
+                              disabled={gIndex === 0}
+                              className="w-8 h-7 rounded-lg flex items-center justify-center bg-slate-800 border border-slate-600 hover:bg-[#38BDF8]/20 hover:text-[#38BDF8] hover:border-[#38BDF8]/50 text-gray-300 font-black text-xs disabled:opacity-30 transition-colors"
+                              title="Μετακίνηση ομάδας πάνω"
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveAddonGroup(gIndex, 1)}
+                              disabled={gIndex === (editForm.addons || []).length - 1}
+                              className="w-8 h-7 rounded-lg flex items-center justify-center bg-slate-800 border border-slate-600 hover:bg-[#38BDF8]/20 hover:text-[#38BDF8] hover:border-[#38BDF8]/50 text-gray-300 font-black text-xs disabled:opacity-30 transition-colors"
+                              title="Μετακίνηση ομάδας κάτω"
+                            >
+                              ↓
+                            </button>
+                          </div>
+
                           <div className="w-full flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <input type="text" placeholder="DA: Gruppe Navn" className="p-2.5 rounded-xl font-bold border-slate-600 bg-slate-800 text-white text-sm outline-none border" value={group.name} onChange={(e) => updateAddonGroup(group.id, "name", e.target.value)} />
                             <input type="text" placeholder="EN: Group Name" className="p-2.5 rounded-xl font-bold border-slate-600 bg-slate-800 text-white text-sm outline-none border" value={group.name_en || ""} onChange={(e) => updateAddonGroup(group.id, "name_en", e.target.value)} />
                             <input type="text" placeholder="EL: Όνομα Ομάδας" className="p-2.5 rounded-xl font-bold border-slate-600 bg-slate-800 text-white text-sm outline-none border" value={group.name_el || ""} onChange={(e) => updateAddonGroup(group.id, "name_el", e.target.value)} />
                           </div>
-                          <button onClick={() => removeAddonGroup(group.id)} className="w-full sm:w-10 h-10 shrink-0 rounded-xl flex items-center justify-center font-bold bg-red-900/30 text-red-500 hover:bg-red-900/50">✕</button>
+                          <button type="button" onClick={() => removeAddonGroup(group.id)} className="w-full sm:w-10 h-10 shrink-0 rounded-xl flex items-center justify-center font-bold bg-red-900/30 text-red-500 hover:bg-red-900/50">✕</button>
                         </div>
 
                         <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 mb-5 items-start sm:items-center px-2">
@@ -359,12 +389,12 @@ export default function ProductsPage() {
                                   <input type="number" placeholder="0" step="1" className="w-full bg-transparent p-2 text-xs font-black outline-none text-center text-[#38BDF8]" value={opt.price} onChange={(e) => updateAddonOption(group.id, oIndex, "price", parseFloat(e.target.value))} />
                                   <span className="text-gray-400 font-bold text-xs">kr</span>
                                 </div>
-                                <button onClick={() => removeAddonOption(group.id, oIndex)} className="w-8 h-8 flex items-center justify-center shrink-0 font-bold rounded-lg transition-colors bg-red-900/20 text-red-400 hover:bg-red-900/50 hover:text-red-300">✕</button>
+                                <button type="button" onClick={() => removeAddonOption(group.id, oIndex)} className="w-8 h-8 flex items-center justify-center shrink-0 font-bold rounded-lg transition-colors bg-red-900/20 text-red-400 hover:bg-red-900/50 hover:text-red-300">✕</button>
                               </div>
                             </div>
                           ))}
                         </div>
-                        <button onClick={() => addAddonOption(group.id)} className="w-full sm:w-auto mt-2 px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-colors flex items-center justify-center gap-2 bg-blue-900/30 text-blue-400 hover:bg-blue-900/50">
+                        <button type="button" onClick={() => addAddonOption(group.id)} className="w-full sm:w-auto mt-2 px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-colors flex items-center justify-center gap-2 bg-blue-900/30 text-blue-400 hover:bg-blue-900/50">
                           <span className="text-lg leading-none">+</span> Νεα Επιλογη
                         </button>
                       </div>
@@ -393,10 +423,10 @@ export default function ProductsPage() {
 
               {/* Footer */}
               <div className="shrink-0 p-4 sm:p-6 border-t flex flex-col sm:flex-row gap-3 bg-[#0F172A] border-slate-800">
-                <button onClick={saveProduct} disabled={isUploading} className="flex-1 sm:flex-[2] bg-emerald-500 text-[#0B1120] py-4 rounded-2xl font-black text-sm uppercase tracking-widest disabled:opacity-50 transition-transform active:scale-95 shadow-lg hover:bg-emerald-400">
+                <button type="button" onClick={saveProduct} disabled={isUploading} className="flex-1 sm:flex-[2] bg-emerald-500 text-[#0B1120] py-4 rounded-2xl font-black text-sm uppercase tracking-widest disabled:opacity-50 transition-transform active:scale-95 shadow-lg hover:bg-emerald-400">
                   {isAdding ? "Δημιουργια Προϊοντος" : "Αποθηκευση Αλλαγων"}
                 </button>
-                <button onClick={closeModal} className="flex-1 py-4 rounded-2xl font-black text-sm uppercase transition-colors border bg-slate-800 text-gray-300 border-slate-700 hover:bg-slate-700">
+                <button type="button" onClick={closeModal} className="flex-1 py-4 rounded-2xl font-black text-sm uppercase transition-colors border bg-slate-800 text-gray-300 border-slate-700 hover:bg-slate-700">
                   Ακυρωση
                 </button>
               </div>
