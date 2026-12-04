@@ -293,7 +293,7 @@ export default function CheckoutSidebar({
                     {ui.reviewPrompt}
                   </p>
                   <a
-                    href="https://qr.abcrfid.com/re?uid=0475AD2DBC2A81"
+                    href="https://g.page/r/CaZD18AavndqEBM/review"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full bg-[#38BDF8] text-[#0B1120] font-bold uppercase tracking-wide py-4 rounded-xl mb-4 block"
