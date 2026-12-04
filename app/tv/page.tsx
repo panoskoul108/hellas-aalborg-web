@@ -180,7 +180,7 @@ const COPY: Record<
 };
 
 function getStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v5_${tv}`;
+  return `hellas_tv_live_layout_v6_${tv}`;
 }
 
 function TvMenuBoardInner() {
@@ -354,16 +354,19 @@ function TvMenuBoardInner() {
     [getCurrentPayload, persistLocalDraft, tvScreen]
   );
 
+  // Προτεραιότητα στη Supabase ώστε να συγχρονίζεται η τηλεόραση με όσα αποθηκεύτηκαν από τον υπολογιστή
   const loadLayoutForTv = useCallback(
-    async (tv: TvKey, overrideLang?: LangKey) => {
-      try {
-        const raw = localStorage.getItem(getStorageKey(tv));
-        if (raw) {
-          applyLayoutObject(tv, JSON.parse(raw), overrideLang);
-          return;
+    async (tv: TvKey, overrideLang?: LangKey, forceFromCloud = false) => {
+      if (!forceFromCloud && hasUnsavedChanges) {
+        try {
+          const raw = localStorage.getItem(getStorageKey(tv));
+          if (raw) {
+            applyLayoutObject(tv, JSON.parse(raw), overrideLang);
+            return;
+          }
+        } catch {
+          // αγνόηση
         }
-      } catch {
-        // αγνόηση
       }
 
       try {
@@ -387,10 +390,20 @@ function TvMenuBoardInner() {
         // Fallback
       }
 
+      try {
+        const raw = localStorage.getItem(getStorageKey(tv));
+        if (raw) {
+          applyLayoutObject(tv, JSON.parse(raw), overrideLang);
+          return;
+        }
+      } catch {
+        // αγνόηση
+      }
+
       applyLayoutObject(tv, null, overrideLang);
       setHasUnsavedChanges(false);
     },
-    [applyLayoutObject, persistLocalDraft]
+    [applyLayoutObject, persistLocalDraft, hasUnsavedChanges]
   );
 
   const saveLayoutToSupabase = async () => {
@@ -435,7 +448,7 @@ function TvMenuBoardInner() {
         : undefined;
 
     setTvScreen(nextTv);
-    loadLayoutForTv(nextTv, nextLang);
+    loadLayoutForTv(nextTv, nextLang, true);
 
     if (searchParams.get('edit') === '1') {
       setEditorOpen(true);
@@ -486,13 +499,17 @@ function TvMenuBoardInner() {
     }
   }, []);
 
+  // Κάθε 30s ανανεώνουμε μενού, ωράριο και φρέσκο layout από τη Supabase (όταν δεν έχεις μη αποθηκευμένες αλλαγές)
   useEffect(() => {
     fetchMenu();
     const interval = setInterval(() => {
       fetchMenu();
+      if (!hasUnsavedChanges) {
+        loadLayoutForTv(tvScreen, undefined, true);
+      }
     }, 30000);
     return () => clearInterval(interval);
-  }, [fetchMenu]);
+  }, [fetchMenu, hasUnsavedChanges, loadLayoutForTv, tvScreen]);
 
   useEffect(() => {
     const tickerInterval = setInterval(() => {
@@ -939,7 +956,7 @@ function TvMenuBoardInner() {
                       type="button"
                       onClick={() => {
                         setTvScreen(k);
-                        loadLayoutForTv(k);
+                        loadLayoutForTv(k, undefined, true);
                       }}
                       className={`px-3 py-1 rounded-md text-xs font-extrabold transition-colors ${
                         tvScreen === k
@@ -1038,7 +1055,10 @@ function TvMenuBoardInner() {
 
                 <button
                   type="button"
-                  onClick={() => fetchMenu()}
+                  onClick={() => {
+                    fetchMenu();
+                    loadLayoutForTv(tvScreen, undefined, true);
+                  }}
                   className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-sky-200"
                 >
                   ↻ ({lastSync || '--:--'})
@@ -1066,7 +1086,7 @@ function TvMenuBoardInner() {
               <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-sky-200">
-                    Κατηγορίες στην TV {tvScreen} (αποθηκεύονται αυτόματα τοπικά + μόνιμα με το κουμπί):
+                    Κατηγορίες στην TV {tvScreen} (πάτα Αποθήκευση Μόνιμα για να συγχρονιστεί η TV):
                   </span>
 
                   <select
