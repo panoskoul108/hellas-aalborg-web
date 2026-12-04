@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '../supabase';
-import { translateCategory } from '../utils/orderTranslations';
+import { translateCategory, CategoryTranslationRow } from '../utils/orderTranslations';
 
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
@@ -18,17 +18,17 @@ interface TvSavedLayout {
   lang: LangKey;
   size: SizeKey;
   showStoreCard: boolean;
+  showBottomBar?: boolean;
 }
 
 const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
   '1': {
     categories: [
       'GYROS PITA',
+      'SPECIAL PITA',
       'PITA CLUB',
       'PORTIONER',
       'DOBBELT INDBAGT PITA',
-      'DOBBELT INDBAGT PITA (SKEPASTI)',
-      'HALLOUMI PITA',
       'VEGETERIAN PITA',
       'KOMBO TILBUD',
     ],
@@ -36,13 +36,15 @@ const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     lang: 'da',
     size: 'normal',
     showStoreCard: false,
+    showBottomBar: true,
   },
   '2': {
-    categories: ['DIPS', 'TILBEHØR', 'DRIKKEVARER'],
+    categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
     hiddenItemIds: [],
     lang: 'da',
     size: 'normal',
     showStoreCard: true,
+    showBottomBar: true,
   },
 };
 
@@ -50,6 +52,7 @@ const STORE_CONTACT = {
   name: 'HELLAS AALBORG',
   address: 'Ved Stranden 21',
   phone: '42 17 77 54',
+  orderUrl: 'hellasaalborg.dk/order',
 };
 
 const COPY: Record<
@@ -63,6 +66,9 @@ const COPY: Record<
     storeDesc: string;
     loading: string;
     empty: string;
+    hoursLabel: string;
+    closedToday: string;
+    tickerMessages: string[];
   }
 > = {
   da: {
@@ -74,6 +80,13 @@ const COPY: Record<
     storeDesc: 'Frisklavet gyros pita, pita club, portioner og kombo tilbud.',
     loading: 'Indlæser menu...',
     empty: 'Ingen aktive kategorier på denne skærm.',
+    hoursLabel: 'I dag',
+    closedToday: 'Lukket i dag',
+    tickerMessages: [
+      'Velkommen til Hellas Aalborg • Ægte græsk gyros i hjertet af Aalborg',
+      `Bestil nemt online på ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tlf. ${STORE_CONTACT.phone}`,
+      'Friskskåret kød, hjemmelavet tzatziki & sprøde pommes frites hver dag',
+    ],
   },
   en: {
     phonePrefix: 'Tel.',
@@ -84,16 +97,30 @@ const COPY: Record<
     storeDesc: 'Freshly prepared gyros pita, pita club, portions & combo deals.',
     loading: 'Loading menu...',
     empty: 'No active categories on this screen.',
+    hoursLabel: 'Today',
+    closedToday: 'Closed today',
+    tickerMessages: [
+      'Welcome to Hellas Aalborg • Authentic Greek gyros in the heart of Aalborg',
+      `Order online at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
+      'Freshly carved meat, homemade tzatziki & crispy fries every day',
+    ],
   },
   el: {
     phonePrefix: 'Τηλ.',
     tagline1: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
-    tagline2: 'DIPS, TILBEHØR & DRIKKEVARER',
+    tagline2: 'ΣΑΛΤΣΕΣ, ΣΥΝΟΔΕΥΤΙΚΑ & ΑΝΑΨΥΚΤΙΚΑ',
     soldOut: 'Εξαντλήθηκε',
     welcome: 'Καλώς ήρθατε στο',
     storeDesc: 'Φρέσκος γύρος, πίτες, μερίδες και προσφορές με μεράκι.',
     loading: 'Φόρτωση μενού...',
     empty: 'Δεν υπάρχουν ενεργές κατηγορίες σε αυτή την οθόνη.',
+    hoursLabel: 'Σήμερα',
+    closedToday: 'Κλειστά σήμερα',
+    tickerMessages: [
+      'Καλώς ήρθατε στο Hellas Aalborg • Αυθεντικός ελληνικός γύρος στο Aalborg',
+      `Παραγγελίες: ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
+      'Φρέσκος γύρος, χειροποίητο τζατζίκι & τραγανές πατάτες κάθε μέρα',
+    ],
   },
 };
 
@@ -113,6 +140,10 @@ function TvMenuBoardInner() {
 
   const [tvScreen, setTvScreen] = useState<TvKey>(initialTv);
   const [menuItems, setMenuItems] = useState<any[]>([]);
+  const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
+  const [todayHoursText, setTodayHoursText] = useState<string>('');
+  const [tickerIndex, setTickerIndex] = useState<number>(0);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -134,6 +165,9 @@ function TvMenuBoardInner() {
   const [showStoreCard, setShowStoreCard] = useState<boolean>(
     DEFAULT_TV_LAYOUTS[initialTv].showStoreCard
   );
+  const [showBottomBar, setShowBottomBar] = useState<boolean>(
+    DEFAULT_TV_LAYOUTS[initialTv].showBottomBar !== false
+  );
 
   const applyLayoutObject = useCallback(
     (tv: TvKey, parsed?: Partial<TvSavedLayout> | null, overrideLang?: LangKey) => {
@@ -153,11 +187,15 @@ function TvMenuBoardInner() {
           ? parsed!.showStoreCard!
           : fallback.showStoreCard
       );
+      setShowBottomBar(
+        typeof parsed?.showBottomBar === 'boolean'
+          ? parsed!.showBottomBar!
+          : fallback.showBottomBar !== false
+      );
     },
     []
   );
 
-  // Φόρτωση διάταξης: Πρώτα από Supabase, αλλιώς localStorage, αλλιώς Default
   const loadLayoutForTv = useCallback(
     async (tv: TvKey, overrideLang?: LangKey) => {
       try {
@@ -175,7 +213,7 @@ function TvMenuBoardInner() {
           return;
         }
       } catch {
-        // Fallback σε localStorage αν η στήλη δεν υπάρχει ακόμα
+        // Fallback
       }
 
       try {
@@ -195,7 +233,6 @@ function TvMenuBoardInner() {
     [applyLayoutObject]
   );
 
-  // Αποθήκευση ΜΟΝΙΜΑ στη Supabase (για όλες τις οθόνες & μετά από κάθε refresh)
   const saveLayoutToSupabase = async () => {
     setIsSavingCloud(true);
     try {
@@ -205,6 +242,7 @@ function TvMenuBoardInner() {
         lang,
         size,
         showStoreCard,
+        showBottomBar,
       };
 
       const { data: existingRow } = await supabase
@@ -229,10 +267,7 @@ function TvMenuBoardInner() {
       setHasUnsavedChanges(false);
       notify(`Αποθηκεύτηκε μόνιμα για TV ${tvScreen}!`);
     } catch (err: any) {
-      alert(
-        '⚠️ Δεν αποθηκεύτηκε στη Supabase. Βεβαιώσου ότι έχεις τρέξει το ALTER TABLE για το tv_layouts: ' +
-          (err?.message || '')
-      );
+      alert('⚠️ Δεν αποθηκεύτηκε στη Supabase: ' + (err?.message || ''));
     } finally {
       setIsSavingCloud(false);
     }
@@ -256,10 +291,32 @@ function TvMenuBoardInner() {
 
   const fetchMenu = useCallback(async () => {
     try {
-      const { data } = await supabase
-        .from('menu_items')
-        .select('*')
-        .order('sort_order', { ascending: true });
+      const [{ data }, { data: catTransData }, { data: hoursData }] = await Promise.all([
+        supabase.from('menu_items').select('*').order('sort_order', { ascending: true }),
+        supabase.from('category_translations').select('*').order('sort_order', { ascending: true }),
+        supabase.from('store_hours').select('*').order('day_of_week', { ascending: true }),
+      ]);
+
+      if (catTransData) {
+        const map: Record<string, CategoryTranslationRow> = {};
+        catTransData.forEach((row: CategoryTranslationRow) => {
+          map[(row.category_key || '').toUpperCase().trim()] = row;
+        });
+        setCategoryMap(map);
+      }
+
+      if (hoursData && hoursData.length > 0) {
+        const jsDay = new Date().getDay();
+        const dbDay = jsDay === 0 ? 7 : jsDay;
+        const todayRow = hoursData.find((h: any) => h.day_of_week === dbDay);
+        if (todayRow) {
+          if (todayRow.is_closed) {
+            setTodayHoursText('CLOSED');
+          } else if (todayRow.open_time && todayRow.close_time) {
+            setTodayHoursText(`${todayRow.open_time.slice(0, 5)} - ${todayRow.close_time.slice(0, 5)}`);
+          }
+        }
+      }
 
       if (data) {
         setMenuItems(data);
@@ -276,13 +333,20 @@ function TvMenuBoardInner() {
     fetchMenu();
     const interval = setInterval(() => {
       fetchMenu();
-      // Αν δεν υπάρχουν μη αποθηκευμένες αλλαγές στον editor, συγχρονίζει και τη διάταξη από τη βάση
       if (!editorOpen && !hasUnsavedChanges) {
         loadLayoutForTv(tvScreen);
       }
     }, 60000);
     return () => clearInterval(interval);
   }, [fetchMenu, editorOpen, hasUnsavedChanges, loadLayoutForTv, tvScreen]);
+
+  // Εναλλαγή μηνυμάτων στην κάτω μπάρα κάθε 8 δευτερόλεπτα
+  useEffect(() => {
+    const tickerInterval = setInterval(() => {
+      setTickerIndex((prev) => prev + 1);
+    }, 8000);
+    return () => clearInterval(tickerInterval);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -305,14 +369,13 @@ function TvMenuBoardInner() {
 
   const allDbCategories = useMemo(() => {
     const set = new Set<string>();
+    Object.keys(categoryMap).forEach((k) => set.add(k));
     menuItems.forEach((item) => {
       const cat = (item.category || '').trim();
       if (cat) set.add(cat.toUpperCase());
     });
-    DEFAULT_TV_LAYOUTS['1'].categories.forEach((c) => set.add(c.toUpperCase()));
-    DEFAULT_TV_LAYOUTS['2'].categories.forEach((c) => set.add(c.toUpperCase()));
     return Array.from(set);
-  }, [menuItems]);
+  }, [menuItems, categoryMap]);
 
   useEffect(() => {
     if (!selectedCategoryForItems && activeCategories.length > 0) {
@@ -375,11 +438,19 @@ function TvMenuBoardInner() {
     setLang(fallback.lang);
     setSize(fallback.size);
     setShowStoreCard(fallback.showStoreCard);
+    setShowBottomBar(fallback.showBottomBar !== false);
     setHasUnsavedChanges(true);
     notify(`Επαναφορά προεπιλογών (πάτα Αποθήκευση για μόνιμα)`);
   };
 
   const copy = COPY[lang];
+  const currentTickerMessage =
+    copy.tickerMessages[tickerIndex % copy.tickerMessages.length] || copy.tickerMessages[0];
+
+  const displayTodayHours =
+    todayHoursText === 'CLOSED'
+      ? copy.closedToday
+      : todayHoursText || '16:00 - 22:00';
 
   const visibleSections = useMemo(() => {
     return activeCategories
@@ -392,12 +463,12 @@ function TvMenuBoardInner() {
         );
         return {
           key: normalized,
-          title: translateCategory(normalized, lang),
+          title: translateCategory(normalized, lang, categoryMap),
           items,
         };
       })
       .filter((sec) => sec.items.length > 0);
-  }, [activeCategories, menuItems, hiddenItemIds, lang]);
+  }, [activeCategories, menuItems, hiddenItemIds, lang, categoryMap]);
 
   const itemsInSelectedCategory = useMemo(() => {
     if (!selectedCategoryForItems) return [];
@@ -451,10 +522,50 @@ function TvMenuBoardInner() {
   );
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-[#e9f4fc] via-[#f5faff] to-[#e0f0fa] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
+    <div className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
+      {/* ΔΙΑΚΡΙΤΙΚΟ ΕΛΛΗΝΙΚΟ BACKGROUND (Αιγαιοπελαγίτικο φως + διακριτικός μαίανδρος) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-sky-300/25 blur-3xl" />
+        <div className="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full bg-blue-400/15 blur-3xl" />
+        <div className="absolute bottom-12 left-1/4 w-[520px] h-[260px] rounded-full bg-cyan-200/30 blur-3xl" />
+
+        <svg
+          className="w-full h-full opacity-[0.045] text-[#0f4c81]"
+          xmlns="http://www.w3.org/2000/svg"
+          width="100%"
+          height="100%"
+        >
+          <defs>
+            <pattern
+              id="greekMeanderTvBg"
+              width="96"
+              height="96"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M12 12 H84 V84 H36 V36 H60 V60 H48"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+              <path
+                d="M0 48 H24 M72 48 H96 M48 0 V24 M48 72 V96"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+              />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#greekMeanderTvBg)" />
+        </svg>
+      </div>
+
       {/* ΚΡΥΦΟ LIVE EDITOR PANEL (Πλήκτρο "E" ή 3 κλικ στον τίτλο HELLAS AALBORG) */}
       {editorOpen && (
-        <div className="bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl">
+        <div className="relative bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl">
           <div className="max-w-[1880px] mx-auto flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -735,6 +846,21 @@ function TvMenuBoardInner() {
                 >
                   Κάρτα Καταστήματος: {showStoreCard ? 'ΝΑΙ' : 'ΟΧΙ'}
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowBottomBar((prev) => !prev);
+                    setHasUnsavedChanges(true);
+                  }}
+                  className={`px-3 py-1 rounded font-bold border ${
+                    showBottomBar
+                      ? 'bg-sky-400 text-[#07192c] border-sky-300'
+                      : 'bg-white/10 text-sky-100 border-white/20'
+                  }`}
+                >
+                  Κάτω Μπάρα: {showBottomBar ? 'ΝΑΙ' : 'ΟΧΙ'}
+                </button>
               </div>
             )}
           </div>
@@ -742,7 +868,7 @@ function TvMenuBoardInner() {
       )}
 
       {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
-      <header className="relative bg-white/95 border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-2.5 shadow-xs">
+      <header className="relative z-10 bg-white/90 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-2.5 shadow-xs">
         <div className="h-1 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
         <div className="max-w-[1880px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-0.5">
@@ -780,7 +906,7 @@ function TvMenuBoardInner() {
       </header>
 
       {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
-      <main className="flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2.5 xl:py-3">
+      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2.5 xl:py-3">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
             {copy.loading}
@@ -797,9 +923,9 @@ function TvMenuBoardInner() {
             {visibleSections.map((group) => (
               <section
                 key={group.key}
-                className="break-inside-avoid bg-white rounded-xl border border-[#90caf9]/65 shadow-[0_4px_14px_rgba(13,59,102,0.06)] overflow-hidden"
+                className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
               >
-                <div className="bg-[#f2f9ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
+                <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
                   <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
                     {group.title}
                   </h2>
@@ -866,7 +992,7 @@ function TvMenuBoardInner() {
             ))}
 
             {showStoreCard && (
-              <section className="break-inside-avoid bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-4 shadow-[0_6px_18px_rgba(21,101,192,0.18)] border border-white/40 flex flex-col justify-between gap-2">
+              <section className="break-inside-avoid bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-4 shadow-[0_8px_22px_rgba(21,101,192,0.22)] border border-white/40 flex flex-col justify-between gap-2">
                 <div className="border-b border-white/20 pb-2">
                   <p className="text-[11px] font-bold uppercase tracking-widest text-sky-100">
                     {copy.welcome}
@@ -891,6 +1017,25 @@ function TvMenuBoardInner() {
           </div>
         )}
       </main>
+
+      {/* ΚΟΜΨΗ ΓΑΛΑΖΙΑ ΚΑΤΩ ΜΠΑΡΑ (INFO / TICKER STRIP) */}
+      {showBottomBar && (
+        <footer className="relative z-10 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-8 py-2 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
+          <div className="max-w-[1880px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs xl:text-sm">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-block w-2 h-2 rounded-full bg-sky-200 shrink-0" />
+              <p className="font-semibold text-sky-50 truncate transition-all duration-500">
+                {currentTickerMessage}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0 bg-white/10 border border-white/15 rounded-full px-3.5 py-1 text-[11px] xl:text-xs font-bold text-sky-100">
+              <span>{copy.hoursLabel}:</span>
+              <span className="text-white font-extrabold">{displayTodayHours}</span>
+            </div>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }
@@ -899,7 +1044,7 @@ export default function TvPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#e9f4fc] flex items-center justify-center text-[#1565c0] font-bold text-base">
+        <div className="min-h-screen bg-[#e4f2fc] flex items-center justify-center text-[#1565c0] font-bold text-base">
           Indlæser menu...
         </div>
       }
