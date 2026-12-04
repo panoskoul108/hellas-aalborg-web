@@ -97,7 +97,7 @@ const COPY: Record<
     hoursCardTitle: 'Åbningstider',
     closedLabel: 'LUKKET',
     qrTitle: 'Bestil Takeaway',
-    qrSubtitle: 'Peg kameraet på QR-koden for nem bestilling',
+    qrSubtitle: 'Scan QR-koden for nem bestilling',
     loading: 'Indlæser menu...',
     empty: 'Ingen aktive kategorier på denne skærm.',
     hoursLabel: 'I dag',
@@ -548,31 +548,31 @@ function TvMenuBoardInner() {
 
   const titleClass =
     size === 'large'
-      ? 'text-lg xl:text-xl'
+      ? 'text-xl xl:text-2xl'
       : size === 'compact'
-      ? 'text-sm xl:text-base'
-      : 'text-base xl:text-lg';
+      ? 'text-base xl:text-lg'
+      : 'text-lg xl:text-[21px]';
 
   const priceClass =
     size === 'large'
-      ? 'text-lg xl:text-xl'
+      ? 'text-xl xl:text-2xl'
       : size === 'compact'
-      ? 'text-sm xl:text-base'
-      : 'text-base xl:text-lg';
+      ? 'text-base xl:text-lg'
+      : 'text-lg xl:text-[21px]';
 
   const descClass =
     size === 'large'
       ? 'text-xs xl:text-sm'
       : size === 'compact'
       ? 'text-[10px] xl:text-xs'
-      : 'text-[11px] xl:text-xs';
+      : 'text-xs xl:text-[13px]';
 
   const imgClass =
     size === 'large'
-      ? 'w-20 h-20 xl:w-24 xl:h-24'
+      ? 'w-16 h-16 xl:w-20 xl:h-20'
       : size === 'compact'
-      ? 'w-14 h-14 xl:w-16 xl:h-16'
-      : 'w-16 h-16 xl:w-20 xl:h-20';
+      ? 'w-12 h-12 xl:w-14 xl:h-14'
+      : 'w-14 h-14 xl:w-16 xl:h-16';
 
   const availableToAdd = allDbCategories.filter(
     (c) => !activeCategories.some((ac) => ac.toUpperCase().trim() === c.toUpperCase().trim())
@@ -580,7 +580,6 @@ function TvMenuBoardInner() {
 
   return (
     <div className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
-      {/* Απόκρυψη τυχόν global cookie κουμπιού/banner στις οθόνες TV */}
       <style jsx global>{`
         button[aria-label*="cookie" i],
         button[aria-label*="Cookie" i],
@@ -936,7 +935,7 @@ function TvMenuBoardInner() {
       )}
 
       {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
-      <header className="relative z-10 bg-white/90 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-2.5 shadow-xs">
+      <header className="relative z-10 bg-white/90 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-2 shadow-xs">
         <div className="h-1 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
         <div className="max-w-[1880px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-0.5">
@@ -974,7 +973,7 @@ function TvMenuBoardInner() {
       </header>
 
       {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
-      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2.5 xl:py-3">
+      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
             {copy.loading}
@@ -987,9 +986,8 @@ function TvMenuBoardInner() {
             </p>
           </div>
         ) : showStoreCard ? (
-          /* ΙΣΟΡΡΟΠΗΜΕΝΗ ΔΙΑΤΑΞΗ 16:9 ΜΕ ΣΥΜΜΑΖΕΜΕΝΟ ΠΛΑΙΣΙΟ ΩΡΑΡΙΟΥ & QR */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 xl:gap-4 items-start">
-            <div className="lg:col-span-9 columns-1 md:columns-2 gap-3 xl:gap-4 space-y-3 xl:space-y-4">
+            <div className="lg:col-span-9 columns-1 md:columns-2 gap-3 xl:gap-4 space-y-2.5">
               {visibleSections.map((group) => (
                 <section
                   key={group.key}
@@ -1010,7 +1008,7 @@ function TvMenuBoardInner() {
                       return (
                         <div
                           key={item.id}
-                          className={`py-2 px-3.5 flex items-center justify-between gap-3 transition-colors ${
+                          className={`py-1.5 px-3.5 flex items-center justify-between gap-3 transition-colors ${
                             !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
                           }`}
                         >
@@ -1062,7 +1060,6 @@ function TvMenuBoardInner() {
               ))}
             </div>
 
-            {/* ΣΥΜΜΑΖΕΜΕΝΟ ΠΛΑΙΣΙΟ ΩΡΑΡΙΟΥ & QR CODE */}
             <aside className="lg:col-span-3 bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-3.5 shadow-[0_8px_22px_rgba(21,101,192,0.2)] border border-white/40 flex flex-col gap-3">
               <div>
                 <div className="border-b border-white/25 pb-1 mb-1.5">
@@ -1071,7 +1068,7 @@ function TvMenuBoardInner() {
                   </h2>
                 </div>
 
-                <ul className="space-y-0.5 text-xs">
+                <ul className="space-y-0.5 text-xs xl:text-sm">
                   {formattedHoursRows.map((row) => (
                     <li
                       key={row.id}
@@ -1113,7 +1110,7 @@ function TvMenuBoardInner() {
             </aside>
           </div>
         ) : (
-          <div className="columns-1 md:columns-2 xl:columns-3 gap-3 xl:gap-4 space-y-3 xl:space-y-4">
+          <div className="columns-1 md:columns-2 xl:columns-3 gap-3 xl:gap-4 space-y-2.5">
             {visibleSections.map((group) => (
               <section
                 key={group.key}
@@ -1134,7 +1131,7 @@ function TvMenuBoardInner() {
                     return (
                       <div
                         key={item.id}
-                        className={`py-2 px-3.5 flex items-center justify-between gap-3 transition-colors ${
+                        className={`py-1.5 px-3.5 flex items-center justify-between gap-3 transition-colors ${
                           !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
                         }`}
                       >
