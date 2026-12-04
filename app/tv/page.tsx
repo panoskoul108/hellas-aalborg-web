@@ -40,7 +40,7 @@ const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     ],
     hiddenItemIds: [],
     lang: 'da',
-    size: 'normal',
+    size: 'compact',
     showStoreCard: false,
     showBottomBar: true,
   },
@@ -48,7 +48,7 @@ const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
     hiddenItemIds: [],
     lang: 'da',
-    size: 'normal',
+    size: 'compact',
     showStoreCard: true,
     showBottomBar: true,
   },
@@ -149,7 +149,7 @@ const COPY: Record<
 };
 
 function getStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v1_${tv}`;
+  return `hellas_tv_live_layout_v2_${tv}`;
 }
 
 function TvMenuBoardInner() {
@@ -364,7 +364,7 @@ function TvMenuBoardInner() {
       if (!editorOpen && !hasUnsavedChanges) {
         loadLayoutForTv(tvScreen);
       }
-    }, 60000);
+    }, 30000);
     return () => clearInterval(interval);
   }, [fetchMenu, editorOpen, hasUnsavedChanges, loadLayoutForTv, tvScreen]);
 
@@ -550,29 +550,32 @@ function TvMenuBoardInner() {
     size === 'large'
       ? 'text-xl xl:text-2xl'
       : size === 'compact'
-      ? 'text-base xl:text-lg'
-      : 'text-lg xl:text-[21px]';
+      ? 'text-sm xl:text-base'
+      : 'text-base xl:text-lg';
 
   const priceClass =
     size === 'large'
       ? 'text-xl xl:text-2xl'
       : size === 'compact'
-      ? 'text-base xl:text-lg'
-      : 'text-lg xl:text-[21px]';
+      ? 'text-sm xl:text-base'
+      : 'text-base xl:text-lg';
 
   const descClass =
     size === 'large'
-      ? 'text-xs xl:text-sm'
+      ? 'text-xs xl:text-sm font-semibold text-[#1e466e]'
       : size === 'compact'
-      ? 'text-[10px] xl:text-xs'
-      : 'text-xs xl:text-[13px]';
+      ? 'text-[10px] xl:text-[11px] font-semibold text-[#1e466e]'
+      : 'text-[11px] xl:text-xs font-semibold text-[#1e466e]';
 
   const imgClass =
     size === 'large'
       ? 'w-16 h-16 xl:w-20 xl:h-20'
       : size === 'compact'
-      ? 'w-12 h-12 xl:w-14 xl:h-14'
-      : 'w-14 h-14 xl:w-16 xl:h-16';
+      ? 'w-10 h-10 xl:w-12 xl:h-12'
+      : 'w-12 h-12 xl:w-14 xl:h-14';
+
+  const rowPadClass = size === 'compact' ? 'py-1 px-3' : 'py-1.5 px-3.5';
+  const sectionGapClass = size === 'compact' ? 'space-y-2' : 'space-y-2.5';
 
   const availableToAdd = allDbCategories.filter(
     (c) => !activeCategories.some((ac) => ac.toUpperCase().trim() === c.toUpperCase().trim())
@@ -723,7 +726,10 @@ function TvMenuBoardInner() {
 
                 <button
                   type="button"
-                  onClick={fetchMenu}
+                  onClick={() => {
+                    fetchMenu();
+                    loadLayoutForTv(tvScreen);
+                  }}
                   className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-sky-200"
                 >
                   ↻ Sync ({lastSync || '--:--'})
@@ -973,7 +979,7 @@ function TvMenuBoardInner() {
       </header>
 
       {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
-      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 py-2">
+      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-2 pb-10">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
             {copy.loading}
@@ -987,13 +993,13 @@ function TvMenuBoardInner() {
           </div>
         ) : showStoreCard ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 xl:gap-4 items-start">
-            <div className="lg:col-span-9 columns-1 md:columns-2 gap-3 xl:gap-4 space-y-2.5">
+            <div className={`lg:col-span-9 columns-1 md:columns-2 gap-3 xl:gap-4 ${sectionGapClass}`}>
               {visibleSections.map((group) => (
                 <section
                   key={group.key}
                   className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
                 >
-                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
+                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1 flex items-center justify-between">
                     <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
                       {group.title}
                     </h2>
@@ -1008,23 +1014,23 @@ function TvMenuBoardInner() {
                       return (
                         <div
                           key={item.id}
-                          className={`py-1.5 px-3.5 flex items-center justify-between gap-3 transition-colors ${
+                          className={`${rowPadClass} flex items-center justify-between gap-3 transition-colors ${
                             !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
                           }`}
                         >
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
                             {item.image_path && (
                               <img
                                 src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
                                 alt={getTitle(item)}
-                                className={`${imgClass} rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
+                                className={`${imgClass} rounded-lg object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
                               />
                             )}
 
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <h3
-                                  className={`${titleClass} font-extrabold text-[#0c2d48] leading-snug`}
+                                  className={`${titleClass} font-extrabold text-[#0c2d48] leading-tight`}
                                 >
                                   {getTitle(item)}
                                 </h3>
@@ -1036,9 +1042,7 @@ function TvMenuBoardInner() {
                               </div>
 
                               {desc && (
-                                <p
-                                  className={`${descClass} text-[#4a6b88] leading-snug mt-0.5 line-clamp-2`}
-                                >
+                                <p className={`${descClass} leading-tight mt-0.5 line-clamp-2`}>
                                   {desc}
                                 </p>
                               )}
@@ -1110,13 +1114,13 @@ function TvMenuBoardInner() {
             </aside>
           </div>
         ) : (
-          <div className="columns-1 md:columns-2 xl:columns-3 gap-3 xl:gap-4 space-y-2.5">
+          <div className={`columns-1 md:columns-2 xl:columns-3 gap-3 xl:gap-4 ${sectionGapClass}`}>
             {visibleSections.map((group) => (
               <section
                 key={group.key}
                 className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
               >
-                <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
+                <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1 flex items-center justify-between">
                   <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
                     {group.title}
                   </h2>
@@ -1131,23 +1135,23 @@ function TvMenuBoardInner() {
                     return (
                       <div
                         key={item.id}
-                        className={`py-1.5 px-3.5 flex items-center justify-between gap-3 transition-colors ${
+                        className={`${rowPadClass} flex items-center justify-between gap-3 transition-colors ${
                           !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
                         }`}
                       >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           {item.image_path && (
                             <img
                               src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
                               alt={getTitle(item)}
-                              className={`${imgClass} rounded-xl object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
+                              className={`${imgClass} rounded-lg object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
                             />
                           )}
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <h3
-                                className={`${titleClass} font-extrabold text-[#0c2d48] leading-snug`}
+                                className={`${titleClass} font-extrabold text-[#0c2d48] leading-tight`}
                               >
                                 {getTitle(item)}
                               </h3>
@@ -1159,9 +1163,7 @@ function TvMenuBoardInner() {
                             </div>
 
                             {desc && (
-                              <p
-                                className={`${descClass} text-[#4a6b88] leading-snug mt-0.5 line-clamp-2`}
-                              >
+                              <p className={`${descClass} leading-tight mt-0.5 line-clamp-2`}>
                                 {desc}
                               </p>
                             )}
