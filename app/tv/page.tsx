@@ -942,7 +942,7 @@ function TvMenuBoardInner() {
         </div>
       )}
 
-      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER (πιο μαζεμένος για να ανεβαίνει ελαφρώς το περιεχόμενο) */}
+      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
       <header className="relative z-10 bg-white/90 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-1 shadow-xs">
         <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
@@ -953,22 +953,22 @@ function TvMenuBoardInner() {
             }}
             className="cursor-default"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3.5">
               {!logoError ? (
                 <img
                   src={LOGO_SRC}
                   alt={STORE_CONTACT.name}
                   onError={() => setLogoError(true)}
-                  className="w-7 h-7 lg:w-9 lg:h-9 rounded-full object-contain shrink-0 border border-[#bbdefb] bg-white"
+                  className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl object-contain shrink-0 border border-[#bbdefb] bg-white p-0.5 shadow-2xs"
                 />
               ) : (
-                <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#1976d2]" />
+                <span className="inline-block w-3 h-3 rounded-full bg-[#1976d2]" />
               )}
-              <h1 className="text-lg lg:text-2xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
+              <h1 className="text-xl lg:text-2xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
                 {STORE_CONTACT.name}
               </h1>
             </div>
-            <p className="text-[10px] lg:text-[11px] font-bold tracking-wider uppercase text-[#1e6091] mt-0.5 pl-9 lg:pl-11">
+            <p className="text-[10px] lg:text-[11px] font-bold tracking-wider uppercase text-[#1e6091] mt-0.5 pl-[3.625rem] lg:pl-[4.375rem]">
               {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
             </p>
           </div>
