@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 
 export default function ProductModal({ activeProduct, lang, closeModal, addToCart, editCartItem, editingCartItem, supabaseImageUrl }: any) {
   const [quantity, setQuantity] = useState(1);
@@ -15,24 +15,47 @@ export default function ProductModal({ activeProduct, lang, closeModal, addToCar
   }, [activeProduct, editingCartItem]);
 
   const isEditing = !!editingCartItem?.cartId;
-  const title = activeProduct[`title_${lang}`] || activeProduct.title_da || activeProduct.title_el || activeProduct.name;
-  const desc = activeProduct[`desc_${lang}`] || activeProduct.desc_da;
+  const title = activeProduct?.[`title_${lang}`] || activeProduct?.title_da || activeProduct?.title_el || activeProduct?.name || '';
+  const desc = activeProduct?.[`desc_${lang}`] || activeProduct?.desc_da || '';
   
-  const basePrice = Number(activeProduct.original_price || activeProduct.price_takeaway || activeProduct.price || 0);
+  const basePrice = Number(activeProduct?.original_price || activeProduct?.price_takeaway || activeProduct?.price || 0);
   const addBtnText = isEditing 
     ? (lang === 'da' ? 'GEM ÆNDRINGER' : lang === 'en' ? 'SAVE CHANGES' : 'ΑΠΟΘΗΚΕΥΣΗ')
     : (lang === 'da' ? 'TILFØJ' : lang === 'en' ? 'ADD' : 'ΠΡΟΣΘΗΚΗ');
 
-  let extras: Record<string, any> = {};
-  try { 
-    if (activeProduct.extras) extras = typeof activeProduct.extras === 'string' ? JSON.parse(activeProduct.extras) : activeProduct.extras; 
-  } catch (e) { extras = {}; }
+  const extras: Record<string, any> = useMemo(() => {
+    if (!activeProduct?.extras) return {};
+    try {
+      const parsed = typeof activeProduct.extras === 'string'
+        ? JSON.parse(activeProduct.extras)
+        : activeProduct.extras;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }, [activeProduct?.extras]);
 
-  const getGroupTitle = (group: any, key: string) => group[`title_${lang}`] || group.title_da || key;
-  const getOptLabel = (opt: any) => opt[`label_${lang}`] || opt.label_da || opt.name;
+  // Ταξινόμηση ομάδων extras βάσει sort_order (με διατήρηση αρχικής σειράς σε ισοβαθμία)
+  const sortedGroupKeys = useMemo(() => {
+    const keys = Object.keys(extras);
+    return keys
+      .map((key, idx) => ({
+        key,
+        idx,
+        sortOrder: typeof extras[key]?.sort_order === 'number' ? extras[key].sort_order : idx,
+      }))
+      .sort((a, b) => {
+        if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+        return a.idx - b.idx;
+      })
+      .map((entry) => entry.key);
+  }, [extras]);
+
+  const getGroupTitle = (group: any, key: string) => group?.[`title_${lang}`] || group?.title_da || key;
+  const getOptLabel = (opt: any) => opt?.[`label_${lang}`] || opt?.label_da || opt?.name || '';
 
   let extraPrice = 0;
-  Object.keys(extras).forEach(groupKey => {
+  sortedGroupKeys.forEach(groupKey => {
     const group = extras[groupKey];
     if (group && Array.isArray(group.options)) {
       (selections[groupKey] || []).forEach(optName => {
@@ -44,12 +67,9 @@ export default function ProductModal({ activeProduct, lang, closeModal, addToCar
   
   const totalPrice = (basePrice + extraPrice) * quantity;
 
-  // ΝΕΑ ΑΛΕΞΙΣΦΑΙΡΗ ΣΥΝΑΡΤΗΣΗ: Ελέγχει όλους τους πιθανούς τρόπους που μπορεί να αποθηκεύτηκε το "Υποχρεωτικό"
   const checkIsRequired = (group: any) => {
     if (!group) return false;
-    // Ελέγχει αν γράφτηκε ως "single", "Single", " single " κ.λπ.
     if (group.type && String(group.type).trim().toLowerCase() === 'single') return true;
-    // Ελέγχει αν γράφτηκε ως required: true 
     if (group.required === true || String(group.required).trim().toLowerCase() === 'true') return true;
     if (group.isRequired === true || String(group.isRequired).trim().toLowerCase() === 'true') return true;
     return false;
@@ -70,10 +90,8 @@ export default function ProductModal({ activeProduct, lang, closeModal, addToCar
   };
 
   const handleAdd = () => {
-    for (const groupKey of Object.keys(extras)) {
+    for (const groupKey of sortedGroupKeys) {
       const group = extras[groupKey];
-      
-      // Χρησιμοποιούμε τη νέα συνάρτηση για να δούμε αν είναι υποχρεωτικό
       const isRequired = checkIsRequired(group); 
 
       if (isRequired && (!selections[groupKey] || selections[groupKey].length === 0)) {
@@ -83,18 +101,18 @@ export default function ProductModal({ activeProduct, lang, closeModal, addToCar
     }
     
     const flatSelections: string[] = [];
-    Object.keys(selections).forEach(groupKey => {
-       const group = extras[groupKey];
-       if (group && Array.isArray(group.options)) {
-           selections[groupKey].forEach(optName => {
-               const optionDef = group.options.find((o: any) => o.name === optName);
-               if (optionDef) {
-                 const label = getOptLabel(optionDef);
-                 const priceStr = Number(optionDef.price) > 0 ? ` (+${optionDef.price} kr.)` : '';
-                 flatSelections.push(`${label}${priceStr}`);
-               }
-           });
-       }
+    sortedGroupKeys.forEach(groupKey => {
+      const group = extras[groupKey];
+      if (group && Array.isArray(group.options)) {
+        (selections[groupKey] || []).forEach(optName => {
+          const optionDef = group.options.find((o: any) => o.name === optName);
+          if (optionDef) {
+            const label = getOptLabel(optionDef);
+            const priceStr = Number(optionDef.price) > 0 ? ` (+${optionDef.price} kr.)` : '';
+            flatSelections.push(`${label}${priceStr}`);
+          }
+        });
+      }
     });
 
     const finalProduct = { 
@@ -135,13 +153,12 @@ export default function ProductModal({ activeProduct, lang, closeModal, addToCar
           <p className="text-[#38BDF8] font-black text-lg mb-2">{basePrice} DKK</p>
           <p className="text-gray-400 text-sm mb-8 leading-relaxed">{desc}</p>
 
-          {Object.keys(extras).length > 0 && (
+          {sortedGroupKeys.length > 0 && (
             <div className="flex flex-col gap-6 mb-8">
-              {Object.keys(extras).map((groupKey) => {
+              {sortedGroupKeys.map((groupKey) => {
                 const group = extras[groupKey];
                 const maxVal = Number(group.max) || 0;
                 
-                // Ελέγχουμε με τη νέα συνάρτηση
                 const isRequired = checkIsRequired(group);
                 const isRadio = isRequired && maxVal <= 1;
                 const currentSelections = selections[groupKey] || [];
