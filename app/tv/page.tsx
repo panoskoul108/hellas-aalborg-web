@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '../supabase';
 import {
@@ -17,16 +17,39 @@ const LOGO_SRC = '/logo.png';
 
 type TvKey = '1' | '2';
 type LangKey = 'da' | 'en' | 'el';
-type SizeKey = 'compact' | 'normal' | 'large';
+type CardScaleSize = 'sm' | 'md' | 'lg';
+
+interface TvShowcasePhoto {
+  id: string;
+  label: string;
+  price?: number | null;
+  imageUrl: string;
+  xPercent: number;
+  yPercent: number;
+  size: CardScaleSize;
+  showCaption: boolean;
+}
+
+interface TvItemOverride {
+  title?: string;
+  desc?: string;
+  price?: number | null;
+  strikePrice?: number | null;
+  hidden?: boolean;
+}
 
 interface TvSavedLayout {
   categories: string[];
-  hiddenItemIds: Array<string | number>;
+  categoryOrderByCat?: Record<string, Array<string | number>>;
+  itemOverrides?: Record<string, TvItemOverride>;
+  showcasePhotos?: TvShowcasePhoto[];
   lang: LangKey;
-  size: SizeKey;
+  fontScalePercent: number;
+  columnsCount: 1 | 2 | 3;
+  showCategoryTitles: boolean;
+  showDescriptions: boolean;
   showStoreCard: boolean;
-  showBottomBar?: boolean;
-  showDescriptions?: boolean;
+  showBottomBar: boolean;
 }
 
 const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
@@ -40,21 +63,29 @@ const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
       'VEGETERIAN PITA',
       'KOMBO TILBUD',
     ],
-    hiddenItemIds: [],
+    categoryOrderByCat: {},
+    itemOverrides: {},
+    showcasePhotos: [],
     lang: 'da',
-    size: 'compact',
+    fontScalePercent: 100,
+    columnsCount: 3,
+    showCategoryTitles: true,
+    showDescriptions: true,
     showStoreCard: false,
     showBottomBar: true,
-    showDescriptions: true,
   },
   '2': {
     categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
-    hiddenItemIds: [],
+    categoryOrderByCat: {},
+    itemOverrides: {},
+    showcasePhotos: [],
     lang: 'da',
-    size: 'compact',
+    fontScalePercent: 100,
+    columnsCount: 2,
+    showCategoryTitles: true,
+    showDescriptions: true,
     showStoreCard: true,
     showBottomBar: true,
-    showDescriptions: true,
   },
 };
 
@@ -81,7 +112,6 @@ const COPY: Record<
     phonePrefix: string;
     tagline1: string;
     tagline2: string;
-    soldOut: string;
     hoursCardTitle: string;
     closedLabel: string;
     qrTitle: string;
@@ -97,7 +127,6 @@ const COPY: Record<
     phonePrefix: 'Tlf.',
     tagline1: 'ÆGTE GRÆSK MAD • PITA, CLUB, PORTIONER & KOMBO',
     tagline2: 'DIPS, TILBEHØR & DRIKKEVARER',
-    soldOut: 'Udsolgt',
     hoursCardTitle: 'Åbningstider',
     closedLabel: 'LUKKET',
     qrTitle: 'Bestil Takeaway',
@@ -116,7 +145,6 @@ const COPY: Record<
     phonePrefix: 'Tel.',
     tagline1: 'AUTHENTIC GREEK FOOD • PITA, CLUB, PORTIONS & COMBO',
     tagline2: 'DIPS, SIDES & DRINKS',
-    soldOut: 'Sold out',
     hoursCardTitle: 'Opening Hours',
     closedLabel: 'CLOSED',
     qrTitle: 'Order Takeaway',
@@ -135,7 +163,6 @@ const COPY: Record<
     phonePrefix: 'Τηλ.',
     tagline1: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
     tagline2: 'ΣΑΛΤΣΕΣ, ΣΥΝΟΔΕΥΤΙΚΑ & ΑΝΑΨΥΚΤΙΚΑ',
-    soldOut: 'Εξαντλήθηκε',
     hoursCardTitle: 'Ωράριο Λειτουργίας',
     closedLabel: 'ΚΛΕΙΣΤΑ',
     qrTitle: 'Παραγγελία Takeaway',
@@ -153,11 +180,12 @@ const COPY: Record<
 };
 
 function getStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v4_${tv}`;
+  return `hellas_tv_live_layout_v5_${tv}`;
 }
 
 function TvMenuBoardInner() {
   const searchParams = useSearchParams();
+  const canvasRef = useRef<HTMLDivElement null |>(null);
 
   const paramTv = searchParams.get('tv');
   const initialTv: TvKey = paramTv === '2' ? '2' : '1';
@@ -180,26 +208,56 @@ function TvMenuBoardInner() {
   const [lastSync, setLastSync] = useState('');
 
   const [editorOpen, setEditorOpen] = useState<boolean>(searchParams.get('edit') === '1');
-  const [editorTab, setEditorTab] = useState<'categories' | 'items' | 'display'>('categories');
+  const [editorTab, setEditorTab] = useState<'categories' | 'items' | 'photos' | 'display'>('categories');
   const [selectedCategoryForItems, setSelectedCategoryForItems] = useState<string>('');
+  const [selectedProductIdForEdit, setSelectedProductIdForEdit] = useState<string>('');
+  const [selectedPhotoSourceId, setSelectedPhotoSourceId] = useState<string>('');
+  const [dragModeEnabled, setDragModeEnabled] = useState<boolean>(false);
+  const [draggingPhotoId, setDraggingPhotoId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
 
   const [activeCategories, setActiveCategories] = useState<string[]>(
     DEFAULT_TV_LAYOUTS[initialTv].categories
   );
-  const [hiddenItemIds, setHiddenItemIds] = useState<Array<string | number>>(
-    DEFAULT_TV_LAYOUTS[initialTv].hiddenItemIds
-  );
+  const [categoryOrderByCat, setCategoryOrderByCat] = useState<Record<string, Array<string | number>>>({});
+  const [itemOverrides, setItemOverrides] = useState<Record<string, TvItemOverride>>({});
+  const [showcasePhotos, setShowcasePhotos] = useState<TvShowcasePhoto[]>([]);
   const [lang, setLang] = useState<LangKey>(initialLang);
-  const [size, setSize] = useState<SizeKey>(DEFAULT_TV_LAYOUTS[initialTv].size);
+  const [fontScalePercent, setFontScalePercent] = useState<number>(
+    DEFAULT_TV_LAYOUTS[initialTv].fontScalePercent
+  );
+  const [columnsCount, setColumnsCount] = useState<1 | 2 | 3>(
+    DEFAULT_TV_LAYOUTS[initialTv].columnsCount
+  );
+  const [showCategoryTitles, setShowCategoryTitles] = useState<boolean>(
+    DEFAULT_TV_LAYOUTS[initialTv].showCategoryTitles
+  );
+  const [showDescriptions, setShowDescriptions] = useState<boolean>(
+    DEFAULT_TV_LAYOUTS[initialTv].showDescriptions
+  );
   const [showStoreCard, setShowStoreCard] = useState<boolean>(
     DEFAULT_TV_LAYOUTS[initialTv].showStoreCard
   );
   const [showBottomBar, setShowBottomBar] = useState<boolean>(
-    DEFAULT_TV_LAYOUTS[initialTv].showBottomBar !== false
+    DEFAULT_TV_LAYOUTS[initialTv].showBottomBar
   );
-  const [showDescriptions, setShowDescriptions] = useState<boolean>(
-    DEFAULT_TV_LAYOUTS[initialTv].showDescriptions !== false
+
+  const notify = useCallback((msg: string) => {
+    setStatusMessage(msg);
+    setTimeout(() => {
+      setStatusMessage((curr) => (curr === msg ? '' : curr));
+    }, 3000);
+  }, []);
+
+  const persistLocalDraft = useCallback(
+    (tv: TvKey, payload: TvSavedLayout) => {
+      try {
+        localStorage.setItem(getStorageKey(tv), JSON.stringify(payload));
+      } catch {
+        // αγνόηση
+      }
+    },
+    []
   );
 
   const applyLayoutObject = useCallback(
@@ -210,32 +268,105 @@ function TvMenuBoardInner() {
           ? parsed!.categories!
           : fallback.categories
       );
-      setHiddenItemIds(
-        Array.isArray(parsed?.hiddenItemIds) ? parsed!.hiddenItemIds! : fallback.hiddenItemIds
+      setCategoryOrderByCat(
+        parsed?.categoryOrderByCat && typeof parsed.categoryOrderByCat === 'object'
+          ? parsed.categoryOrderByCat
+          : {}
+      );
+      setItemOverrides(
+        parsed?.itemOverrides && typeof parsed.itemOverrides === 'object'
+          ? parsed.itemOverrides
+          : {}
+      );
+      setShowcasePhotos(
+        Array.isArray(parsed?.showcasePhotos) ? parsed.showcasePhotos : []
       );
       setLang(overrideLang || parsed?.lang || fallback.lang);
-      setSize(parsed?.size || fallback.size);
+      setFontScalePercent(
+        typeof parsed?.fontScalePercent === 'number'
+          ? parsed.fontScalePercent
+          : fallback.fontScalePercent
+      );
+      setColumnsCount(
+        parsed?.columnsCount === 1 || parsed?.columnsCount === 2 || parsed?.columnsCount === 3
+          ? parsed.columnsCount
+          : fallback.columnsCount
+      );
+      setShowCategoryTitles(
+        typeof parsed?.showCategoryTitles === 'boolean'
+          ? parsed.showCategoryTitles
+          : fallback.showCategoryTitles
+      );
+      setShowDescriptions(
+        typeof parsed?.showDescriptions === 'boolean'
+          ? parsed.showDescriptions
+          : fallback.showDescriptions
+      );
       setShowStoreCard(
         typeof parsed?.showStoreCard === 'boolean'
-          ? parsed!.showStoreCard!
+          ? parsed.showStoreCard
           : fallback.showStoreCard
       );
       setShowBottomBar(
         typeof parsed?.showBottomBar === 'boolean'
-          ? parsed!.showBottomBar!
-          : fallback.showBottomBar !== false
-      );
-      setShowDescriptions(
-        typeof parsed?.showDescriptions === 'boolean'
-          ? parsed!.showDescriptions!
-          : fallback.showDescriptions !== false
+          ? parsed.showBottomBar
+          : fallback.showBottomBar
       );
     },
     []
   );
 
+  const getCurrentPayload = useCallback((): TvSavedLayout => ({
+    categories: activeCategories,
+    categoryOrderByCat,
+    itemOverrides,
+    showcasePhotos,
+    lang,
+    fontScalePercent,
+    columnsCount,
+    showCategoryTitles,
+    showDescriptions,
+    showStoreCard,
+    showBottomBar,
+  }), [
+    activeCategories,
+    categoryOrderByCat,
+    itemOverrides,
+    showcasePhotos,
+    lang,
+    fontScalePercent,
+    columnsCount,
+    showCategoryTitles,
+    showDescriptions,
+    showStoreCard,
+    showBottomBar,
+  ]);
+
+  const markDirtyAndSaveLocal = useCallback(
+    (nextPartial?: Partial<TvSavedLayout>) => {
+      const fullPayload: TvSavedLayout = {
+        ...getCurrentPayload(),
+        ...(nextPartial || {}),
+      };
+      persistLocalDraft(tvScreen, fullPayload);
+      setHasUnsavedChanges(true);
+    },
+    [getCurrentPayload, persistLocalDraft, tvScreen]
+  );
+
   const loadLayoutForTv = useCallback(
     async (tv: TvKey, overrideLang?: LangKey) => {
+      // Πρώτα ελέγχουμε αν υπάρχει τοπική προσωρινή μνήμη στη συσκευή
+      try {
+        const raw = localStorage.getItem(getStorageKey(tv));
+        if (raw) {
+          applyLayoutObject(tv, JSON.parse(raw), overrideLang);
+          return;
+        }
+      } catch {
+        // αγνόηση
+      }
+
       try {
         const { data, error } = await supabase
           .from('store_settings')
@@ -246,7 +377,10 @@ function TvMenuBoardInner() {
         if (!error && data?.tv_layouts && data.tv_layouts[tv]) {
           const cloudLayout = data.tv_layouts[tv] as Partial<TvSavedLayout>;
           applyLayoutObject(tv, cloudLayout, overrideLang);
-          localStorage.setItem(getStorageKey(tv), JSON.stringify(cloudLayout));
+          persistLocalDraft(tv, {
+            ...DEFAULT_TV_LAYOUTS[tv],
+            ...cloudLayout,
+          });
           setHasUnsavedChanges(false);
           return;
         }
@@ -254,35 +388,17 @@ function TvMenuBoardInner() {
         // Fallback
       }
 
-      try {
-        const raw = localStorage.getItem(getStorageKey(tv));
-        if (raw) {
-          applyLayoutObject(tv, JSON.parse(raw), overrideLang);
-          setHasUnsavedChanges(false);
-          return;
-        }
-      } catch {
-        // αγνόηση
-      }
-
       applyLayoutObject(tv, null, overrideLang);
       setHasUnsavedChanges(false);
     },
-    [applyLayoutObject]
+    [applyLayoutObject, persistLocalDraft]
   );
 
   const saveLayoutToSupabase = async () => {
     setIsSavingCloud(true);
     try {
-      const currentPayload: TvSavedLayout = {
-        categories: activeCategories,
-        hiddenItemIds,
-        lang,
-        size,
-        showStoreCard,
-        showBottomBar,
-        showDescriptions,
-      };
+      const currentPayload = getCurrentPayload();
+      persistLocalDraft(tvScreen, currentPayload);
 
       const { data: existingRow } = await supabase
         .from('store_settings')
@@ -302,7 +418,6 @@ function TvMenuBoardInner() {
 
       if (error) throw error;
 
-      localStorage.setItem(getStorageKey(tvScreen), JSON.stringify(currentPayload));
       setHasUnsavedChanges(false);
       notify(`Αποθηκεύτηκε μόνιμα για TV ${tvScreen}!`);
     } catch (err: any) {
@@ -344,10 +459,11 @@ function TvMenuBoardInner() {
         setCategoryMap(map);
       }
 
+      const jsDay = new Date().getDay();
+      const dbDay = jsDay === 0 ? 7 : jsDay;
+
       if (hoursData && hoursData.length > 0) {
         setStoreHours(hoursData);
-        const jsDay = new Date().getDay();
-        const dbDay = jsDay === 0 ? 7 : jsDay;
         const todayRow = hoursData.find((h: any) => h.day_of_week === dbDay);
         if (todayRow) {
           if (todayRow.is_closed) {
@@ -371,16 +487,14 @@ function TvMenuBoardInner() {
     }
   }, []);
 
+  // Ανανεώνουμε μόνο τα προϊόντα & ωράριο κάθε 30s χωρίς να γράφουμε πάνω στις αλλαγές διάταξης
   useEffect(() => {
     fetchMenu();
     const interval = setInterval(() => {
       fetchMenu();
-      if (!editorOpen && !hasUnsavedChanges) {
-        loadLayoutForTv(tvScreen);
-      }
     }, 30000);
     return () => clearInterval(interval);
-  }, [fetchMenu, editorOpen, hasUnsavedChanges, loadLayoutForTv, tvScreen]);
+  }, [fetchMenu]);
 
   useEffect(() => {
     const tickerInterval = setInterval(() => {
@@ -424,23 +538,46 @@ function TvMenuBoardInner() {
     }
   }, [activeCategories, selectedCategoryForItems]);
 
-  const notify = (msg: string) => {
-    setStatusMessage(msg);
-    setTimeout(() => {
-      setStatusMessage((curr) => (curr === msg ? '' : curr));
-    }, 3000);
-  };
+  const itemsInSelectedCategory = useMemo(() => {
+    if (!selectedCategoryForItems) return [];
+    const normalized = selectedCategoryForItems.toUpperCase().trim();
+    const rawItems = menuItems.filter(
+      (item) => (item.category || '').toUpperCase().trim() === normalized
+    );
+    const customOrder = categoryOrderByCat[normalized];
+    if (!Array.isArray(customOrder) || customOrder.length === 0) return rawItems;
+
+    const orderMap = new Map<string, number>();
+    customOrder.forEach((idVal, idx) => orderMap.set(String(idVal), idx));
+
+    return [...rawItems].sort((a, b) => {
+      const ia = orderMap.has(String(a.id)) ? orderMap.get(String(a.id))! : 9999;
+      const ib = orderMap.has(String(b.id)) ? orderMap.get(String(b.id))! : 9999;
+      return ia - ib;
+    });
+  }, [menuItems, selectedCategoryForItems, categoryOrderByCat]);
+
+  useEffect(() => {
+    if (itemsInSelectedCategory.length > 0) {
+      const exists = itemsInSelectedCategory.some(
+        (it) => String(it.id) === String(selectedProductIdForEdit)
+      );
+      if (!exists) {
+        setSelectedProductIdForEdit(String(itemsInSelectedCategory[0].id));
+      }
+    } else {
+      setSelectedProductIdForEdit('');
+    }
+  }, [itemsInSelectedCategory, selectedProductIdForEdit]);
 
   const moveCategory = (index: number, direction: -1 | 1) => {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= activeCategories.length) return;
-    setActiveCategories((prev) => {
-      const copyArr = [...prev];
-      const [moved] = copyArr.splice(index, 1);
-      copyArr.splice(targetIndex, 0, moved);
-      return copyArr;
-    });
-    setHasUnsavedChanges(true);
+    const next = [...activeCategories];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIndex, 0, moved);
+    setActiveCategories(next);
+    markDirtyAndSaveLocal({ categories: next });
   };
 
   const addCategoryToScreen = (catUpper: string) => {
@@ -450,39 +587,144 @@ function TvMenuBoardInner() {
       notify('Η κατηγορία υπάρχει ήδη σε αυτή την οθόνη');
       return;
     }
-    setActiveCategories((prev) => [...prev, normalized]);
+    const next = [...activeCategories, normalized];
+    setActiveCategories(next);
     setSelectedCategoryForItems(normalized);
-    setHasUnsavedChanges(true);
+    markDirtyAndSaveLocal({ categories: next });
   };
 
   const removeCategoryFromScreen = (catUpper: string) => {
     const normalized = catUpper.toUpperCase().trim();
-    setActiveCategories((prev) =>
-      prev.filter((c) => c.toUpperCase().trim() !== normalized)
-    );
-    setHasUnsavedChanges(true);
+    const next = activeCategories.filter((c) => c.toUpperCase().trim() !== normalized);
+    setActiveCategories(next);
+    markDirtyAndSaveLocal({ categories: next });
   };
 
-  const toggleHideItem = (itemId: string | number) => {
-    setHiddenItemIds((prev) => {
-      const exists = prev.includes(itemId);
-      return exists ? prev.filter((id) => id !== itemId) : [...prev, itemId];
+  const moveItemInCategory = (itemIndex: number, direction: -1 | 1) => {
+    if (!selectedCategoryForItems) return;
+    const normalized = selectedCategoryForItems.toUpperCase().trim();
+    const targetIndex = itemIndex + direction;
+    if (targetIndex < 0 || targetIndex >= itemsInSelectedCategory.length) return;
+
+    const copyList = [...itemsInSelectedCategory];
+    const [moved] = copyList.splice(itemIndex, 1);
+    copyList.splice(targetIndex, 0, moved);
+
+    const nextOrderMap = {
+      ...categoryOrderByCat,
+      [normalized]: copyList.map((it) => it.id),
+    };
+    setCategoryOrderByCat(nextOrderMap);
+    markDirtyAndSaveLocal({ categoryOrderByCat: nextOrderMap });
+  };
+
+  const updateSingleItemOverride = (itemId: string | number, patch: TvItemOverride) => {
+    const key = String(itemId);
+    const nextOverrides = {
+      ...itemOverrides,
+      [key]: {
+        ...(itemOverrides[key] || {}),
+        ...patch,
+      },
+    };
+    setItemOverrides(nextOverrides);
+    markDirtyAndSaveLocal({ itemOverrides: nextOverrides });
+  };
+
+  const clearSingleItemOverride = (itemId: string | number) => {
+    const key = String(itemId);
+    const nextOverrides = { ...itemOverrides };
+    delete nextOverrides[key];
+    setItemOverrides(nextOverrides);
+    markDirtyAndSaveLocal({ itemOverrides: nextOverrides });
+    notify('Επαναφορά προϊόντος στις αρχικές τιμές της TV');
+  };
+
+  const addShowcasePhotoFromProduct = (productIdStr: string) => {
+    const prod = menuItems.find((m) => String(m.id) === String(productIdStr));
+    if (!prod || !prod.image_path) {
+      notify('Επίλεξε προϊόν που έχει φωτογραφία');
+      return;
+    }
+
+    const index = showcasePhotos.length;
+    const defaultX = Math.min(72, 12 + index * 24);
+    const defaultY = Math.min(68, 22 + index * 14);
+    const titleVal =
+      prod[`title_${lang}`] || prod.title_da || prod.title_en || prod.title_el || '';
+    const priceVal = Number(prod.price_takeaway ?? prod.price ?? 0) || null;
+
+    const newCard: TvShowcasePhoto = {
+      id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      label: titleVal,
+      price: priceVal,
+      imageUrl: `${SUPABASE_IMAGE_URL}${prod.image_path}`,
+      xPercent: defaultX,
+      yPercent: defaultY,
+      size: 'md',
+      showCaption: true,
+    };
+
+    const nextPhotos = [...showcasePhotos, newCard];
+    setShowcasePhotos(nextPhotos);
+    setDragModeEnabled(true);
+    markDirtyAndSaveLocal({ showcasePhotos: nextPhotos });
+    notify('Προστέθηκε κάρτα φωτογραφίας — σύρε τη όπου θες!');
+  };
+
+  const updateShowcasePhoto = (photoId: string, patch: Partial<TvShowcasePhoto>) => {
+    const nextPhotos = showcasePhotos.map((p) => (p.id === photoId ? { ...p, ...patch } : p));
+    setShowcasePhotos(nextPhotos);
+    markDirtyAndSaveLocal({ showcasePhotos: nextPhotos });
+  };
+
+  const removeShowcasePhoto = (photoId: string) => {
+    const nextPhotos = showcasePhotos.filter((p) => p.id !== photoId);
+    setShowcasePhotos(nextPhotos);
+    markDirtyAndSaveLocal({ showcasePhotos: nextPhotos });
+  };
+
+  // Χειρισμός ελεύθερου drag πάνω στην οθόνη TV
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingPhotoId || !canvasRef.current) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const rawX = ((e.clientX - rect.left) / rect.width) * 100;
+    const rawY = ((e.clientY - rect.top) / rect.height) * 100;
+
+    const clampedX = Math.max(2, Math.min(86, Math.round(rawX)));
+    const clampedY = Math.max(2, Math.min(84, Math.round(rawY)));
+
+    setShowcasePhotos((prev) => {
+      const updated = prev.map((p) =>
+        p.id === draggingPhotoId ? { ...p, xPercent: clampedX, yPercent: clampedY } : p
+      );
+      persistLocalDraft(tvScreen, {
+        ...getCurrentPayload(),
+        showcasePhotos: updated,
+      });
+      return updated;
     });
     setHasUnsavedChanges(true);
   };
 
+  const handleCanvasPointerUp = () => {
+    if (draggingPhotoId) {
+      setDraggingPhotoId(null);
+    }
+  };
+
   const resetCurrentScreen = () => {
     const fallback = DEFAULT_TV_LAYOUTS[tvScreen];
-    localStorage.removeItem(getStorageKey(tvScreen));
-    setActiveCategories(fallback.categories);
-    setHiddenItemIds(fallback.hiddenItemIds);
-    setLang(fallback.lang);
-    setSize(fallback.size);
-    setShowStoreCard(fallback.showStoreCard);
-    setShowBottomBar(fallback.showBottomBar !== false);
-    setShowDescriptions(fallback.showDescriptions !== false);
-    setHasUnsavedChanges(true);
-    notify(`Επαναφορά προεπιλογών (πάτα Αποθήκευση για μόνιμα)`);
+    try {
+      localStorage.removeItem(getStorageKey(tvScreen));
+    } catch {
+      // αγνόηση
+    }
+    applyLayoutObject(tvScreen, fallback);
+    markDirtyAndSaveLocal(fallback);
+    notify('Επαναφορά προεπιλογών (πάτα Αποθήκευση Μόνιμα)');
   };
 
   const copy = COPY[lang];
@@ -498,37 +740,92 @@ function TvMenuBoardInner() {
     TAKEAWAY_ORDER_URL
   )}`;
 
+  const getDisplayTitle = useCallback(
+    (item: any) => {
+      const ov = itemOverrides[String(item.id)];
+      if (ov?.title && ov.title.trim() !== '') return ov.title;
+      return item[`title_${lang}`] || item.title_da || item.title_en || item.title_el || item.name || '';
+    },
+    [itemOverrides, lang]
+  );
+
+  const getDisplayDesc = useCallback(
+    (item: any) => {
+      const ov = itemOverrides[String(item.id)];
+      if (ov?.desc !== undefined && ov.desc !== '') return ov.desc;
+      return item[`desc_${lang}`] || item.desc_da || item.desc_en || item.desc_el || '';
+    },
+    [itemOverrides, lang]
+  );
+
+  const getDisplayPrice = useCallback(
+    (item: any) => {
+      const ov = itemOverrides[String(item.id)];
+      if (typeof ov?.price === 'number' && !Number.isNaN(ov.price)) return ov.price;
+      const p = item.price_takeaway ?? item.price ?? item.final_price ?? item.price_dkk ?? 0;
+      return Number(p) || 0;
+    },
+    [itemOverrides]
+  );
+
+  const getDisplayStrikePrice = useCallback(
+    (item: any) => {
+      const ov = itemOverrides[String(item.id)];
+      if (typeof ov?.strikePrice === 'number' && ov.strikePrice > 0) return ov.strikePrice;
+      return null;
+    },
+    [itemOverrides]
+  );
+
   const visibleSections = useMemo(() => {
     return activeCategories
       .map((cat) => {
         const normalized = cat.toUpperCase().trim();
-        const items = menuItems.filter(
-          (item) =>
-            (item.category || '').toUpperCase().trim() === normalized &&
-            !hiddenItemIds.includes(item.id)
-        );
+        const filtered = menuItems.filter((item) => {
+          if ((item.category || '').toUpperCase().trim() !== normalized) return false;
+          const ov = itemOverrides[String(item.id)];
+          return !ov?.hidden;
+        });
+
+        const customOrder = categoryOrderByCat[normalized];
+        let sortedItems = filtered;
+        if (Array.isArray(customOrder) && customOrder.length > 0) {
+          const orderMap = new Map<string, number>();
+          customOrder.forEach((idVal, idx) => orderMap.set(String(idVal), idx));
+          sortedItems = [...filtered].sort((a, b) => {
+            const ia = orderMap.has(String(a.id)) ? orderMap.get(String(a.id))! : 9999;
+            const ib = orderMap.has(String(b.id)) ? orderMap.get(String(b.id))! : 9999;
+            return ia - ib;
+          });
+        }
+
         return {
           key: normalized,
           title: translateCategory(normalized, lang, categoryMap),
-          items,
+          items: sortedItems,
         };
       })
       .filter((sec) => sec.items.length > 0);
-  }, [activeCategories, menuItems, hiddenItemIds, lang, categoryMap]);
+  }, [activeCategories, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
   const formattedHoursRows = useMemo(() => {
+    const jsDay = new Date().getDay();
+    const currentDbDay = jsDay === 0 ? 7 : jsDay;
+
     if (storeHours && storeHours.length > 0) {
       return storeHours.map((row: any, idx: number) => {
-        const dayKey = FALLBACK_DAYS[(row.day_of_week - 1 + 7) % 7] || FALLBACK_DAYS[idx % 7];
+        const dayNum = Number(row.day_of_week) || idx + 1;
+        const dayKey = FALLBACK_DAYS[(dayNum - 1 + 7) % 7] || FALLBACK_DAYS[idx % 7];
         const dayLabel = translateDay(dayKey, lang);
         const timeLabel = row.is_closed
           ? copy.closedLabel
           : `${(row.open_time || '').slice(0, 5)} - ${(row.close_time || '').slice(0, 5)}`;
         return {
-          id: row.id || row.day_of_week || idx,
+          id: row.id || dayNum || idx,
           dayLabel,
           timeLabel,
           isClosed: Boolean(row.is_closed),
+          isToday: dayNum === currentDbDay,
         };
       });
     }
@@ -539,66 +836,48 @@ function TvMenuBoardInner() {
       timeLabel:
         idx === 4 || idx === 5 ? '17:00 - 05:00' : idx === 6 ? '17:00 - 22:00' : '16:00 - 22:00',
       isClosed: false,
+      isToday: idx + 1 === currentDbDay,
     }));
   }, [storeHours, lang, copy.closedLabel]);
-
-  const itemsInSelectedCategory = useMemo(() => {
-    if (!selectedCategoryForItems) return [];
-    const normalized = selectedCategoryForItems.toUpperCase().trim();
-    return menuItems.filter(
-      (item) => (item.category || '').toUpperCase().trim() === normalized
-    );
-  }, [menuItems, selectedCategoryForItems]);
-
-  const getTitle = (item: any) =>
-    item[`title_${lang}`] || item.title_da || item.title_en || item.title_el || item.name || '';
-
-  const getDesc = (item: any) =>
-    item[`desc_${lang}`] || item.desc_da || item.desc_en || item.desc_el || '';
-
-  const getPrice = (item: any) => {
-    const p = item.price_takeaway ?? item.price ?? item.final_price ?? item.price_dkk ?? 0;
-    return Number(p) || 0;
-  };
-
-  // Ισορροπημένα μεγέθη ώστε να χωράνε όλα τα προϊόντα σε TV 1 & TV 2 χωρίς να κόβονται
-  const titleClass =
-    size === 'large'
-      ? 'text-lg lg:text-xl'
-      : size === 'compact'
-      ? 'text-sm lg:text-[15px]'
-      : 'text-[15px] lg:text-base';
-
-  const priceClass =
-    size === 'large'
-      ? 'text-lg lg:text-xl'
-      : size === 'compact'
-      ? 'text-sm lg:text-[15px]'
-      : 'text-[15px] lg:text-base';
-
-  const descClass =
-    size === 'large'
-      ? 'text-xs font-bold text-[#133b5c]'
-      : size === 'compact'
-      ? 'text-[10px] lg:text-[11px] font-bold text-[#133b5c]'
-      : 'text-[11px] font-bold text-[#133b5c]';
-
-  const imgClass =
-    size === 'large'
-      ? 'w-12 h-12 lg:w-14 lg:h-14'
-      : size === 'compact'
-      ? 'w-9 h-9 lg:w-10 lg:h-10'
-      : 'w-10 h-10 lg:w-12 lg:h-12';
-
-  const rowPadClass = size === 'compact' ? 'py-1 px-2.5' : 'py-1.5 px-3';
-  const sectionGapClass = size === 'compact' ? 'space-y-1.5' : 'space-y-2';
 
   const availableToAdd = allDbCategories.filter(
     (c) => !activeCategories.some((ac) => ac.toUpperCase().trim() === c.toUpperCase().trim())
   );
 
+  const productsWithImages = useMemo(
+    () => menuItems.filter((m) => Boolean(m.image_path)),
+    [menuItems]
+  );
+
+  const activeEditingProduct = useMemo(
+    () =>
+      itemsInSelectedCategory.find((it) => String(it.id) === String(selectedProductIdForEdit)) ||
+      null,
+    [itemsInSelectedCategory, selectedProductIdForEdit]
+  );
+
+  const activeOverrideObj: TvItemOverride = activeEditingProduct
+    ? itemOverrides[String(activeEditingProduct.id)] || {}
+    : {};
+
+  const scaleFactor = (fontScalePercent || 100) / 100;
+
+  const gridColumnsClass = showStoreCard
+    ? 'columns-2'
+    : columnsCount === 1
+    ? 'columns-1 max-w-4xl mx-auto'
+    : columnsCount === 2
+    ? 'columns-2'
+    : 'columns-2 md:columns-3';
+
   return (
-    <div className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
+    <div
+      ref={canvasRef}
+      onPointerMove={handleCanvasPointerMove}
+      onPointerUp={handleCanvasPointerUp}
+      onPointerCancel={handleCanvasPointerUp}
+      className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden"
+    >
       <style jsx global>{`
         button[aria-label*="cookie" i],
         button[aria-label*="Cookie" i],
@@ -610,10 +889,7 @@ function TvMenuBoardInner() {
       `}</style>
 
       {/* ΔΙΑΚΡΙΤΙΚΟ ΕΛΛΗΝΙΚΟ BACKGROUND */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      >
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-sky-300/25 blur-3xl" />
         <div className="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full bg-blue-400/15 blur-3xl" />
         <div className="absolute bottom-12 left-1/4 w-[520px] h-[260px] rounded-full bg-cyan-200/30 blur-3xl" />
@@ -679,7 +955,7 @@ function TvMenuBoardInner() {
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1 ml-1">
+                <div className="flex flex-wrap items-center gap-1 ml-1">
                   <button
                     type="button"
                     onClick={() => setEditorTab('categories')}
@@ -689,7 +965,7 @@ function TvMenuBoardInner() {
                         : 'bg-white/5 text-sky-100 border-white/15 hover:bg-white/10'
                     }`}
                   >
-                    Κατηγορίες & Θέσεις
+                    Κατηγορίες
                   </button>
                   <button
                     type="button"
@@ -700,7 +976,18 @@ function TvMenuBoardInner() {
                         : 'bg-white/5 text-sky-100 border-white/15 hover:bg-white/10'
                     }`}
                   >
-                    Προϊόντα ({hiddenItemIds.length} κρυφά)
+                    Προϊόντα & Kombo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditorTab('photos')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                      editorTab === 'photos'
+                        ? 'bg-white text-[#081d33] border-white'
+                        : 'bg-white/5 text-sky-100 border-white/15 hover:bg-white/10'
+                    }`}
+                  >
+                    Φωτογραφίες ({showcasePhotos.length})
                   </button>
                   <button
                     type="button"
@@ -711,7 +998,7 @@ function TvMenuBoardInner() {
                         : 'bg-white/5 text-sky-100 border-white/15 hover:bg-white/10'
                     }`}
                   >
-                    Μέγεθος & Γλώσσα
+                    Διάταξη & Μέγεθος
                   </button>
                 </div>
 
@@ -725,11 +1012,23 @@ function TvMenuBoardInner() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setDragModeEnabled((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black border transition-colors ${
+                    dragModeEnabled
+                      ? 'bg-amber-400 text-[#07192c] border-amber-300'
+                      : 'bg-white/10 text-amber-200 border-amber-400/30 hover:bg-white/15'
+                  }`}
+                >
+                  {dragModeEnabled ? '✋ Drag: ΕΝΕΡΓΟ' : '✋ Drag Φωτο'}
+                </button>
+
+                <button
+                  type="button"
                   onClick={saveLayoutToSupabase}
                   disabled={isSavingCloud}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-colors shadow-md ${
                     hasUnsavedChanges
-                      ? 'bg-emerald-500 hover:bg-emerald-400 text-[#07192c] animate-pulse'
+                      ? 'bg-emerald-500 hover:bg-emerald-400 text-[#07192c]'
                       : 'bg-emerald-600/80 hover:bg-emerald-500 text-white'
                   }`}
                 >
@@ -742,19 +1041,16 @@ function TvMenuBoardInner() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    fetchMenu();
-                    loadLayoutForTv(tvScreen);
-                  }}
+                  onClick={() => fetchMenu()}
                   className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-sky-200"
                 >
-                  ↻ Sync ({lastSync || '--:--'})
+                  ↻ ({lastSync || '--:--'})
                 </button>
 
                 <button
                   type="button"
                   onClick={resetCurrentScreen}
-                  className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs font-bold text-amber-200 border border-amber-400/30"
+                  className="px-2.5 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-xs font-bold text-red-200 border border-red-400/30"
                 >
                   Επαναφορά
                 </button>
@@ -769,11 +1065,12 @@ function TvMenuBoardInner() {
               </div>
             </div>
 
+            {/* TAB 1: ΚΑΤΗΓΟΡΙΕΣ */}
             {editorTab === 'categories' && (
               <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-sky-200">
-                    Ενεργές κατηγορίες στην TV {tvScreen} (χρησιμοποίησε ▲ ▼ για αλλαγή θέσης):
+                    Κατηγορίες στην TV {tvScreen} (αποθηκεύονται αυτόματα τοπικά + μόνιμα με το κουμπί):
                   </span>
 
                   <select
@@ -831,14 +1128,15 @@ function TvMenuBoardInner() {
               </div>
             )}
 
+            {/* TAB 2: ΠΡΟΪΟΝΤΑ, ΣΕΙΡΑ, ΚΕΙΜΕΝΑ & KOMBO ΣΒΗΣΜΕΝΗ ΤΙΜΗ (ΜΟΝΟ TV) */}
             {editorTab === 'items' && (
-              <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
+              <div className="flex flex-col gap-3 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="text-xs font-bold text-sky-200">Κατηγορία:</label>
+                  <label className="font-bold text-sky-200">Κατηγορία:</label>
                   <select
                     value={selectedCategoryForItems}
                     onChange={(e) => setSelectedCategoryForItems(e.target.value)}
-                    className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 text-xs font-semibold outline-none"
+                    className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 font-semibold outline-none"
                   >
                     {allDbCategories.map((cat) => (
                       <option key={cat} value={cat}>
@@ -846,56 +1144,298 @@ function TvMenuBoardInner() {
                       </option>
                     ))}
                   </select>
+
+                  <label className="font-bold text-sky-200 ml-2">Προϊόν για επεξεργασία (TV):</label>
+                  <select
+                    value={selectedProductIdForEdit}
+                    onChange={(e) => setSelectedProductIdForEdit(e.target.value)}
+                    className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 font-semibold outline-none max-w-xs"
+                  >
+                    {itemsInSelectedCategory.map((item) => (
+                      <option key={item.id} value={String(item.id)}>
+                        {getDisplayTitle(item)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
-                  {itemsInSelectedCategory.map((item) => {
-                    const isHidden = hiddenItemIds.includes(item.id);
+                {/* Σειρά & απόκρυψη προϊόντων στην κατηγορία */}
+                <div className="flex flex-wrap gap-1.5">
+                  {itemsInSelectedCategory.map((item, idx) => {
+                    const ov = itemOverrides[String(item.id)];
+                    const isHidden = Boolean(ov?.hidden);
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
-                        onClick={() => toggleHideItem(item.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                        className={`flex items-center gap-1 rounded-lg px-2 py-1 border ${
                           isHidden
-                            ? 'bg-slate-800 text-slate-400 border-slate-600 line-through'
-                            : 'bg-sky-500/15 text-white border-sky-400/35 hover:bg-sky-500/25'
+                            ? 'bg-slate-800/80 text-slate-400 border-slate-600'
+                            : 'bg-[#0e2d4d] text-white border-sky-400/30'
                         }`}
                       >
-                        {isHidden ? '+ Εμφάνιση: ' : '− Απόκρυψη: '}
-                        {getTitle(item)}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProductIdForEdit(String(item.id))}
+                          className={`font-semibold text-left ${isHidden ? 'line-through' : ''}`}
+                        >
+                          {getDisplayTitle(item)}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveItemInCategory(idx, -1)}
+                          className="px-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200"
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === itemsInSelectedCategory.length - 1}
+                          onClick={() => moveItemInCategory(idx, 1)}
+                          className="px-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200"
+                        >
+                          ▼
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateSingleItemOverride(item.id, { hidden: !isHidden })
+                          }
+                          className="px-1.5 rounded bg-white/10 hover:bg-white/20 text-amber-200 font-bold"
+                        >
+                          {isHidden ? '👁' : '✕'}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
+
+                {/* Φόρμα επεξεργασίας επιλεγμένου προϊόντος μόνο για την TV */}
+                {activeEditingProduct && (
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 bg-[#0b2540] p-2.5 rounded-xl border border-sky-400/25 items-end">
+                    <div className="md:col-span-3">
+                      <span className="block text-[10px] font-bold text-sky-200 mb-1">
+                        Τίτλος (μόνο TV)
+                      </span>
+                      <input
+                        type="text"
+                        value={activeOverrideObj.title ?? getDisplayTitle(activeEditingProduct)}
+                        onChange={(e) =>
+                          updateSingleItemOverride(activeEditingProduct.id, {
+                            title: e.target.value,
+                          })
+                        }
+                        className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                      />
+                    </div>
+
+                    <div className="md:col-span-4">
+                      <span className="block text-[10px] font-bold text-sky-200 mb-1">
+                        Περιγραφή (μόνο TV)
+                      </span>
+                      <input
+                        type="text"
+                        value={activeOverrideObj.desc ?? getDisplayDesc(activeEditingProduct)}
+                        onChange={(e) =>
+                          updateSingleItemOverride(activeEditingProduct.id, {
+                            desc: e.target.value,
+                          })
+                        }
+                        className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                      />
+                    </div>
+
+                    <div className="md:col-span-1">
+                      <span className="block text-[10px] font-bold text-amber-200 mb-1">
+                        Σβησμένη
+                      </span>
+                      <input
+                        type="number"
+                        placeholder="-"
+                        value={
+                          activeOverrideObj.strikePrice !== undefined &&
+                          activeOverrideObj.strikePrice !== null
+                            ? activeOverrideObj.strikePrice
+                            : ''
+                        }
+                        onChange={(e) => {
+                          const val = e.target.value.trim();
+                          updateSingleItemOverride(activeEditingProduct.id, {
+                            strikePrice: val === '' ? null : Number(val),
+                          });
+                        }}
+                        className="w-full bg-[#07192c] border border-amber-400/35 rounded-lg px-2 py-1.5 text-amber-200 outline-none focus:border-amber-400"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <span className="block text-[10px] font-bold text-sky-200 mb-1">
+                        Τιμή (DKK)
+                      </span>
+                      <input
+                        type="number"
+                        value={
+                          activeOverrideObj.price !== undefined &&
+                          activeOverrideObj.price !== null
+                            ? activeOverrideObj.price
+                            : getDisplayPrice(activeEditingProduct)
+                        }
+                        onChange={(e) => {
+                          const val = e.target.value.trim();
+                          updateSingleItemOverride(activeEditingProduct.id, {
+                            price: val === '' ? null : Number(val),
+                          });
+                        }}
+                        className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => clearSingleItemOverride(activeEditingProduct.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-bold"
+                      >
+                        Καθαρισμός TV
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
+            {/* TAB 3: ΚΑΡΤΕΣ ΦΩΤΟΓΡΑΦΙΩΝ ΜΕ ΕΛΕΥΘΕΡΟ DRAG */}
+            {editorTab === 'photos' && (
+              <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-sky-200">
+                      Προσθήκη φωτογραφίας (π.χ. Πίτα, Πίτα Club, Σκεπαστή):
+                    </span>
+                    <select
+                      value={selectedPhotoSourceId}
+                      onChange={(e) => setSelectedPhotoSourceId(e.target.value)}
+                      className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 font-semibold outline-none"
+                    >
+                      <option value="">Διάλεξε προϊόν με φωτο...</option>
+                      {productsWithImages.map((m) => (
+                        <option key={m.id} value={String(m.id)}>
+                          {m.title_da || m.title_el || m.name} ({m.category})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedPhotoSourceId) {
+                          addShowcasePhotoFromProduct(selectedPhotoSourceId);
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg bg-sky-400 hover:bg-sky-300 text-[#07192c] font-black"
+                    >
+                      + Προσθήκη Κάρτας
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDragModeEnabled((prev) => !prev)}
+                    className={`px-3 py-1 rounded-lg font-bold border ${
+                      dragModeEnabled
+                        ? 'bg-amber-400 text-[#07192c] border-amber-300'
+                        : 'bg-white/10 text-white border-white/20'
+                    }`}
+                  >
+                    {dragModeEnabled ? 'Σύρε τις κάρτες στην οθόνη' : 'Ενεργοποίηση Drag'}
+                  </button>
+                </div>
+
+                {showcasePhotos.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {showcasePhotos.map((ph) => (
+                      <div
+                        key={ph.id}
+                        className="flex items-center gap-2 bg-[#0e2d4d] border border-sky-300/30 rounded-lg px-2.5 py-1"
+                      >
+                        <span className="font-bold text-white">{ph.label}</span>
+                        {(['sm', 'md', 'lg'] as CardScaleSize[]).map((sz) => (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => updateShowcasePhoto(ph.id, { size: sz })}
+                            className={`px-1.5 py-0.5 rounded uppercase font-bold ${
+                              ph.size === sz
+                                ? 'bg-sky-400 text-[#07192c]'
+                                : 'bg-white/10 text-sky-100'
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateShowcasePhoto(ph.id, { showCaption: !ph.showCaption })
+                          }
+                          className="px-1.5 py-0.5 rounded bg-white/10 text-sky-200 font-semibold"
+                        >
+                          {ph.showCaption ? 'Ταμπελάκι: ΝΑΙ' : 'Ταμπελάκι: ΟΧΙ'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeShowcasePhoto(ph.id)}
+                          className="px-1.5 py-0.5 rounded bg-red-500/20 hover:bg-red-500/40 text-red-200 font-bold"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 4: ΔΙΑΤΑΞΗ, ΣΤΗΛΕΣ, ΜΕΓΕΘΟΣ & ΤΙΤΛΟΙ */}
             {editorTab === 'display' && (
               <div className="flex flex-wrap items-center gap-4 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-sky-200">Μέγεθος:</span>
-                  {(
-                    [
-                      { id: 'compact', label: 'Μικρό' },
-                      { id: 'normal', label: 'Κανονικό' },
-                      { id: 'large', label: 'Μεγάλο' },
-                    ] as const
-                  ).map((opt) => (
+                  <span className="font-bold text-sky-200">Στήλες:</span>
+                  {([1, 2, 3] as const).map((cols) => (
                     <button
-                      key={opt.id}
+                      key={cols}
                       type="button"
                       onClick={() => {
-                        setSize(opt.id);
-                        setHasUnsavedChanges(true);
+                        setColumnsCount(cols);
+                        markDirtyAndSaveLocal({ columnsCount: cols });
                       }}
                       className={`px-2.5 py-1 rounded font-bold ${
-                        size === opt.id
+                        columnsCount === cols
                           ? 'bg-sky-400 text-[#07192c]'
                           : 'bg-white/10 text-white hover:bg-white/20'
                       }`}
                     >
-                      {opt.label}
+                      {cols}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-sky-200">Μέγεθος:</span>
+                  {[85, 100, 115, 130].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => {
+                        setFontScalePercent(pct);
+                        markDirtyAndSaveLocal({ fontScalePercent: pct });
+                      }}
+                      className={`px-2 py-1 rounded font-bold ${
+                        fontScalePercent === pct
+                          ? 'bg-sky-400 text-[#07192c]'
+                          : 'bg-white/10 text-white hover:bg-white/20'
+                      }`}
+                    >
+                      {pct}%
                     </button>
                   ))}
                 </div>
@@ -908,7 +1448,7 @@ function TvMenuBoardInner() {
                       type="button"
                       onClick={() => {
                         setLang(l);
-                        setHasUnsavedChanges(true);
+                        markDirtyAndSaveLocal({ lang: l });
                       }}
                       className={`px-2.5 py-1 rounded font-bold uppercase ${
                         lang === l
@@ -924,8 +1464,25 @@ function TvMenuBoardInner() {
                 <button
                   type="button"
                   onClick={() => {
-                    setShowDescriptions((prev) => !prev);
-                    setHasUnsavedChanges(true);
+                    const next = !showCategoryTitles;
+                    setShowCategoryTitles(next);
+                    markDirtyAndSaveLocal({ showCategoryTitles: next });
+                  }}
+                  className={`px-3 py-1 rounded font-bold border ${
+                    showCategoryTitles
+                      ? 'bg-sky-400 text-[#07192c] border-sky-300'
+                      : 'bg-white/10 text-sky-100 border-white/20'
+                  }`}
+                >
+                  Τίτλοι Κατηγοριών: {showCategoryTitles ? 'ΝΑΙ' : 'ΟΧΙ'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !showDescriptions;
+                    setShowDescriptions(next);
+                    markDirtyAndSaveLocal({ showDescriptions: next });
                   }}
                   className={`px-3 py-1 rounded font-bold border ${
                     showDescriptions
@@ -939,8 +1496,9 @@ function TvMenuBoardInner() {
                 <button
                   type="button"
                   onClick={() => {
-                    setShowStoreCard((prev) => !prev);
-                    setHasUnsavedChanges(true);
+                    const next = !showStoreCard;
+                    setShowStoreCard(next);
+                    markDirtyAndSaveLocal({ showStoreCard: next });
                   }}
                   className={`px-3 py-1 rounded font-bold border ${
                     showStoreCard
@@ -954,8 +1512,9 @@ function TvMenuBoardInner() {
                 <button
                   type="button"
                   onClick={() => {
-                    setShowBottomBar((prev) => !prev);
-                    setHasUnsavedChanges(true);
+                    const next = !showBottomBar;
+                    setShowBottomBar(next);
+                    markDirtyAndSaveLocal({ showBottomBar: next });
                   }}
                   className={`px-3 py-1 rounded font-bold border ${
                     showBottomBar
@@ -1022,7 +1581,10 @@ function TvMenuBoardInner() {
       </header>
 
       {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
-      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 pb-10">
+      <main
+        style={{ fontSize: `${scaleFactor}rem` }}
+        className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 pb-10"
+      >
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
             {copy.loading}
@@ -1031,72 +1593,54 @@ function TvMenuBoardInner() {
           <div className="h-[65vh] flex flex-col items-center justify-center text-[#355c7d] gap-1">
             <p className="text-base font-bold">{copy.empty}</p>
             <p className="text-xs text-[#5c7d99]">
-              Πάτησε <strong>E</strong> για να ανοίξεις το κρυφό panel και να προσθέσεις κατηγορίες.
+              Πάτησε <strong>E</strong> για να ανοίξεις το panel.
             </p>
           </div>
         ) : showStoreCard ? (
-          /* ΔΙΑΤΑΞΗ TV 2: ΠΑΝΤΑ 9 ΣΤΗΛΕΣ ΑΡΙΣΤΕΡΑ (2 ΣΤΗΛΕΣ ΚΑΤΗΓΟΡΙΩΝ) + 3 ΣΤΗΛΕΣ ΔΕΞΙΑ (ΩΡΑΡΙΟ & QR) */
           <div className="grid grid-cols-12 gap-3 xl:gap-4 items-start">
-            <div className={`col-span-9 columns-2 gap-3 xl:gap-4 ${sectionGapClass}`}>
+            <div className={`col-span-9 ${gridColumnsClass} gap-3 xl:gap-4 space-y-2`}>
               {visibleSections.map((group) => (
                 <section
                   key={group.key}
                   className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
                 >
-                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3 py-1 flex items-center justify-between">
-                    <h2 className="text-xs font-black uppercase tracking-wider text-[#0f4c81]">
-                      {group.title}
-                    </h2>
-                  </div>
+                  {showCategoryTitles && (
+                    <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3 py-1 flex items-center justify-between">
+                      <h2 className="text-[0.8em] font-black uppercase tracking-wider text-[#0f4c81]">
+                        {group.title}
+                      </h2>
+                    </div>
+                  )}
 
                   <div className="divide-y divide-[#eaf4fc]">
                     {group.items.map((item) => {
-                      const available = item.is_available !== false;
-                      const price = getPrice(item);
-                      const desc = getDesc(item);
+                      const price = getDisplayPrice(item);
+                      const strikePrice = getDisplayStrikePrice(item);
+                      const desc = getDisplayDesc(item);
 
                       return (
                         <div
                           key={item.id}
-                          className={`${rowPadClass} flex items-center justify-between gap-2.5 transition-colors ${
-                            !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
-                          }`}
+                          className="py-1 px-2.5 flex items-center justify-between gap-2.5 hover:bg-[#f4faff] transition-colors"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            {item.image_path && (
-                              <img
-                                src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
-                                alt={getTitle(item)}
-                                className={`${imgClass} rounded-lg object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
-                              />
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-[0.95em] font-black text-[#0c2d48] leading-tight">
+                              {getDisplayTitle(item)}
+                            </h3>
+                            {showDescriptions && desc && (
+                              <p className="text-[0.72em] font-bold text-[#133b5c] leading-tight mt-0.5 line-clamp-2">
+                                {desc}
+                              </p>
                             )}
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <h3
-                                  className={`${titleClass} font-black text-[#0c2d48] leading-tight`}
-                                >
-                                  {getTitle(item)}
-                                </h3>
-                                {!available && (
-                                  <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
-                                    {copy.soldOut}
-                                  </span>
-                                )}
-                              </div>
-
-                              {showDescriptions && desc && (
-                                <p className={`${descClass} leading-tight mt-0.5 line-clamp-2`}>
-                                  {desc}
-                                </p>
-                              )}
-                            </div>
                           </div>
 
-                          <div className="shrink-0 text-right">
-                            <span
-                              className={`${priceClass} font-black text-[#1565c0] whitespace-nowrap`}
-                            >
+                          <div className="shrink-0 text-right flex items-center gap-1.5">
+                            {strikePrice !== null && (
+                              <span className="text-[0.8em] font-bold line-through text-slate-400 whitespace-nowrap">
+                                {strikePrice} DKK
+                              </span>
+                            )}
+                            <span className="text-[0.95em] font-black text-[#1565c0] whitespace-nowrap">
                               {price} DKK
                             </span>
                           </div>
@@ -1120,12 +1664,20 @@ function TvMenuBoardInner() {
                   {formattedHoursRows.map((row) => (
                     <li
                       key={row.id}
-                      className="flex items-center justify-between gap-2 border-b border-white/10 last:border-b-0 py-0.5"
+                      className={`flex items-center justify-between gap-2 border-b border-white/10 last:border-b-0 py-0.5 px-1.5 rounded ${
+                        row.isToday ? 'bg-white/15 font-black text-white' : 'font-semibold text-sky-100'
+                      }`}
                     >
-                      <span className="font-semibold text-sky-100">{row.dayLabel}</span>
+                      <span className={row.isToday ? 'font-black text-white' : 'text-sky-100'}>
+                        {row.dayLabel}
+                      </span>
                       <span
-                        className={`font-extrabold whitespace-nowrap ${
-                          row.isClosed ? 'text-amber-200' : 'text-white'
+                        className={`whitespace-nowrap ${
+                          row.isToday
+                            ? 'font-black text-amber-200'
+                            : row.isClosed
+                            ? 'font-extrabold text-amber-200'
+                            : 'font-bold text-white'
                         }`}
                       >
                         {row.timeLabel}
@@ -1158,67 +1710,49 @@ function TvMenuBoardInner() {
             </aside>
           </div>
         ) : (
-          /* ΔΙΑΤΑΞΗ TV 1: ΠΑΝΤΑ 3 ΣΤΗΛΕΣ ΣΕ ΟΡΙΖΟΝΤΙΑ ΟΘΟΝΗ */
-          <div className={`columns-2 md:columns-3 gap-3 xl:gap-4 ${sectionGapClass}`}>
+          <div className={`${gridColumnsClass} gap-3 xl:gap-4 space-y-2`}>
             {visibleSections.map((group) => (
               <section
                 key={group.key}
                 className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
               >
-                <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3 py-1 flex items-center justify-between">
-                  <h2 className="text-xs font-black uppercase tracking-wider text-[#0f4c81]">
-                    {group.title}
-                  </h2>
-                </div>
+                {showCategoryTitles && (
+                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3 py-1 flex items-center justify-between">
+                    <h2 className="text-[0.8em] font-black uppercase tracking-wider text-[#0f4c81]">
+                      {group.title}
+                    </h2>
+                  </div>
+                )}
 
                 <div className="divide-y divide-[#eaf4fc]">
                   {group.items.map((item) => {
-                    const available = item.is_available !== false;
-                    const price = getPrice(item);
-                    const desc = getDesc(item);
+                    const price = getDisplayPrice(item);
+                    const strikePrice = getDisplayStrikePrice(item);
+                    const desc = getDisplayDesc(item);
 
                     return (
                       <div
                         key={item.id}
-                        className={`${rowPadClass} flex items-center justify-between gap-2.5 transition-colors ${
-                          !available ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
-                        }`}
+                        className="py-1 px-2.5 flex items-center justify-between gap-2.5 hover:bg-[#f4faff] transition-colors"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          {item.image_path && (
-                            <img
-                              src={`${SUPABASE_IMAGE_URL}${item.image_path}`}
-                              alt={getTitle(item)}
-                              className={`${imgClass} rounded-lg object-cover shrink-0 border border-[#bbdefb] bg-[#e3f2fd]`}
-                            />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-[0.95em] font-black text-[#0c2d48] leading-tight">
+                            {getDisplayTitle(item)}
+                          </h3>
+                          {showDescriptions && desc && (
+                            <p className="text-[0.72em] font-bold text-[#133b5c] leading-tight mt-0.5 line-clamp-2">
+                              {desc}
+                            </p>
                           )}
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <h3
-                                className={`${titleClass} font-black text-[#0c2d48] leading-tight`}
-                              >
-                                {getTitle(item)}
-                              </h3>
-                              {!available && (
-                                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
-                                  {copy.soldOut}
-                                </span>
-                              )}
-                            </div>
-
-                            {showDescriptions && desc && (
-                              <p className={`${descClass} leading-tight mt-0.5 line-clamp-2`}>
-                                {desc}
-                              </p>
-                            )}
-                          </div>
                         </div>
 
-                        <div className="shrink-0 text-right">
-                          <span
-                            className={`${priceClass} font-black text-[#1565c0] whitespace-nowrap`}
-                          >
+                        <div className="shrink-0 text-right flex items-center gap-1.5">
+                          {strikePrice !== null && (
+                            <span className="text-[0.8em] font-bold line-through text-slate-400 whitespace-nowrap">
+                              {strikePrice} DKK
+                            </span>
+                          )}
+                          <span className="text-[0.95em] font-black text-[#1565c0] whitespace-nowrap">
                             {price} DKK
                           </span>
                         </div>
@@ -1230,11 +1764,59 @@ function TvMenuBoardInner() {
             ))}
           </div>
         )}
+
+        {/* ΕΛΕΥΘΕΡΑ ΜΕΤΑΚΙΝΟΥΜΕΝΕΣ ΦΩΤΟΓΡΑΦΙΕΣ-ΒΙΤΡΙΝΑ (DRAG OVERLAY) */}
+        {showcasePhotos.map((photo) => {
+          const boxSizeClass =
+            photo.size === 'lg'
+              ? 'w-44 h-44 lg:w-56 lg:h-56'
+              : photo.size === 'sm'
+              ? 'w-24 h-24 lg:w-28 lg:h-28'
+              : 'w-32 h-32 lg:w-40 lg:h-40';
+
+          return (
+            <div
+              key={photo.id}
+              onPointerDown={(e) => {
+                if (!dragModeEnabled) return;
+                e.stopPropagation();
+                setDraggingPhotoId(photo.id);
+              }}
+              style={{
+                left: `${photo.xPercent}%`,
+                top: `${photo.yPercent}%`,
+              }}
+              className={`fixed z-40 rounded-2xl overflow-hidden shadow-2xl border-2 transition-shadow ${
+                dragModeEnabled
+                  ? 'border-amber-400 cursor-grab active:cursor-grabbing ring-4 ring-amber-400/30'
+                  : 'border-white/90 pointer-events-none'
+              } ${boxSizeClass}`}
+            >
+              <img
+                src={photo.imageUrl}
+                alt={photo.label}
+                draggable={false}
+                className="w-full h-full object-cover"
+              />
+
+              {photo.showCaption && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#081d33]/90 via-[#081d33]/65 to-transparent px-2 py-1.5 text-white flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-black truncate">{photo.label}</span>
+                  {typeof photo.price === 'number' && photo.price > 0 && (
+                    <span className="text-[10px] font-black text-sky-300 whitespace-nowrap">
+                      {photo.price} kr
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </main>
 
-      {/* ΚΟΜΨΗ ΓΑΛΑΖΙΑ ΚΑΤΩ ΜΠΑΡΑ (INFO / TICKER STRIP) */}
+      {/* ΚΟΜΨΗ ΓΑΛΑΖΙΑ ΚΑΤΩ ΜΠΑΡΑ */}
       {showBottomBar && (
-        <footer className="relative z-10 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-8 py-2 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
+        <footer className="relative z-10 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-8 py-1.5 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
           <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 text-xs lg:text-sm">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="inline-block w-2 h-2 rounded-full bg-sky-200 shrink-0" />
@@ -1263,7 +1845,7 @@ export default function TvPage() {
         </div>
       }
     >
-      <TvMenuBoardInner />
+      <TvMenuBoardInner/>
     </Suspense>
   );
 }
