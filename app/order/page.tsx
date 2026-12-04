@@ -7,7 +7,11 @@ import ProductModal from './ProductModal';
 import CheckoutSidebar from '../../components/order/CheckoutSidebar';
 import RestaurantInfoModal from '../../components/order/RestaurantInfoModal';
 import { dict } from '../utils/dict';
-import { getLocalOrderUi, translateCategory } from '../utils/orderTranslations';
+import {
+  getLocalOrderUi,
+  translateCategory,
+  CategoryTranslationRow,
+} from '../utils/orderTranslations';
 import { useCart } from '../hooks/useCart';
 import { useStore } from '../hooks/useStore';
 import { useAuth } from '../hooks/useAuth';
@@ -16,23 +20,6 @@ import { Icons } from '../../components/Icons';
 const MAX_ORDERS = 50;
 const LOCKOUT_MS = 5 * 60 * 1000;
 const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/";
-
-// ΕΝΙΑΙΑ ΣΕΙΡΑ ΚΑΤΗΓΟΡΙΩΝ (ευθυγραμμισμένη με τις κατηγορίες στη Supabase)
-const CATEGORY_ORDER = [
-  'KOMBO TILBUD',
-  'GYROS PITA',
-  'SPECIAL PITA',
-  'VEGETERIAN PITA',
-  'PITA CLUB',
-  'DOBBELT INDBAGT PITA',
-  'DOBBELT INDBAGT PITA (SKEPASTI)',
-  'PORTIONER',
-  'TILBEHØR',
-  'DIPS',
-  'SODAVAND',
-  'ØL',
-  'DRIKKEVARER',
-];
 
 const normalizeCategoryKey = (cat?: string) => (cat || '').toUpperCase().trim();
 
@@ -62,6 +49,7 @@ export default function OrderPage() {
   const [storeSettings, setStoreSettings] = useState({ loyalty_max_percentage: 50, loyalty_earn_percentage: 5 });
   const [storeSchedule, setStoreSchedule] = useState<any[]>([]);
   const [menuItems, setMenuItems] = useState<any[]>([]);
+  const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -92,14 +80,23 @@ export default function OrderPage() {
 
   useEffect(() => {
     const fetchData = async () => {
-      const [menuRes, settingsRes, hoursRes] = await Promise.all([
+      const [menuRes, settingsRes, hoursRes, catTransRes] = await Promise.all([
         supabase.from('menu_items').select('*').order('sort_order', { ascending: true }),
         supabase.from('store_settings').select('*').eq('id', 1).single(),
         supabase.from('store_hours').select('*').order('day_of_week', { ascending: true }),
+        supabase.from('category_translations').select('*').order('sort_order', { ascending: true }),
       ]);
 
       if (menuRes.data) setMenuItems(menuRes.data);
       if (settingsRes.data) setStoreSettings(settingsRes.data);
+
+      if (catTransRes.data) {
+        const map: Record<string, CategoryTranslationRow> = {};
+        catTransRes.data.forEach((row: CategoryTranslationRow) => {
+          map[normalizeCategoryKey(row.category_key)] = row;
+        });
+        setCategoryMap(map);
+      }
 
       if (hoursRes.data && hoursRes.data.length > 0) {
         setStoreSchedule(hoursRes.data);
@@ -258,7 +255,6 @@ export default function OrderPage() {
     if (
       category === 'DRINKS' ||
       category === 'BEERS' ||
-      category === 'DRIKKEVARER' ||
       category === 'SODAVAND' ||
       category === 'ØL' ||
       category === 'DIPS'
@@ -413,14 +409,12 @@ export default function OrderPage() {
     ...new Set(menuItems.map((p) => normalizeCategoryKey(p.category)).filter(Boolean)),
   ];
 
+  // Ταξινόμηση κατηγοριών απευθείας από το sort_order της Supabase (category_translations)
   const uniqueCategories = rawCategories.sort((a, b) => {
-    const idxA = CATEGORY_ORDER.indexOf(a);
-    const idxB = CATEGORY_ORDER.indexOf(b);
-
-    if (idxA === -1 && idxB === -1) return a.localeCompare(b);
-    if (idxA === -1) return 1;
-    if (idxB === -1) return -1;
-    return idxA - idxB;
+    const orderA = categoryMap[a]?.sort_order ?? 999;
+    const orderB = categoryMap[b]?.sort_order ?? 999;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.localeCompare(b);
   });
 
   const displayCategories = hasRecommended ? ['POPULAR', ...uniqueCategories] : uniqueCategories;
@@ -603,7 +597,7 @@ export default function OrderPage() {
                       : 'bg-transparent text-gray-400 hover:text-white hover:bg-slate-800/50'
                   }`}
                 >
-                  {translateCategory(cat, lang)}
+                  {translateCategory(cat, lang, categoryMap)}
                 </button>
               );
             })}
@@ -693,7 +687,7 @@ export default function OrderPage() {
                 return (
                   <div key={cat} id={`category-${cat}`} className="scroll-mt-40">
                     <h3 className="text-2xl font-bold text-white mb-5 tracking-tight">
-                      {translateCategory(cat, lang)}
+                      {translateCategory(cat, lang, categoryMap)}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {items.map((item) => {
