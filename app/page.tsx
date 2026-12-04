@@ -1,7 +1,8 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { supabase } from './supabase'; 
+import { supabase } from './supabase';
+import { translateCategory, CategoryTranslationRow } from './utils/orderTranslations';
 
 const translations = {
   da: {
@@ -86,12 +87,13 @@ const heroImages = [
 ];
 
 export default function Home() {
-  const [lang, setLang] = useState('da'); 
+  const [lang, setLang] = useState<'da' | 'en' | 'el'>('da'); 
   const [menuType, setMenuType] = useState('takeaway');
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
   
   const [menuItems, setMenuItems] = useState<any[]>([]);
+  const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
   const [storeHours, setStoreHours] = useState<any[]>([]); 
   const [isLoading, setIsLoading] = useState(true);
   
@@ -101,7 +103,20 @@ export default function Home() {
 
   useEffect(() => {
     const fetchData = async () => {
-      const { data: menuData } = await supabase.from('menu_items').select('*').order('sort_order', { ascending: true });
+      const [{ data: menuData }, { data: hoursData }, { data: catTransData }] = await Promise.all([
+        supabase.from('menu_items').select('*').order('sort_order', { ascending: true }),
+        supabase.from('store_hours').select('*').order('day_of_week', { ascending: true }),
+        supabase.from('category_translations').select('*').order('sort_order', { ascending: true }),
+      ]);
+
+      if (catTransData) {
+        const map: Record<string, CategoryTranslationRow> = {};
+        catTransData.forEach((row: CategoryTranslationRow) => {
+          map[(row.category_key || '').toUpperCase().trim()] = row;
+        });
+        setCategoryMap(map);
+      }
+
       if (menuData) {
         const formattedData = menuData.map(item => ({
           id: item.id, category: item.category,
@@ -114,7 +129,6 @@ export default function Home() {
         setMenuItems(formattedData);
       }
       
-      const { data: hoursData } = await supabase.from('store_hours').select('*').order('day_of_week', { ascending: true });
       if (hoursData) setStoreHours(hoursData);
       
       setIsLoading(false);
@@ -132,7 +146,7 @@ export default function Home() {
     return () => { clearInterval(timer); window.removeEventListener('scroll', handleScroll); };
   }, [selectedItem]);
   
-  const t = translations[lang as keyof typeof translations];
+  const t = translations[lang];
   
   return (
     <div className="min-h-screen font-sans bg-[#0B1120] text-gray-200 flex flex-col selection:bg-[#38BDF8] selection:text-[#0B1120] pb-28 md:pb-0">
@@ -152,7 +166,7 @@ export default function Home() {
         <div className="flex items-center gap-3">
           <select 
             value={lang} 
-            onChange={(e) => setLang(e.target.value)}
+            onChange={(e) => setLang(e.target.value as 'da' | 'en' | 'el')}
             className="bg-[#1E293B]/80 backdrop-blur-md border border-white/10 text-white rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-[#38BDF8] cursor-pointer font-medium transition"
           >
             <option value="da">🇩🇰 DA</option>
@@ -243,7 +257,7 @@ export default function Home() {
                     <div className="relative w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-xl overflow-hidden border border-white/5 shadow-md">
                       <img
                         src={`${supabaseImageUrl}${item.imagePath}`} 
-                        alt={item.title[lang as keyof typeof item.title] || item.title.da}
+                        alt={item.title[lang] || item.title.da}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>
@@ -251,7 +265,9 @@ export default function Home() {
 
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-3">
-                      <span className="text-[11px] text-[#38BDF8] uppercase tracking-[0.2em] font-bold">{item.category}</span>
+                      <span className="text-[11px] text-[#38BDF8] uppercase tracking-[0.2em] font-bold">
+                        {translateCategory(item.category, lang, categoryMap)}
+                      </span>
                       {item.vegetarian && (
                         <span className="text-[10px] text-emerald-400 font-bold border border-emerald-400/30 px-2 py-0.5 rounded-full">
                           (V) {t.veg}
@@ -264,10 +280,10 @@ export default function Home() {
                       )}
                     </div>
                     <h3 className={`${item.featured ? 'text-3xl font-extrabold' : 'text-xl font-bold'} text-white mb-3 tracking-wide group-hover:text-[#38BDF8] transition-colors duration-300`}>
-                      {item.title[lang as keyof typeof item.title] || item.title.da}
+                      {item.title[lang] || item.title.da}
                     </h3>
                     <p className="text-gray-400 text-sm md:text-base font-light leading-relaxed max-w-lg">
-                      {item.desc[lang as keyof typeof item.desc] || item.desc.da}
+                      {item.desc[lang] || item.desc.da}
                     </p>
                   </div>
                 </div>
@@ -280,7 +296,6 @@ export default function Home() {
                     {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
                   </span>
                   
-                  {/* ΝΕΟ: Αντίθετη τιμή (Σύγκριση) για Price Anchoring */}
                   {item.priceTakeaway !== item.priceDelivery && (
                     <span className="text-[9px] font-bold uppercase tracking-widest mt-1.5 text-gray-500">
                       {menuType === 'takeaway' ? (
@@ -427,7 +442,7 @@ export default function Home() {
               <div className="relative w-full h-56 md:h-72 bg-slate-800 shrink-0">
                 <img 
                   src={`${supabaseImageUrl}${selectedItem.imagePath}`} 
-                  alt={selectedItem.title[lang as keyof typeof selectedItem.title] || selectedItem.title.da} 
+                  alt={selectedItem.title[lang] || selectedItem.title.da} 
                   className="w-full h-full object-cover" 
                 />
               </div>
@@ -435,16 +450,18 @@ export default function Home() {
 
             <div className="p-6 md:p-8 flex-1 overflow-y-auto">
               <div className="flex items-center gap-3 mb-4">
-                <span className="text-xs text-[#38BDF8] uppercase tracking-[0.2em] font-bold bg-[#38BDF8]/10 px-3 py-1 rounded-full">{selectedItem.category}</span>
+                <span className="text-xs text-[#38BDF8] uppercase tracking-[0.2em] font-bold bg-[#38BDF8]/10 px-3 py-1 rounded-full">
+                  {translateCategory(selectedItem.category, lang, categoryMap)}
+                </span>
                 {selectedItem.vegetarian && <span className="text-[10px] text-emerald-400 font-bold border border-emerald-400/30 px-2 py-1 rounded-full">(V) {t.veg}</span>}
               </div>
               
               <h3 className="text-2xl md:text-3xl font-extrabold text-white mb-4">
-                {selectedItem.title[lang as keyof typeof selectedItem.title] || selectedItem.title.da}
+                {selectedItem.title[lang] || selectedItem.title.da}
               </h3>
               
               <p className="text-gray-300 text-base md:text-lg leading-relaxed mb-6">
-                {selectedItem.desc[lang as keyof typeof selectedItem.desc] || selectedItem.desc.da}
+                {selectedItem.desc[lang] || selectedItem.desc.da}
               </p>
               
               <div className="flex justify-between items-center border-t border-white/10 pt-6 mt-4">
@@ -456,7 +473,6 @@ export default function Home() {
                     {menuType === 'takeaway' ? selectedItem.priceTakeaway : selectedItem.priceDelivery} <span className="text-lg text-white">DKK</span>
                   </span>
 
-                  {/* ΝΕΟ: Αντίθετη Τιμή Modal (Price Anchoring) */}
                   {selectedItem.priceTakeaway !== selectedItem.priceDelivery && (
                     <span className="text-[10px] font-bold uppercase tracking-widest mt-1.5 text-gray-400">
                       {menuType === 'takeaway' ? (
