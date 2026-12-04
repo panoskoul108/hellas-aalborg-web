@@ -40,7 +40,7 @@ const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     ],
     hiddenItemIds: [],
     lang: 'da',
-    size: 'compact',
+    size: 'normal',
     showStoreCard: false,
     showBottomBar: true,
   },
@@ -48,7 +48,7 @@ const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
     hiddenItemIds: [],
     lang: 'da',
-    size: 'compact',
+    size: 'normal',
     showStoreCard: true,
     showBottomBar: true,
   },
@@ -149,7 +149,7 @@ const COPY: Record<
 };
 
 function getStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v2_${tv}`;
+  return `hellas_tv_live_layout_v3_${tv}`;
 }
 
 function TvMenuBoardInner() {
@@ -546,33 +546,34 @@ function TvMenuBoardInner() {
     return Number(p) || 0;
   };
 
+  // Μεγαλύτερα και πιο καθαρά μεγέθη για να γεμίζουν σωστά οι τηλεοράσεις
   const titleClass =
     size === 'large'
-      ? 'text-xl xl:text-2xl'
+      ? 'text-xl lg:text-2xl'
       : size === 'compact'
-      ? 'text-sm xl:text-base'
-      : 'text-base xl:text-lg';
+      ? 'text-[15px] lg:text-base'
+      : 'text-base lg:text-[18px]';
 
   const priceClass =
     size === 'large'
-      ? 'text-xl xl:text-2xl'
+      ? 'text-xl lg:text-2xl'
       : size === 'compact'
-      ? 'text-sm xl:text-base'
-      : 'text-base xl:text-lg';
+      ? 'text-[15px] lg:text-base'
+      : 'text-base lg:text-[18px]';
 
   const descClass =
     size === 'large'
-      ? 'text-xs xl:text-sm font-semibold text-[#1e466e]'
+      ? 'text-xs lg:text-sm font-bold text-[#133b5c]'
       : size === 'compact'
-      ? 'text-[10px] xl:text-[11px] font-semibold text-[#1e466e]'
-      : 'text-[11px] xl:text-xs font-semibold text-[#1e466e]';
+      ? 'text-[11px] lg:text-xs font-bold text-[#133b5c]'
+      : 'text-xs lg:text-[13px] font-bold text-[#133b5c]';
 
   const imgClass =
     size === 'large'
-      ? 'w-16 h-16 xl:w-20 xl:h-20'
+      ? 'w-16 h-16 lg:w-20 lg:h-20'
       : size === 'compact'
-      ? 'w-10 h-10 xl:w-12 xl:h-12'
-      : 'w-12 h-12 xl:w-14 xl:h-14';
+      ? 'w-11 h-11 lg:w-12 lg:h-12'
+      : 'w-12 h-12 lg:w-14 lg:h-14';
 
   const rowPadClass = size === 'compact' ? 'py-1 px-3' : 'py-1.5 px-3.5';
   const sectionGapClass = size === 'compact' ? 'space-y-2' : 'space-y-2.5';
@@ -944,7 +945,7 @@ function TvMenuBoardInner() {
       <header className="relative z-10 bg-white/90 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-2 shadow-xs">
         <div className="h-1 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
-        <div className="max-w-[1880px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-0.5">
+        <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 pt-0.5">
           <div
             onClick={(e) => {
               if (e.detail === 3) setEditorOpen((prev) => !prev);
@@ -952,12 +953,12 @@ function TvMenuBoardInner() {
             className="cursor-default"
           >
             <div className="flex items-center gap-2.5">
-              <span className="inline-block w-2 h-2 rounded-full bg-[#1976d2]" />
-              <h1 className="text-xl xl:text-3xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
+              <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#1976d2]" />
+              <h1 className="text-xl lg:text-3xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
                 {STORE_CONTACT.name}
               </h1>
             </div>
-            <p className="text-[11px] xl:text-xs font-bold tracking-wider uppercase text-[#1e6091] mt-1 pl-4">
+            <p className="text-[11px] lg:text-xs font-bold tracking-wider uppercase text-[#1e6091] mt-1 pl-5">
               {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
             </p>
           </div>
@@ -966,12 +967,12 @@ function TvMenuBoardInner() {
             onClick={(e) => {
               if (e.detail === 3) setEditorOpen((prev) => !prev);
             }}
-            className="sm:text-right cursor-default pl-4 sm:pl-0"
+            className="text-right cursor-default"
           >
-            <p className="text-xs xl:text-sm font-extrabold text-[#0d3b66] leading-tight">
+            <p className="text-xs lg:text-sm font-extrabold text-[#0d3b66] leading-tight">
               {STORE_CONTACT.address}
             </p>
-            <p className="text-[11px] xl:text-xs font-bold text-[#1976d2] leading-tight mt-0.5">
+            <p className="text-[11px] lg:text-xs font-bold text-[#1976d2] leading-tight mt-0.5">
               {copy.phonePrefix} {STORE_CONTACT.phone}
             </p>
           </div>
@@ -979,7 +980,7 @@ function TvMenuBoardInner() {
       </header>
 
       {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
-      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-2 pb-10">
+      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-2.5 pb-10">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
             {copy.loading}
@@ -992,15 +993,16 @@ function TvMenuBoardInner() {
             </p>
           </div>
         ) : showStoreCard ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 xl:gap-4 items-start">
-            <div className={`lg:col-span-9 columns-1 md:columns-2 gap-3 xl:gap-4 ${sectionGapClass}`}>
+          /* ΔΙΑΤΑΞΗ TV 2: ΠΑΝΤΑ 9 ΣΤΗΛΕΣ ΑΡΙΣΤΕΡΑ (2 ΣΤΗΛΕΣ ΚΑΤΗΓΟΡΙΩΝ) + 3 ΣΤΗΛΕΣ ΔΕΞΙΑ (ΩΡΑΡΙΟ & QR) */
+          <div className="grid grid-cols-12 gap-3 xl:gap-4 items-start">
+            <div className={`col-span-9 columns-2 gap-3 xl:gap-4 ${sectionGapClass}`}>
               {visibleSections.map((group) => (
                 <section
                   key={group.key}
                   className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
                 >
-                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1 flex items-center justify-between">
-                    <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
+                  <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
+                    <h2 className="text-xs lg:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
                       {group.title}
                     </h2>
                   </div>
@@ -1030,7 +1032,7 @@ function TvMenuBoardInner() {
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <h3
-                                  className={`${titleClass} font-extrabold text-[#0c2d48] leading-tight`}
+                                  className={`${titleClass} font-black text-[#0c2d48] leading-tight`}
                                 >
                                   {getTitle(item)}
                                 </h3>
@@ -1064,15 +1066,15 @@ function TvMenuBoardInner() {
               ))}
             </div>
 
-            <aside className="lg:col-span-3 bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-3.5 shadow-[0_8px_22px_rgba(21,101,192,0.2)] border border-white/40 flex flex-col gap-3">
+            <aside className="col-span-3 bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-3.5 shadow-[0_8px_22px_rgba(21,101,192,0.2)] border border-white/40 flex flex-col gap-3">
               <div>
                 <div className="border-b border-white/25 pb-1 mb-1.5">
-                  <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-white">
+                  <h2 className="text-xs lg:text-sm font-black uppercase tracking-wider text-white">
                     {copy.hoursCardTitle}
                   </h2>
                 </div>
 
-                <ul className="space-y-0.5 text-xs xl:text-sm">
+                <ul className="space-y-0.5 text-xs lg:text-sm">
                   {formattedHoursRows.map((row) => (
                     <li
                       key={row.id}
@@ -1100,7 +1102,7 @@ function TvMenuBoardInner() {
                   <img
                     src={qrImageUrl}
                     alt={copy.qrTitle}
-                    className="w-28 h-28 xl:w-32 xl:h-32 object-contain"
+                    className="w-28 h-28 lg:w-32 lg:h-32 object-contain"
                   />
                 </div>
 
@@ -1114,14 +1116,15 @@ function TvMenuBoardInner() {
             </aside>
           </div>
         ) : (
-          <div className={`columns-1 md:columns-2 xl:columns-3 gap-3 xl:gap-4 ${sectionGapClass}`}>
+          /* ΔΙΑΤΑΞΗ TV 1: ΠΑΝΤΑ 3 ΣΤΗΛΕΣ ΣΕ ΟΡΙΖΟΝΤΙΑ ΟΘΟΝΗ */
+          <div className={`columns-2 md:columns-3 gap-3 xl:gap-4 ${sectionGapClass}`}>
             {visibleSections.map((group) => (
               <section
                 key={group.key}
                 className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden"
               >
-                <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1 flex items-center justify-between">
-                  <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
+                <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3.5 py-1.5 flex items-center justify-between">
+                  <h2 className="text-xs lg:text-sm font-black uppercase tracking-wider text-[#0f4c81]">
                     {group.title}
                   </h2>
                 </div>
@@ -1151,7 +1154,7 @@ function TvMenuBoardInner() {
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <h3
-                                className={`${titleClass} font-extrabold text-[#0c2d48] leading-tight`}
+                                className={`${titleClass} font-black text-[#0c2d48] leading-tight`}
                               >
                                 {getTitle(item)}
                               </h3>
@@ -1190,7 +1193,7 @@ function TvMenuBoardInner() {
       {/* ΚΟΜΨΗ ΓΑΛΑΖΙΑ ΚΑΤΩ ΜΠΑΡΑ (INFO / TICKER STRIP) */}
       {showBottomBar && (
         <footer className="relative z-10 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-8 py-2 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
-          <div className="max-w-[1880px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs xl:text-sm">
+          <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 text-xs lg:text-sm">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="inline-block w-2 h-2 rounded-full bg-sky-200 shrink-0" />
               <p className="font-semibold text-sky-50 truncate transition-all duration-500">
@@ -1198,7 +1201,7 @@ function TvMenuBoardInner() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0 bg-white/10 border border-white/15 rounded-full px-3.5 py-1 text-[11px] xl:text-xs font-bold text-sky-100">
+            <div className="flex items-center gap-3 shrink-0 bg-white/10 border border-white/15 rounded-full px-3.5 py-1 text-[11px] lg:text-xs font-bold text-sky-100">
               <span>{copy.hoursLabel}:</span>
               <span className="text-white font-extrabold">{displayTodayHours}</span>
             </div>
