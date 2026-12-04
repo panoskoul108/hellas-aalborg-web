@@ -12,7 +12,6 @@ import {
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
-// ΑΛΛΑΞΕ ΑΥΤΟ ΣΤΟ ΠΡΑΓΜΑΤΙΚΟ URL ΤΗΣ ΣΕΛΙΔΑΣ ΠΑΡΑΓΓΕΛΙΩΝ ΣΟΥ ΑΝ ΧΡΕΙΑΖΕΤΑΙ
 const TAKEAWAY_ORDER_URL = 'https://hellasaalborg.dk/order';
 
 type TvKey = '1' | '2';
@@ -480,7 +479,7 @@ function TvMenuBoardInner() {
       ? copy.closedToday
       : todayHoursText || '16:00 - 22:00';
 
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=16&ecc=M&data=${encodeURIComponent(
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=14&ecc=M&data=${encodeURIComponent(
     TAKEAWAY_ORDER_URL
   )}`;
 
@@ -581,7 +580,7 @@ function TvMenuBoardInner() {
 
   return (
     <div className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
-      {/* Απόκρυψη του global CookieBanner / κουμπιού cookies στις οθόνες TV */}
+      {/* Απόκρυψη τυχόν global cookie κουμπιού/banner στις οθόνες TV */}
       <style jsx global>{`
         button[aria-label*="cookie" i],
         button[aria-label*="Cookie" i],
@@ -988,9 +987,9 @@ function TvMenuBoardInner() {
             </p>
           </div>
         ) : showStoreCard ? (
-          /* ΝΕΑ ΔΙΑΤΑΞΗ ΜΕ ΜΕΓΑΛΟ ΠΛΑΙΣΙΟ ΩΡΑΡΙΟΥ & QR CODE */
+          /* ΙΣΟΡΡΟΠΗΜΕΝΗ ΔΙΑΤΑΞΗ 16:9 ΜΕ ΣΥΜΜΑΖΕΜΕΝΟ ΠΛΑΙΣΙΟ ΩΡΑΡΙΟΥ & QR */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 xl:gap-4 items-start">
-            <div className="lg:col-span-8 columns-1 md:columns-2 gap-3 xl:gap-4 space-y-3 xl:space-y-4">
+            <div className="lg:col-span-9 columns-1 md:columns-2 gap-3 xl:gap-4 space-y-3 xl:space-y-4">
               {visibleSections.map((group) => (
                 <section
                   key={group.key}
@@ -1063,21 +1062,20 @@ function TvMenuBoardInner() {
               ))}
             </div>
 
-            {/* ΜΕΓΑΛΟ ΠΛΑΙΣΙΟ ΩΡΑΡΙΟΥ & QR CODE TAKEAWAY */}
-            <aside className="lg:col-span-4 bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-2xl p-5 xl:p-6 shadow-[0_10px_28px_rgba(21,101,192,0.24)] border border-white/40 flex flex-col justify-between gap-6">
-              {/* ΩΡΕΣ ΛΕΙΤΟΥΡΓΙΑΣ */}
+            {/* ΣΥΜΜΑΖΕΜΕΝΟ ΠΛΑΙΣΙΟ ΩΡΑΡΙΟΥ & QR CODE */}
+            <aside className="lg:col-span-3 bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-3.5 shadow-[0_8px_22px_rgba(21,101,192,0.2)] border border-white/40 flex flex-col gap-3">
               <div>
-                <div className="border-b border-white/25 pb-2.5 mb-3.5">
-                  <h2 className="text-base xl:text-xl font-black uppercase tracking-wider text-white">
+                <div className="border-b border-white/25 pb-1 mb-1.5">
+                  <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-white">
                     {copy.hoursCardTitle}
                   </h2>
                 </div>
 
-                <ul className="space-y-2 text-sm xl:text-base">
+                <ul className="space-y-0.5 text-xs">
                   {formattedHoursRows.map((row) => (
                     <li
                       key={row.id}
-                      className="flex items-center justify-between gap-3 border-b border-white/10 last:border-b-0 pb-1.5 last:pb-0"
+                      className="flex items-center justify-between gap-2 border-b border-white/10 last:border-b-0 py-0.5"
                     >
                       <span className="font-semibold text-sky-100">{row.dayLabel}</span>
                       <span
@@ -1092,24 +1090,23 @@ function TvMenuBoardInner() {
                 </ul>
               </div>
 
-              {/* ΜΕΓΑΛΟ QR CODE TAKEAWAY */}
-              <div className="bg-white text-[#0c2d48] rounded-2xl p-4 xl:p-5 flex flex-col items-center justify-center text-center shadow-lg">
-                <span className="text-xs xl:text-sm font-black uppercase tracking-widest text-[#1565c0] mb-2.5">
+              <div className="bg-white text-[#0c2d48] rounded-xl p-2.5 flex flex-col items-center justify-center text-center shadow-md">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#1565c0] mb-1">
                   {copy.qrTitle}
                 </span>
 
-                <div className="bg-white p-2 rounded-xl border border-[#bbdefb]">
+                <div className="bg-white p-1 rounded-lg border border-[#bbdefb]">
                   <img
                     src={qrImageUrl}
                     alt={copy.qrTitle}
-                    className="w-40 h-40 xl:w-48 xl:h-48 object-contain"
+                    className="w-28 h-28 xl:w-32 xl:h-32 object-contain"
                   />
                 </div>
 
-                <p className="text-xs xl:text-sm font-bold text-[#0c2d48] mt-3">
+                <p className="text-[11px] font-bold text-[#0c2d48] mt-1.5 leading-tight">
                   {copy.qrSubtitle}
                 </p>
-                <span className="text-[11px] font-semibold text-[#4a6b88] mt-0.5">
+                <span className="text-[10px] font-semibold text-[#4a6b88] mt-0.5">
                   {STORE_CONTACT.orderUrl}
                 </span>
               </div>
