@@ -13,6 +13,7 @@ const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
 const TAKEAWAY_ORDER_URL = 'https://hellasaalborg.dk/order';
+const LOGO_SRC = '/logo.png';
 
 type TvKey = '1' | '2';
 type LangKey = 'da' | 'en' | 'el';
@@ -168,6 +169,7 @@ function TvMenuBoardInner() {
   const [storeHours, setStoreHours] = useState<any[]>([]);
   const [todayHoursText, setTodayHoursText] = useState<string>('');
   const [tickerIndex, setTickerIndex] = useState<number>(0);
+  const [logoError, setLogoError] = useState<boolean>(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingCloud, setIsSavingCloud] = useState(false);
@@ -546,7 +548,6 @@ function TvMenuBoardInner() {
     return Number(p) || 0;
   };
 
-  // Μεγαλύτερα και πιο καθαρά μεγέθη για να γεμίζουν σωστά οι τηλεοράσεις
   const titleClass =
     size === 'large'
       ? 'text-xl lg:text-2xl'
@@ -941,11 +942,11 @@ function TvMenuBoardInner() {
         </div>
       )}
 
-      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER */}
-      <header className="relative z-10 bg-white/90 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-2 shadow-xs">
-        <div className="h-1 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
+      {/* ΛΕΥΚΟΣ & ΓΑΛΑΖΙΟΣ HEADER (πιο μαζεμένος για να ανεβαίνει ελαφρώς το περιεχόμενο) */}
+      <header className="relative z-10 bg-white/90 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-1 shadow-xs">
+        <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
 
-        <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 pt-0.5">
+        <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2">
           <div
             onClick={(e) => {
               if (e.detail === 3) setEditorOpen((prev) => !prev);
@@ -953,12 +954,21 @@ function TvMenuBoardInner() {
             className="cursor-default"
           >
             <div className="flex items-center gap-2.5">
-              <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#1976d2]" />
-              <h1 className="text-xl lg:text-3xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
+              {!logoError ? (
+                <img
+                  src={LOGO_SRC}
+                  alt={STORE_CONTACT.name}
+                  onError={() => setLogoError(true)}
+                  className="w-7 h-7 lg:w-9 lg:h-9 rounded-full object-contain shrink-0 border border-[#bbdefb] bg-white"
+                />
+              ) : (
+                <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#1976d2]" />
+              )}
+              <h1 className="text-lg lg:text-2xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">
                 {STORE_CONTACT.name}
               </h1>
             </div>
-            <p className="text-[11px] lg:text-xs font-bold tracking-wider uppercase text-[#1e6091] mt-1 pl-5">
+            <p className="text-[10px] lg:text-[11px] font-bold tracking-wider uppercase text-[#1e6091] mt-0.5 pl-9 lg:pl-11">
               {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
             </p>
           </div>
@@ -972,7 +982,7 @@ function TvMenuBoardInner() {
             <p className="text-xs lg:text-sm font-extrabold text-[#0d3b66] leading-tight">
               {STORE_CONTACT.address}
             </p>
-            <p className="text-[11px] lg:text-xs font-bold text-[#1976d2] leading-tight mt-0.5">
+            <p className="text-[11px] lg:text-xs font-bold text-[#1976d2] leading-tight">
               {copy.phonePrefix} {STORE_CONTACT.phone}
             </p>
           </div>
@@ -980,7 +990,7 @@ function TvMenuBoardInner() {
       </header>
 
       {/* ΚΥΡΙΩΣ ΠΙΝΑΚΑΣ ΜΕΝΟΥ */}
-      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-2.5 pb-10">
+      <main className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 pb-10">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">
             {copy.loading}
