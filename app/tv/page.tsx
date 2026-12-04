@@ -3,10 +3,16 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '../supabase';
-import { translateCategory, CategoryTranslationRow } from '../utils/orderTranslations';
+import {
+  translateCategory,
+  translateDay,
+  CategoryTranslationRow,
+} from '../utils/orderTranslations';
 
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
+
+const QR_CODE_PATH = '/qr-code.png';
 
 type TvKey = '1' | '2';
 type LangKey = 'da' | 'en' | 'el';
@@ -55,6 +61,16 @@ const STORE_CONTACT = {
   orderUrl: 'hellasaalborg.dk/order',
 };
 
+const FALLBACK_DAYS = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+];
+
 const COPY: Record<
   LangKey,
   {
@@ -62,8 +78,10 @@ const COPY: Record<
     tagline1: string;
     tagline2: string;
     soldOut: string;
-    welcome: string;
-    storeDesc: string;
+    hoursCardTitle: string;
+    closedLabel: string;
+    qrTitle: string;
+    qrSubtitle: string;
     loading: string;
     empty: string;
     hoursLabel: string;
@@ -76,15 +94,17 @@ const COPY: Record<
     tagline1: 'ÆGTE GRÆSK MAD • PITA, CLUB, PORTIONER & KOMBO',
     tagline2: 'DIPS, TILBEHØR & DRIKKEVARER',
     soldOut: 'Udsolgt',
-    welcome: 'Velkommen til',
-    storeDesc: 'Frisklavet gyros pita, pita club, portioner og kombo tilbud.',
+    hoursCardTitle: 'Åbningstider',
+    closedLabel: 'LUKKET',
+    qrTitle: 'Bestil Takeaway',
+    qrSubtitle: 'Scan QR-koden for nem bestilling',
     loading: 'Indlæser menu...',
     empty: 'Ingen aktive kategorier på denne skærm.',
     hoursLabel: 'I dag',
     closedToday: 'Lukket i dag',
     tickerMessages: [
       'Velkommen til Hellas Aalborg • Ægte græsk gyros i hjertet af Aalborg',
-      `Bestil nemt online på ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tlf. ${STORE_CONTACT.phone}`,
+      `Bestil Takeaway nemt på ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tlf. ${STORE_CONTACT.phone}`,
       'Friskskåret kød, hjemmelavet tzatziki & sprøde pommes frites hver dag',
     ],
   },
@@ -93,15 +113,17 @@ const COPY: Record<
     tagline1: 'AUTHENTIC GREEK FOOD • PITA, CLUB, PORTIONS & COMBO',
     tagline2: 'DIPS, SIDES & DRINKS',
     soldOut: 'Sold out',
-    welcome: 'Welcome to',
-    storeDesc: 'Freshly prepared gyros pita, pita club, portions & combo deals.',
+    hoursCardTitle: 'Opening Hours',
+    closedLabel: 'CLOSED',
+    qrTitle: 'Order Takeaway',
+    qrSubtitle: 'Scan QR code to order',
     loading: 'Loading menu...',
     empty: 'No active categories on this screen.',
     hoursLabel: 'Today',
     closedToday: 'Closed today',
     tickerMessages: [
       'Welcome to Hellas Aalborg • Authentic Greek gyros in the heart of Aalborg',
-      `Order online at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
+      `Order Takeaway at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
       'Freshly carved meat, homemade tzatziki & crispy fries every day',
     ],
   },
@@ -110,15 +132,17 @@ const COPY: Record<
     tagline1: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
     tagline2: 'ΣΑΛΤΣΕΣ, ΣΥΝΟΔΕΥΤΙΚΑ & ΑΝΑΨΥΚΤΙΚΑ',
     soldOut: 'Εξαντλήθηκε',
-    welcome: 'Καλώς ήρθατε στο',
-    storeDesc: 'Φρέσκος γύρος, πίτες, μερίδες και προσφορές με μεράκι.',
+    hoursCardTitle: 'Ωράριο Λειτουργίας',
+    closedLabel: 'ΚΛΕΙΣΤΑ',
+    qrTitle: 'Παραγγελία Takeaway',
+    qrSubtitle: 'Σκάναρε για παραγγελία',
     loading: 'Φόρτωση μενού...',
     empty: 'Δεν υπάρχουν ενεργές κατηγορίες σε αυτή την οθόνη.',
     hoursLabel: 'Σήμερα',
     closedToday: 'Κλειστά σήμερα',
     tickerMessages: [
       'Καλώς ήρθατε στο Hellas Aalborg • Αυθεντικός ελληνικός γύρος στο Aalborg',
-      `Παραγγελίες: ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
+      `Παραγγελίες Takeaway: ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
       'Φρέσκος γύρος, χειροποίητο τζατζίκι & τραγανές πατάτες κάθε μέρα',
     ],
   },
@@ -141,6 +165,7 @@ function TvMenuBoardInner() {
   const [tvScreen, setTvScreen] = useState<TvKey>(initialTv);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
+  const [storeHours, setStoreHours] = useState<any[]>([]);
   const [todayHoursText, setTodayHoursText] = useState<string>('');
   const [tickerIndex, setTickerIndex] = useState<number>(0);
 
@@ -306,6 +331,7 @@ function TvMenuBoardInner() {
       }
 
       if (hoursData && hoursData.length > 0) {
+        setStoreHours(hoursData);
         const jsDay = new Date().getDay();
         const dbDay = jsDay === 0 ? 7 : jsDay;
         const todayRow = hoursData.find((h: any) => h.day_of_week === dbDay);
@@ -313,7 +339,9 @@ function TvMenuBoardInner() {
           if (todayRow.is_closed) {
             setTodayHoursText('CLOSED');
           } else if (todayRow.open_time && todayRow.close_time) {
-            setTodayHoursText(`${todayRow.open_time.slice(0, 5)} - ${todayRow.close_time.slice(0, 5)}`);
+            setTodayHoursText(
+              `${todayRow.open_time.slice(0, 5)} - ${todayRow.close_time.slice(0, 5)}`
+            );
           }
         }
       }
@@ -340,7 +368,6 @@ function TvMenuBoardInner() {
     return () => clearInterval(interval);
   }, [fetchMenu, editorOpen, hasUnsavedChanges, loadLayoutForTv, tvScreen]);
 
-  // Εναλλαγή μηνυμάτων στην κάτω μπάρα κάθε 8 δευτερόλεπτα
   useEffect(() => {
     const tickerInterval = setInterval(() => {
       setTickerIndex((prev) => prev + 1);
@@ -470,6 +497,31 @@ function TvMenuBoardInner() {
       .filter((sec) => sec.items.length > 0);
   }, [activeCategories, menuItems, hiddenItemIds, lang, categoryMap]);
 
+  const formattedHoursRows = useMemo(() => {
+    if (storeHours && storeHours.length > 0) {
+      return storeHours.map((row: any, idx: number) => {
+        const dayKey = FALLBACK_DAYS[(row.day_of_week - 1 + 7) % 7] || FALLBACK_DAYS[idx % 7];
+        const dayLabel = translateDay(dayKey, lang);
+        const timeLabel = row.is_closed
+          ? copy.closedLabel
+          : `${(row.open_time || '').slice(0, 5)} - ${(row.close_time || '').slice(0, 5)}`;
+        return {
+          id: row.id || row.day_of_week || idx,
+          dayLabel,
+          timeLabel,
+          isClosed: Boolean(row.is_closed),
+        };
+      });
+    }
+
+    return FALLBACK_DAYS.map((dayKey, idx) => ({
+      id: idx,
+      dayLabel: translateDay(dayKey, lang),
+      timeLabel: idx === 4 || idx === 5 ? '17:00 - 05:00' : idx === 6 ? '17:00 - 22:00' : '16:00 - 22:00',
+      isClosed: false,
+    }));
+  }, [storeHours, lang, copy.closedLabel]);
+
   const itemsInSelectedCategory = useMemo(() => {
     if (!selectedCategoryForItems) return [];
     const normalized = selectedCategoryForItems.toUpperCase().trim();
@@ -523,7 +575,7 @@ function TvMenuBoardInner() {
 
   return (
     <div className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden">
-      {/* ΔΙΑΚΡΙΤΙΚΟ ΕΛΛΗΝΙΚΟ BACKGROUND (Αιγαιοπελαγίτικο φως + διακριτικός μαίανδρος) */}
+      {/* ΔΙΑΚΡΙΤΙΚΟ ΕΛΛΗΝΙΚΟ BACKGROUND */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -563,7 +615,7 @@ function TvMenuBoardInner() {
         </svg>
       </div>
 
-      {/* ΚΡΥΦΟ LIVE EDITOR PANEL (Πλήκτρο "E" ή 3 κλικ στον τίτλο HELLAS AALBORG) */}
+      {/* ΚΡΥΦΟ LIVE EDITOR PANEL */}
       {editorOpen && (
         <div className="relative bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl">
           <div className="max-w-[1880px] mx-auto flex flex-col gap-3">
@@ -844,7 +896,7 @@ function TvMenuBoardInner() {
                       : 'bg-white/10 text-sky-100 border-white/20'
                   }`}
                 >
-                  Κάρτα Καταστήματος: {showStoreCard ? 'ΝΑΙ' : 'ΟΧΙ'}
+                  Ωράριο & QR: {showStoreCard ? 'ΝΑΙ' : 'ΟΧΙ'}
                 </button>
 
                 <button
@@ -991,27 +1043,52 @@ function TvMenuBoardInner() {
               </section>
             ))}
 
+            {/* ΚΑΡΤΑ ΩΡΑΡΙΟΥ ΛΕΙΤΟΥΡΓΙΑΣ + QR CODE TAKEAWAY */}
             {showStoreCard && (
-              <section className="break-inside-avoid bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-4 shadow-[0_8px_22px_rgba(21,101,192,0.22)] border border-white/40 flex flex-col justify-between gap-2">
-                <div className="border-b border-white/20 pb-2">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-sky-100">
-                    {copy.welcome}
-                  </p>
-                  <h2 className="text-lg xl:text-xl font-black uppercase tracking-wide mt-0.5">
-                    {STORE_CONTACT.name}
-                  </h2>
+              <section className="break-inside-avoid bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-4 shadow-[0_8px_22px_rgba(21,101,192,0.22)] border border-white/40 flex flex-col sm:flex-row items-stretch justify-between gap-4">
+                {/* ΩΡΕΣ ΛΕΙΤΟΥΡΓΙΑΣ */}
+                <div className="flex-1 min-w-0 flex flex-col justify-between">
+                  <div className="border-b border-white/20 pb-1.5 mb-2">
+                    <h2 className="text-sm xl:text-base font-black uppercase tracking-wider text-white">
+                      {copy.hoursCardTitle}
+                    </h2>
+                  </div>
+
+                  <ul className="space-y-1 text-xs">
+                    {formattedHoursRows.map((row) => (
+                      <li
+                        key={row.id}
+                        className="flex items-center justify-between gap-2 border-b border-white/10 last:border-b-0 pb-0.5 last:pb-0"
+                      >
+                        <span className="font-semibold text-sky-100">{row.dayLabel}</span>
+                        <span
+                          className={`font-extrabold whitespace-nowrap ${
+                            row.isClosed ? 'text-amber-200' : 'text-white'
+                          }`}
+                        >
+                          {row.timeLabel}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <div className="space-y-0.5">
-                  <p className="text-sm xl:text-base font-extrabold text-white">
-                    {STORE_CONTACT.address}
-                  </p>
-                  <p className="text-xs xl:text-sm font-semibold text-sky-100">
-                    {copy.phonePrefix} {STORE_CONTACT.phone}
-                  </p>
-                </div>
+                {/* QR CODE TAKEAWAY */}
+                <div className="sm:w-32 shrink-0 bg-white text-[#0c2d48] rounded-xl p-2.5 flex flex-col items-center justify-between text-center shadow-md">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#1565c0] leading-tight">
+                    {copy.qrTitle}
+                  </span>
 
-                <p className="text-xs text-sky-50/95 leading-snug">{copy.storeDesc}</p>
+                  <img
+                    src={QR_CODE_PATH}
+                    alt={copy.qrTitle}
+                    className="w-20 h-20 xl:w-24 xl:h-24 object-contain my-1"
+                  />
+
+                  <span className="text-[10px] font-bold text-[#355c7d] leading-tight">
+                    {copy.qrSubtitle}
+                  </span>
+                </div>
               </section>
             )}
           </div>
