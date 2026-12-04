@@ -17,17 +17,23 @@ const MAX_ORDERS = 50;
 const LOCKOUT_MS = 5 * 60 * 1000;
 const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/";
 
+// ΕΝΙΑΙΑ ΣΕΙΡΑ ΚΑΤΗΓΟΡΙΩΝ (ευθυγραμμισμένη με τις κατηγορίες στη Supabase)
 const CATEGORY_ORDER = [
   'KOMBO TILBUD',
   'GYROS PITA',
   'VEGETERIAN PITA',
   'PITA CLUB',
   'DOBBELT INDBAGT PITA',
+  'DOBBELT INDBAGT PITA (SKEPASTI)',
   'PORTIONER',
   'TILBEHØR',
   'DIPS',
+  'SODAVAND',
+  'ØL',
   'DRIKKEVARER',
 ];
+
+const normalizeCategoryKey = (cat?: string) => (cat || '').toUpperCase().trim();
 
 export default function OrderPage() {
   const [lang, setLang] = useState<'da' | 'en' | 'el'>('da');
@@ -247,11 +253,13 @@ export default function OrderPage() {
 
   const handleProductClick = (item: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const category = (item.category || '').toUpperCase().trim();
+    const category = normalizeCategoryKey(item.category);
     if (
       category === 'DRINKS' ||
       category === 'BEERS' ||
       category === 'DRIKKEVARER' ||
+      category === 'SODAVAND' ||
+      category === 'ØL' ||
       category === 'DIPS'
     ) {
       const cartItem = { ...item, final_price: getItemPrice(item), selectedOptions: [], note: '' };
@@ -373,8 +381,11 @@ export default function OrderPage() {
     setCheckoutStep('review');
   };
 
-  const getItemsForCategory = (cat: string) =>
-    cat === 'POPULAR' ? menuItems.filter((i) => i.popular) : menuItems.filter((i) => i.category === cat);
+  const getItemsForCategory = (cat: string) => {
+    if (cat === 'POPULAR') return menuItems.filter((i) => i.popular);
+    const target = normalizeCategoryKey(cat);
+    return menuItems.filter((i) => normalizeCategoryKey(i.category) === target);
+  };
 
   const getItemsForDisplay = () => {
     if (!searchQuery) return menuItems;
@@ -389,7 +400,7 @@ export default function OrderPage() {
   };
 
   const scrollToCategory = (cat: string) => {
-    const element = document.getElementById(`category-${cat}`);
+    const element = document.getElementById(`category-${normalizeCategoryKey(cat)}`);
     if (element) {
       const y = element.getBoundingClientRect().top + window.scrollY - 90;
       window.scrollTo({ top: y, behavior: 'smooth' });
@@ -397,12 +408,15 @@ export default function OrderPage() {
   };
 
   const hasRecommended = menuItems.some((p) => p.popular);
-  const rawCategories = [...new Set(menuItems.map((p) => p.category))].filter(Boolean) as string[];
+  const rawCategories = [
+    ...new Set(menuItems.map((p) => normalizeCategoryKey(p.category)).filter(Boolean)),
+  ];
 
   const uniqueCategories = rawCategories.sort((a, b) => {
-    const idxA = CATEGORY_ORDER.indexOf(a.toUpperCase().trim());
-    const idxB = CATEGORY_ORDER.indexOf(b.toUpperCase().trim());
+    const idxA = CATEGORY_ORDER.indexOf(a);
+    const idxB = CATEGORY_ORDER.indexOf(b);
 
+    if (idxA === -1 && idxB === -1) return a.localeCompare(b);
     if (idxA === -1) return 1;
     if (idxB === -1) return -1;
     return idxA - idxB;
