@@ -1,3 +1,11 @@
+export interface CategoryTranslationRow {
+  category_key: string;
+  label_da: string;
+  label_en: string;
+  label_el: string;
+  sort_order?: number;
+}
+
 export function getLocalOrderUi(
   lang: 'da' | 'en' | 'el',
   nextOpenTimeStr: string
@@ -93,25 +101,39 @@ export function translateDay(dayName: string, currentLang: 'da' | 'en' | 'el') {
   return dayDict[key] ? dayDict[key][currentLang] : dayName;
 }
 
-export function translateCategory(cat: string, currentLang: 'da' | 'en' | 'el') {
-  if (cat === 'POPULAR') {
+export function translateCategory(
+  cat: string,
+  currentLang: 'da' | 'en' | 'el',
+  dbMap?: Record<string, CategoryTranslationRow>
+) {
+  if (!cat) return '';
+  const normalizedCat = cat.toUpperCase().trim();
+
+  if (normalizedCat === 'POPULAR') {
     return currentLang === 'da' ? 'Populært' : currentLang === 'en' ? 'Popular' : 'Δημοφιλή';
   }
 
-  const catDict: Record<string, Record<'da' | 'en' | 'el', string>> = {
+  // 1. Προτεραιότητα από τον πίνακα category_translations της Supabase
+  if (dbMap && dbMap[normalizedCat]) {
+    const row = dbMap[normalizedCat];
+    const translated = row[`label_${currentLang}`];
+    if (translated) return translated;
+  }
+
+  // 2. Fallback λεξικό
+  const fallbackDict: Record<string, Record<'da' | 'en' | 'el', string>> = {
     'KOMBO TILBUD': { da: 'Kombo tilbud', en: 'Combos', el: 'Προσφορές' },
     'GYROS PITA': { da: 'Gyros Pita', en: 'Gyros Pita', el: 'Πίτα με Γύρο' },
-    'VEGETERIAN PITA': { da: 'Vegeterian Pita', en: 'Vegeterian Pita', el: 'Πίτα Vegeterian' },
-    'PITA CLUB': { da: 'Pita Club', en: 'Pita Club', el: 'Πίτα Κλάμπ' },
-    'DOBBELT INDBAGT PITA': { da: 'Dobbelt indbagt pita', en: 'Double baked pita', el: 'Σκεπαστή' },
+    'SPECIAL PITA': { da: 'Special Pita', en: 'Special Pita', el: 'Special Πίτα' },
+    'VEGETERIAN PITA': { da: 'Vegeterian Pita', en: 'Vegetarian Pita', el: 'Χορτοφαγική Πίτα' },
+    'PITA CLUB': { da: 'Pita Club', en: 'Pita Club', el: 'Πίτα Κλαμπ' },
+    'DOBBELT INDBAGT PITA': { da: 'Dobbelt indbagt pita', en: 'Double Baked Pita (Skepasti)', el: 'Σκεπαστή' },
     PORTIONER: { da: 'Portioner', en: 'Portions', el: 'Μερίδες' },
-    DRIKKEVARER: { da: 'Drikkevarer', en: 'Drinks', el: 'Αναψυκτικά' },
-    TILBEHØR: { da: 'TILBEHØR', en: 'Sides', el: 'Συνοδευτικά' },
-    DIPS: { da: 'Dips', en: 'Dips', el: 'Έξτρα' },
+    TILBEHØR: { da: 'Tilbehør', en: 'Sides', el: 'Συνοδευτικά' },
+    DIPS: { da: 'Dips', en: 'Dips', el: 'Σάλτσες / Έξτρα' },
+    SODAVAND: { da: 'Sodavand', en: 'Soft Drinks', el: 'Αναψυκτικά' },
+    ØL: { da: 'Øl', en: 'Beers', el: 'Μπύρες' },
   };
 
-  const normalizedCat = cat.toUpperCase().trim();
-  return catDict[normalizedCat] && catDict[normalizedCat][currentLang]
-    ? catDict[normalizedCat][currentLang]
-    : cat;
+  return fallbackDict[normalizedCat]?.[currentLang] || cat;
 }
