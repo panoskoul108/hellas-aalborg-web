@@ -185,7 +185,7 @@ function getStorageKey(tv: TvKey) {
 
 function TvMenuBoardInner() {
   const searchParams = useSearchParams();
-  const canvasRef = useRef<HTMLDivElement null |>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
 
   const paramTv = searchParams.get('tv');
   const initialTv: TvKey = paramTv === '2' ? '2' : '1';
@@ -356,7 +356,6 @@ function TvMenuBoardInner() {
 
   const loadLayoutForTv = useCallback(
     async (tv: TvKey, overrideLang?: LangKey) => {
-      // Πρώτα ελέγχουμε αν υπάρχει τοπική προσωρινή μνήμη στη συσκευή
       try {
         const raw = localStorage.getItem(getStorageKey(tv));
         if (raw) {
@@ -487,7 +486,6 @@ function TvMenuBoardInner() {
     }
   }, []);
 
-  // Ανανεώνουμε μόνο τα προϊόντα & ωράριο κάθε 30s χωρίς να γράφουμε πάνω στις αλλαγές διάταξης
   useEffect(() => {
     fetchMenu();
     const interval = setInterval(() => {
@@ -684,7 +682,6 @@ function TvMenuBoardInner() {
     markDirtyAndSaveLocal({ showcasePhotos: nextPhotos });
   };
 
-  // Χειρισμός ελεύθερου drag πάνω στην οθόνη TV
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingPhotoId || !canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
@@ -1065,7 +1062,6 @@ function TvMenuBoardInner() {
               </div>
             </div>
 
-            {/* TAB 1: ΚΑΤΗΓΟΡΙΕΣ */}
             {editorTab === 'categories' && (
               <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1128,7 +1124,6 @@ function TvMenuBoardInner() {
               </div>
             )}
 
-            {/* TAB 2: ΠΡΟΪΟΝΤΑ, ΣΕΙΡΑ, ΚΕΙΜΕΝΑ & KOMBO ΣΒΗΣΜΕΝΗ ΤΙΜΗ (ΜΟΝΟ TV) */}
             {editorTab === 'items' && (
               <div className="flex flex-col gap-3 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
                 <div className="flex flex-wrap items-center gap-3">
@@ -1159,7 +1154,6 @@ function TvMenuBoardInner() {
                   </select>
                 </div>
 
-                {/* Σειρά & απόκρυψη προϊόντων στην κατηγορία */}
                 <div className="flex flex-wrap gap-1.5">
                   {itemsInSelectedCategory.map((item, idx) => {
                     const ov = itemOverrides[String(item.id)];
@@ -1210,7 +1204,6 @@ function TvMenuBoardInner() {
                   })}
                 </div>
 
-                {/* Φόρμα επεξεργασίας επιλεγμένου προϊόντος μόνο για την TV */}
                 {activeEditingProduct && (
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 bg-[#0b2540] p-2.5 rounded-xl border border-sky-400/25 items-end">
                     <div className="md:col-span-3">
@@ -1304,7 +1297,6 @@ function TvMenuBoardInner() {
               </div>
             )}
 
-            {/* TAB 3: ΚΑΡΤΕΣ ΦΩΤΟΓΡΑΦΙΩΝ ΜΕ ΕΛΕΥΘΕΡΟ DRAG */}
             {editorTab === 'photos' && (
               <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1395,7 +1387,6 @@ function TvMenuBoardInner() {
               </div>
             )}
 
-            {/* TAB 4: ΔΙΑΤΑΞΗ, ΣΤΗΛΕΣ, ΜΕΓΕΘΟΣ & ΤΙΤΛΟΙ */}
             {editorTab === 'display' && (
               <div className="flex flex-wrap items-center gap-4 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
                 <div className="flex items-center gap-1.5">
@@ -1765,7 +1756,6 @@ function TvMenuBoardInner() {
           </div>
         )}
 
-        {/* ΕΛΕΥΘΕΡΑ ΜΕΤΑΚΙΝΟΥΜΕΝΕΣ ΦΩΤΟΓΡΑΦΙΕΣ-ΒΙΤΡΙΝΑ (DRAG OVERLAY) */}
         {showcasePhotos.map((photo) => {
           const boxSizeClass =
             photo.size === 'lg'
@@ -1845,7 +1835,7 @@ export default function TvPage() {
         </div>
       }
     >
-      <TvMenuBoardInner/>
+      <TvMenuBoardInner />
     </Suspense>
   );
 }
