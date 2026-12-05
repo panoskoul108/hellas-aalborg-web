@@ -1,0 +1,223 @@
+import { CategoryTranslationRow } from '../utils/orderTranslations';
+
+export const SUPABASE_IMAGE_URL =
+  'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
+
+export const TAKEAWAY_ORDER_URL = 'https://hellasaalborg.dk/order';
+export const LOGO_SRC = '/logo.png';
+
+export type TvKey = '1' | '2';
+export type LangKey = 'da' | 'en' | 'el';
+export type CardScaleSize = 'sm' | 'md' | 'lg' | 'xl';
+
+export interface TvShowcasePhoto {
+  id: string;
+  label: string;
+  price?: number | null;
+  imageUrl: string;
+  xPercent: number;
+  yPercent: number;
+  size: CardScaleSize;
+  showCaption: boolean;
+}
+
+export interface TvItemOverride {
+  title?: string;
+  desc?: string;
+  price?: number | null;
+  strikePrice?: number | null;
+  hidden?: boolean;
+}
+
+export interface TvSavedLayout {
+  categories: string[];
+  categoryOrderByCat?: Record<string, Array<string | number>>;
+  itemOverrides?: Record<string, TvItemOverride>;
+  showcasePhotos?: TvShowcasePhoto[];
+  lang: LangKey;
+  fontScalePercent: number;
+  columnsCount: 1 | 2 | 3;
+  showCategoryTitles: boolean;
+  showDescriptions: boolean;
+  showStoreCard: boolean;
+  showBottomBar: boolean;
+}
+
+export const STORE_CONTACT = {
+  name: 'HELLAS AALBORG',
+  address: 'Ved Stranden 21',
+  phone: '42 17 77 54',
+  orderUrl: 'hellasaalborg.dk/order',
+};
+
+export const FALLBACK_DAYS = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+];
+
+export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
+  '1': {
+    categories: [
+      'GYROS PITA',
+      'SPECIAL PITA',
+      'PITA CLUB',
+      'PORTIONER',
+      'DOBBELT INDBAGT PITA',
+      'VEGETERIAN PITA',
+      'KOMBO TILBUD',
+    ],
+    categoryOrderByCat: {},
+    itemOverrides: {},
+    showcasePhotos: [],
+    lang: 'da',
+    fontScalePercent: 100,
+    columnsCount: 3,
+    showCategoryTitles: true,
+    showDescriptions: true,
+    showStoreCard: false,
+    showBottomBar: true,
+  },
+  '2': {
+    categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
+    categoryOrderByCat: {},
+    itemOverrides: {},
+    showcasePhotos: [],
+    lang: 'da',
+    fontScalePercent: 100,
+    columnsCount: 2,
+    showCategoryTitles: true,
+    showDescriptions: true,
+    showStoreCard: true,
+    showBottomBar: true,
+  },
+};
+
+export const COPY: Record<
+  LangKey,
+  {
+    phonePrefix: string;
+    tagline1: string;
+    tagline2: string;
+    hoursCardTitle: string;
+    closedLabel: string;
+    qrTitle: string;
+    qrSubtitle: string;
+    loading: string;
+    empty: string;
+    hoursLabel: string;
+    closedToday: string;
+    tickerMessages: string[];
+  }
+> = {
+  da: {
+    phonePrefix: 'Tlf.',
+    tagline1: 'ÆGTE GRÆSK MAD • PITA, CLUB, PORTIONER & KOMBO',
+    tagline2: 'DIPS, TILBEHØR & DRIKKEVARER',
+    hoursCardTitle: 'Åbningstider',
+    closedLabel: 'LUKKET',
+    qrTitle: 'Bestil Takeaway',
+    qrSubtitle: 'Scan QR-koden for nem bestilling',
+    loading: 'Indlæser menu...',
+    empty: 'Ingen aktive kategorier på denne skærm.',
+    hoursLabel: 'I dag',
+    closedToday: 'Lukket i dag',
+    tickerMessages: [
+      'Velkommen til Hellas Aalborg • Ægte græsk gyros i hjertet af Aalborg',
+      `Bestil Takeaway nemt på ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tlf. ${STORE_CONTACT.phone}`,
+      'Friskskåret kød, hjemmelavet tzatziki & sprøde pommes frites hver dag',
+    ],
+  },
+  en: {
+    phonePrefix: 'Tel.',
+    tagline1: 'AUTHENTIC GREEK FOOD • PITA, CLUB, PORTIONS & COMBO',
+    tagline2: 'DIPS, SIDES & DRINKS',
+    hoursCardTitle: 'Opening Hours',
+    closedLabel: 'CLOSED',
+    qrTitle: 'Order Takeaway',
+    qrSubtitle: 'Point your camera at the QR code to order',
+    loading: 'Loading menu...',
+    empty: 'No active categories on this screen.',
+    hoursLabel: 'Today',
+    closedToday: 'Closed today',
+    tickerMessages: [
+      'Welcome to Hellas Aalborg • Authentic Greek gyros in the heart of Aalborg',
+      `Order Takeaway at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
+      'Freshly carved meat, homemade tzatziki & crispy fries every day',
+    ],
+  },
+  el: {
+    phonePrefix: 'Τηλ.',
+    tagline1: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
+    tagline2: 'ΣΑΛΤΣΕΣ, ΣΥΝΟΔΕΥΤΙΚΑ & ΑΝΑΨΥΚΤΙΚΑ',
+    hoursCardTitle: 'Ωράριο Λειτουργίας',
+    closedLabel: 'ΚΛΕΙΣΤΑ',
+    qrTitle: 'Παραγγελία Takeaway',
+    qrSubtitle: 'Στρέψε την κάμερα στο QR για παραγγελία',
+    loading: 'Φόρτωση μενού...',
+    empty: 'Δεν υπάρχουν ενεργές κατηγορίες σε αυτή την οθόνη.',
+    hoursLabel: 'Σήμερα',
+    closedToday: 'Κλειστά σήμερα',
+    tickerMessages: [
+      'Καλώς ήρθατε στο Hellas Aalborg • Αυθεντικός ελληνικός γύρος στο Aalborg',
+      `Παραγγελίες Takeaway: ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
+      'Φρέσκος γύρος, χειροποίητο τζατζίκι & τραγανές πατάτες κάθε μέρα',
+    ],
+  },
+};
+
+export function getTvStorageKey(tv: TvKey) {
+  return `hellas_tv_live_layout_v8_${tv}`;
+}
+
+export function readLocalTvDraft(tv: TvKey): Partial<TvSavedLayout> | null {
+  try {
+    const raw = localStorage.getItem(getTvStorageKey(tv));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalTvDraft(tv: TvKey, payload: TvSavedLayout) {
+  try {
+    localStorage.setItem(getTvStorageKey(tv), JSON.stringify(payload));
+  } catch {
+    // αγνόηση
+  }
+}
+
+export function clearLocalTvDraft(tv: TvKey) {
+  try {
+    localStorage.removeItem(getTvStorageKey(tv));
+  } catch {
+    // αγνόηση
+  }
+}
+
+export function getItemDisplayFields(
+  item: any,
+  lang: LangKey,
+  overrides: Record<string, TvItemOverride>
+) {
+  const ov = overrides[String(item.id)];
+  const title =
+    ov?.title && ov.title.trim() !== ''
+      ? ov.title
+      : item[`title_${lang}`] || item.title_da || item.title_en || item.title_el || item.name || '';
+  const desc =
+    ov?.desc !== undefined && ov.desc !== ''
+      ? ov.desc
+      : item[`desc_${lang}`] || item.desc_da || item.desc_en || item.desc_el || '';
+  const basePrice = Number(item.price_takeaway ?? item.price ?? item.final_price ?? item.price_dkk ?? 0) || 0;
+  const price = typeof ov?.price === 'number' && !Number.isNaN(ov.price) ? ov.price : basePrice;
+  const strikePrice = typeof ov?.strikePrice === 'number' && ov.strikePrice > 0 ? ov.strikePrice : null;
+
+  return { title, desc, price, strikePrice, hidden: Boolean(ov?.hidden) };
+}
+
+export type { CategoryTranslationRow };
