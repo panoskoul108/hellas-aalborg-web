@@ -26,31 +26,31 @@ import {
   getItemDisplayFields,
 } from './tvTypes';
 
-function renderBadgePill(badge: TvBadgeType) {
+function renderTopBadgeTag(badge: TvBadgeType) {
   if (badge === 'NONE') return null;
 
   if (badge === 'BESTSELLER') {
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] lg:text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-[#081d33] border border-amber-500 shadow-sm whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 text-[10px] lg:text-[11px] font-extrabold uppercase tracking-wider text-[#8a5a00]">
         <span>⭐</span>
-        <span>BESTSELLER</span>
+        <span>Bestseller</span>
       </span>
     );
   }
 
   if (badge === 'NEW') {
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] lg:text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white border border-emerald-600 shadow-sm whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 text-[10px] lg:text-[11px] font-extrabold uppercase tracking-wider text-[#0f6b52]">
         <span>✨</span>
-        <span>NEW</span>
+        <span>New</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] lg:text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#1565c0] to-[#0288d1] text-white border border-[#0d3b66] shadow-sm whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 text-[10px] lg:text-[11px] font-extrabold uppercase tracking-wider text-[#1565c0]">
       <span>🔥</span>
-      <span>POPULAR</span>
+      <span>Popular</span>
     </span>
   );
 }
@@ -691,27 +691,21 @@ function TvMenuBoardInner() {
                   <div className="divide-y divide-[#eaf4fc]">
                     {group.items.map((item) => {
                       const f = getItemFields(item);
-                      const rowHighlightClass = !f.isAvailable
-                        ? 'opacity-45 bg-slate-50'
-                        : f.badge === 'BESTSELLER'
-                        ? 'bg-amber-50/75 hover:bg-amber-100/70 border-l-4 border-l-amber-400'
-                        : f.badge === 'POPULAR'
-                        ? 'bg-sky-50/70 hover:bg-sky-100/60 border-l-4 border-l-[#1565c0]'
-                        : f.badge === 'NEW'
-                        ? 'bg-emerald-50/60 hover:bg-emerald-100/60 border-l-4 border-l-emerald-500'
-                        : 'hover:bg-[#f4faff]';
-
                       return (
                         <div
                           key={item.id}
-                          className={`py-1.5 px-2.5 flex items-center justify-between gap-2.5 transition-colors ${rowHighlightClass}`}
+                          className={`py-1.5 px-2.5 flex items-center justify-between gap-2.5 transition-colors ${
+                            !f.isAvailable ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
+                          }`}
                         >
                           <div className="min-w-0 flex-1">
+                            {f.badge !== 'NONE' && (
+                              <div className="mb-0.5">{renderTopBadgeTag(f.badge)}</div>
+                            )}
                             <div className="flex flex-wrap items-center gap-1.5">
                               <h3 className="text-[0.95em] font-black text-[#0c2d48] leading-tight">
                                 {f.title}
                               </h3>
-                              {renderBadgePill(f.badge)}
                               {!f.isAvailable && (
                                 <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-red-100 text-red-700 border border-red-200">
                                   {copy.soldOutLabel}
