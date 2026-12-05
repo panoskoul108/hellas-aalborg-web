@@ -9,6 +9,7 @@ export const LOGO_SRC = '/logo.png';
 export type TvKey = '1' | '2';
 export type LangKey = 'da' | 'en' | 'el';
 export type CardScaleSize = 'sm' | 'md' | 'lg' | 'xl';
+export type TvBadgeType = 'NONE' | 'POPULAR' | 'BESTSELLER' | 'NEW';
 
 export interface TvShowcasePhoto {
   id: string;
@@ -27,6 +28,7 @@ export interface TvItemOverride {
   price?: number | null;
   strikePrice?: number | null;
   hidden?: boolean;
+  badge?: TvBadgeType;
 }
 
 export interface TvSavedLayout {
@@ -41,6 +43,8 @@ export interface TvSavedLayout {
   showDescriptions: boolean;
   showStoreCard: boolean;
   showBottomBar: boolean;
+  alertBannerText?: string;
+  showAlertBanner?: boolean;
 }
 
 export const STORE_CONTACT = {
@@ -81,6 +85,8 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     showDescriptions: true,
     showStoreCard: false,
     showBottomBar: true,
+    alertBannerText: '',
+    showAlertBanner: false,
   },
   '2': {
     categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
@@ -94,6 +100,8 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     showDescriptions: true,
     showStoreCard: true,
     showBottomBar: true,
+    alertBannerText: '',
+    showAlertBanner: false,
   },
 };
 
@@ -105,6 +113,7 @@ export const COPY: Record<
     tagline2: string;
     hoursCardTitle: string;
     closedLabel: string;
+    soldOutLabel: string;
     qrTitle: string;
     qrSubtitle: string;
     loading: string;
@@ -120,6 +129,7 @@ export const COPY: Record<
     tagline2: 'DIPS, TILBEHØR & DRIKKEVARER',
     hoursCardTitle: 'Åbningstider',
     closedLabel: 'LUKKET',
+    soldOutLabel: 'Udsolgt',
     qrTitle: 'Bestil Takeaway',
     qrSubtitle: 'Scan QR-koden for nem bestilling',
     loading: 'Indlæser menu...',
@@ -138,6 +148,7 @@ export const COPY: Record<
     tagline2: 'DIPS, SIDES & DRINKS',
     hoursCardTitle: 'Opening Hours',
     closedLabel: 'CLOSED',
+    soldOutLabel: 'Sold out',
     qrTitle: 'Order Takeaway',
     qrSubtitle: 'Point your camera at the QR code to order',
     loading: 'Loading menu...',
@@ -156,6 +167,7 @@ export const COPY: Record<
     tagline2: 'ΣΑΛΤΣΕΣ, ΣΥΝΟΔΕΥΤΙΚΑ & ΑΝΑΨΥΚΤΙΚΑ',
     hoursCardTitle: 'Ωράριο Λειτουργίας',
     closedLabel: 'ΚΛΕΙΣΤΑ',
+    soldOutLabel: 'Εξαντλήθηκε',
     qrTitle: 'Παραγγελία Takeaway',
     qrSubtitle: 'Στρέψε την κάμερα στο QR για παραγγελία',
     loading: 'Φόρτωση μενού...',
@@ -171,7 +183,7 @@ export const COPY: Record<
 };
 
 export function getTvStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v8_${tv}`;
+  return `hellas_tv_live_layout_v9_${tv}`;
 }
 
 export function readLocalTvDraft(tv: TvKey): Partial<TvSavedLayout> | null {
@@ -213,11 +225,24 @@ export function getItemDisplayFields(
     ov?.desc !== undefined && ov.desc !== ''
       ? ov.desc
       : item[`desc_${lang}`] || item.desc_da || item.desc_en || item.desc_el || '';
-  const basePrice = Number(item.price_takeaway ?? item.price ?? item.final_price ?? item.price_dkk ?? 0) || 0;
-  const price = typeof ov?.price === 'number' && !Number.isNaN(ov.price) ? ov.price : basePrice;
-  const strikePrice = typeof ov?.strikePrice === 'number' && ov.strikePrice > 0 ? ov.strikePrice : null;
+  const basePrice =
+    Number(item.price_takeaway ?? item.price ?? item.final_price ?? item.price_dkk ?? 0) || 0;
+  const price =
+    typeof ov?.price === 'number' && !Number.isNaN(ov.price) ? ov.price : basePrice;
+  const strikePrice =
+    typeof ov?.strikePrice === 'number' && ov.strikePrice > 0 ? ov.strikePrice : null;
+  const badge: TvBadgeType = ov?.badge || 'NONE';
+  const isAvailable = item.is_available !== false;
 
-  return { title, desc, price, strikePrice, hidden: Boolean(ov?.hidden) };
+  return {
+    title,
+    desc,
+    price,
+    strikePrice,
+    hidden: Boolean(ov?.hidden),
+    badge,
+    isAvailable,
+  };
 }
 
 export type { CategoryTranslationRow };
