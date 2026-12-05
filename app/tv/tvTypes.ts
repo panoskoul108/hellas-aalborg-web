@@ -42,6 +42,7 @@ export interface TvSavedLayout {
   fontScalePercent: number;
   autoFit?: boolean;
   columnsCount: 1 | 2 | 3;
+  showHeader: boolean;
   showCategoryTitles: boolean;
   showDescriptions: boolean;
   showStoreCard: boolean;
@@ -85,6 +86,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     fontScalePercent: 100,
     autoFit: false,
     columnsCount: 3,
+    showHeader: true,
     showCategoryTitles: true,
     showDescriptions: true,
     showStoreCard: false,
@@ -101,6 +103,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     fontScalePercent: 100,
     autoFit: false,
     columnsCount: 2,
+    showHeader: false,
     showCategoryTitles: true,
     showDescriptions: true,
     showStoreCard: true,
