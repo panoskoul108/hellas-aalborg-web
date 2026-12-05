@@ -57,6 +57,7 @@ interface TvEditorPanelProps {
     TvSavedLayout,
     | 'lang'
     | 'fontScalePercent'
+    | 'autoFit'
     | 'columnsCount'
     | 'showCategoryTitles'
     | 'showDescriptions'
@@ -178,7 +179,7 @@ export default function TvEditorPanel({
                   : 'bg-white/10 text-amber-200 border-amber-400/30 hover:bg-white/15'
               }`}
             >
-              {dragModeEnabled ? '✋ Drag: ΕΝΕΡΓΟ' : '✋ Drag Φωτο'}
+              {dragModeEnabled ? '✋ Drag & Resize: ΕΝΕΡΓΟ' : '✋ Drag & Resize'}
             </button>
 
             <button
@@ -492,7 +493,9 @@ export default function TvEditorPanel({
                     : 'bg-white/10 text-white border-white/20'
                 }`}
               >
-                {dragModeEnabled ? 'Σύρε τις κάρτες στην οθόνη' : 'Ενεργοποίηση Drag'}
+                {dragModeEnabled
+                  ? 'Σύρε κάρτα ή γωνία ↘ για μέγεθος'
+                  : 'Ενεργοποίηση Drag & Resize'}
               </button>
             </div>
 
@@ -508,9 +511,17 @@ export default function TvEditorPanel({
                       <button
                         key={sz}
                         type="button"
-                        onClick={() => onUpdatePhoto(ph.id, { size: sz })}
+                        onClick={() =>
+                          onUpdatePhoto(ph.id, {
+                            size: sz,
+                            widthPx: undefined,
+                            heightPx: undefined,
+                          })
+                        }
                         className={`px-1.5 py-0.5 rounded uppercase font-bold ${
-                          ph.size === sz ? 'bg-sky-400 text-[#07192c]' : 'bg-white/10 text-sky-100'
+                          !ph.widthPx && ph.size === sz
+                            ? 'bg-sky-400 text-[#07192c]'
+                            : 'bg-white/10 text-sky-100'
                         }`}
                       >
                         {sz}
@@ -560,13 +571,15 @@ export default function TvEditorPanel({
 
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sky-200">Μέγεθος:</span>
-                {[85, 100, 115, 130].map((pct) => (
+                {[80, 90, 100, 115, 130].map((pct) => (
                   <button
                     key={pct}
                     type="button"
-                    onClick={() => onUpdateLayoutPatch({ fontScalePercent: pct })}
+                    onClick={() =>
+                      onUpdateLayoutPatch({ fontScalePercent: pct, autoFit: false })
+                    }
                     className={`px-2 py-1 rounded font-bold ${
-                      layoutSettings.fontScalePercent === pct
+                      !layoutSettings.autoFit && layoutSettings.fontScalePercent === pct
                         ? 'bg-sky-400 text-[#07192c]'
                         : 'bg-white/10 text-white hover:bg-white/20'
                     }`}
@@ -574,6 +587,17 @@ export default function TvEditorPanel({
                     {pct}%
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => onUpdateLayoutPatch({ autoFit: !layoutSettings.autoFit })}
+                  className={`px-2.5 py-1 rounded font-black border ${
+                    layoutSettings.autoFit
+                      ? 'bg-emerald-400 text-[#07192c] border-emerald-300'
+                      : 'bg-white/10 text-emerald-200 border-emerald-400/30'
+                  }`}
+                >
+                  Auto-Fit: {layoutSettings.autoFit ? 'ON' : 'OFF'}
+                </button>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -617,7 +641,6 @@ export default function TvEditorPanel({
               ))}
             </div>
 
-            {/* Πλαίσιο ειδοποίησης / προσφοράς στην οθόνη TV */}
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
               <button
                 type="button"
