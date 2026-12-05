@@ -26,6 +26,18 @@ import {
   getItemDisplayFields,
 } from './tvTypes';
 
+type ActivePointerInteraction =
+  | { type: 'move'; photoId: string }
+  | {
+      type: 'resize';
+      photoId: string;
+      startX: number;
+      startY: number;
+      startWidth: number;
+      startHeight: number;
+    }
+  | null;
+
 function renderTopBadgeTag(badge: TvBadgeType) {
   if (badge === 'NONE') return null;
 
@@ -55,9 +67,17 @@ function renderTopBadgeTag(badge: TvBadgeType) {
   );
 }
 
+function getDefaultPhotoBox(size: TvShowcasePhoto['size']) {
+  if (size === 'xl') return { w: 384, h: 256 };
+  if (size === 'lg') return { w: 320, h: 224 };
+  if (size === 'sm') return { w: 208, h: 144 };
+  return { w: 288, h: 192 };
+}
+
 function TvMenuBoardInner() {
   const searchParams = useSearchParams();
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const mainContentRef = useRef<HTMLElement | null>(null);
   const wakeLockRef = useRef<any>(null);
 
   const initialTv: TvKey = searchParams.get('tv') === '2' ? '2' : '1';
@@ -83,8 +103,9 @@ function TvMenuBoardInner() {
   const [selectedCategoryForItems, setSelectedCategoryForItems] = useState<string>('');
   const [selectedProductIdForEdit, setSelectedProductIdForEdit] = useState<string>('');
   const [dragModeEnabled, setDragModeEnabled] = useState<boolean>(false);
-  const [draggingPhotoId, setDraggingPhotoId] = useState<string | null>(null);
+  const [interaction, setInteraction] = useState<ActivePointerInteraction>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
+  const [computedAutoScale, setComputedAutoScale] = useState<number>(1);
 
   const [activeCategories, setActiveCategories] = useState<string[]>(DEFAULT_TV_LAYOUTS[initialTv].categories);
   const [categoryOrderByCat, setCategoryOrderByCat] = useState<Record<string, Array<string | number>>>({});
@@ -92,6 +113,7 @@ function TvMenuBoardInner() {
   const [showcasePhotos, setShowcasePhotos] = useState<TvShowcasePhoto[]>([]);
   const [lang, setLang] = useState<LangKey>(initialLang);
   const [fontScalePercent, setFontScalePercent] = useState<number>(DEFAULT_TV_LAYOUTS[initialTv].fontScalePercent);
+  const [autoFit, setAutoFit] = useState<boolean>(false);
   const [columnsCount, setColumnsCount] = useState<1 | 2 | 3>(DEFAULT_TV_LAYOUTS[initialTv].columnsCount);
   const [showCategoryTitles, setShowCategoryTitles] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showCategoryTitles);
   const [showDescriptions, setShowDescriptions] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showDescriptions);
@@ -147,6 +169,7 @@ function TvMenuBoardInner() {
       setShowcasePhotos(Array.isArray(parsed?.showcasePhotos) ? parsed.showcasePhotos : []);
       setLang(overrideLang || parsed?.lang || f.lang);
       setFontScalePercent(typeof parsed?.fontScalePercent === 'number' ? parsed.fontScalePercent : f.fontScalePercent);
+      setAutoFit(Boolean(parsed?.autoFit));
       setColumnsCount(parsed?.columnsCount === 1 || parsed?.columnsCount === 2 || parsed?.columnsCount === 3 ? parsed.columnsCount : f.columnsCount);
       setShowCategoryTitles(typeof parsed?.showCategoryTitles === 'boolean' ? parsed.showCategoryTitles : f.showCategoryTitles);
       setShowDescriptions(typeof parsed?.showDescriptions === 'boolean' ? parsed.showDescriptions : f.showDescriptions);
@@ -166,6 +189,7 @@ function TvMenuBoardInner() {
       showcasePhotos,
       lang,
       fontScalePercent,
+      autoFit,
       columnsCount,
       showCategoryTitles,
       showDescriptions,
@@ -181,6 +205,7 @@ function TvMenuBoardInner() {
       showcasePhotos,
       lang,
       fontScalePercent,
+      autoFit,
       columnsCount,
       showCategoryTitles,
       showDescriptions,
@@ -199,6 +224,7 @@ function TvMenuBoardInner() {
       if (patch.showcasePhotos) setShowcasePhotos(patch.showcasePhotos);
       if (patch.lang) setLang(patch.lang);
       if (typeof patch.fontScalePercent === 'number') setFontScalePercent(patch.fontScalePercent);
+      if (typeof patch.autoFit === 'boolean') setAutoFit(patch.autoFit);
       if (patch.columnsCount) setColumnsCount(patch.columnsCount);
       if (typeof patch.showCategoryTitles === 'boolean') setShowCategoryTitles(patch.showCategoryTitles);
       if (typeof patch.showDescriptions === 'boolean') setShowDescriptions(patch.showDescriptions);
@@ -452,7 +478,7 @@ function TvMenuBoardInner() {
     };
     setDragModeEnabled(true);
     updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
-    notify('Προστέθηκε κάρτα φωτογραφίας — σύρε τη όπου θες!');
+    notify('Προστέθηκε κάρτα — σύρε τη ή τράβα τη γωνία ↘');
   };
 
   const updateShowcasePhoto = (photoId: string, patch: Partial<TvShowcasePhoto>) => {
@@ -464,19 +490,46 @@ function TvMenuBoardInner() {
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingPhotoId || !canvasRef.current) return;
-    const rect = canvasRef.current.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+    if (!interaction) return;
 
-    const clampedX = Math.max(1, Math.min(88, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
-    const clampedY = Math.max(2, Math.min(85, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+    if (interaction.type === 'move' && canvasRef.current) {
+      const rect = canvasRef.current.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const clampedX = Math.max(1, Math.min(88, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+      const clampedY = Math.max(2, Math.min(85, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
 
-    setShowcasePhotos((prev) => {
-      const updated = prev.map((p) => (p.id === draggingPhotoId ? { ...p, xPercent: clampedX, yPercent: clampedY } : p));
-      writeLocalTvDraft(tvScreen, { ...getCurrentPayload(), showcasePhotos: updated });
-      return updated;
-    });
-    setDirtyFlag(true);
+      setShowcasePhotos((prev) => {
+        const updated = prev.map((p) =>
+          p.id === interaction.photoId ? { ...p, xPercent: clampedX, yPercent: clampedY } : p
+        );
+        writeLocalTvDraft(tvScreen, { ...getCurrentPayload(), showcasePhotos: updated });
+        return updated;
+      });
+      setDirtyFlag(true);
+      return;
+    }
+
+    if (interaction.type === 'resize') {
+      const dx = e.clientX - interaction.startX;
+      const dy = e.clientY - interaction.startY;
+      const delta = Math.max(dx, dy);
+      const nextWidth = Math.max(140, Math.min(640, Math.round(interaction.startWidth + delta)));
+      const aspectRatio = interaction.startHeight / Math.max(1, interaction.startWidth);
+      const nextHeight = Math.max(100, Math.min(480, Math.round(nextWidth * aspectRatio)));
+
+      setShowcasePhotos((prev) => {
+        const updated = prev.map((p) =>
+          p.id === interaction.photoId ? { ...p, widthPx: nextWidth, heightPx: nextHeight } : p
+        );
+        writeLocalTvDraft(tvScreen, { ...getCurrentPayload(), showcasePhotos: updated });
+        return updated;
+      });
+      setDirtyFlag(true);
+    }
+  };
+
+  const stopInteraction = () => {
+    if (interaction) setInteraction(null);
   };
 
   const resetCurrentScreen = () => {
@@ -514,6 +567,32 @@ function TvMenuBoardInner() {
       .filter((sec) => sec.items.length > 0);
   }, [activeCategories, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
+  // Auto-Fit υπολογισμός κλίμακας με ασφαλές όριο (0.78 - 1.05) ώστε να μη μικραίνει υπερβολικά
+  useEffect(() => {
+    if (!autoFit) {
+      setComputedAutoScale((fontScalePercent || 100) / 100);
+      return;
+    }
+
+    const totalItems = visibleSections.reduce((acc, s) => acc + s.items.length, 0);
+    const totalSections = visibleSections.length;
+    const cols = showStoreCard ? 2 : columnsCount;
+    const densityScore = (totalItems + totalSections * 1.4) / Math.max(1, cols);
+
+    const viewportH = typeof window !== 'undefined' ? window.innerHeight : 1080;
+    const availableHeight = viewportH - 120;
+    const estimatedNeeded = densityScore * 52;
+
+    if (estimatedNeeded <= 0) {
+      setComputedAutoScale(1);
+      return;
+    }
+
+    const rawRatio = availableHeight / estimatedNeeded;
+    const clamped = Math.max(0.78, Math.min(1.05, Number(rawRatio.toFixed(2))));
+    setComputedAutoScale(clamped);
+  }, [autoFit, fontScalePercent, visibleSections, columnsCount, showStoreCard]);
+
   const formattedHoursRows = useMemo(() => {
     const jsDay = new Date().getDay();
     const currentDbDay = jsDay === 0 ? 7 : jsDay;
@@ -543,15 +622,14 @@ function TvMenuBoardInner() {
     (c) => !activeCategories.some((ac) => ac.toUpperCase().trim() === c.toUpperCase().trim())
   );
   const productsWithImages = useMemo(() => menuItems.filter((m) => Boolean(m.image_path)), [menuItems]);
-  const scaleFactor = (fontScalePercent || 100) / 100;
   const gridColumnsClass = showStoreCard ? 'columns-2' : columnsCount === 1 ? 'columns-1 max-w-4xl mx-auto' : columnsCount === 2 ? 'columns-2' : 'columns-2 md:columns-3';
 
   return (
     <div
       ref={canvasRef}
       onPointerMove={handleCanvasPointerMove}
-      onPointerUp={() => draggingPhotoId && setDraggingPhotoId(null)}
-      onPointerCancel={() => draggingPhotoId && setDraggingPhotoId(null)}
+      onPointerUp={stopInteraction}
+      onPointerCancel={stopInteraction}
       className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden"
     >
       <style jsx global>{`
@@ -621,6 +699,7 @@ function TvMenuBoardInner() {
           layoutSettings={{
             lang,
             fontScalePercent,
+            autoFit,
             columnsCount,
             showCategoryTitles,
             showDescriptions,
@@ -670,7 +749,11 @@ function TvMenuBoardInner() {
         </div>
       )}
 
-      <main style={{ fontSize: `${scaleFactor}rem` }} className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 pb-10">
+      <main
+        ref={mainContentRef}
+        style={{ fontSize: `${computedAutoScale}rem` }}
+        className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 pb-10"
+      >
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">{copy.loading}</div>
         ) : visibleSections.length === 0 && !showStoreCard ? (
@@ -769,14 +852,9 @@ function TvMenuBoardInner() {
         )}
 
         {showcasePhotos.map((photo) => {
-          const boxSizeClass =
-            photo.size === 'xl'
-              ? 'w-72 h-52 lg:w-96 lg:h-64'
-              : photo.size === 'lg'
-              ? 'w-64 h-44 lg:w-80 lg:h-56'
-              : photo.size === 'sm'
-              ? 'w-44 h-32 lg:w-52 lg:h-36'
-              : 'w-56 h-40 lg:w-72 lg:h-48';
+          const fallbackBox = getDefaultPhotoBox(photo.size);
+          const currentW = photo.widthPx ?? fallbackBox.w;
+          const currentH = photo.heightPx ?? fallbackBox.h;
 
           return (
             <div
@@ -784,16 +862,24 @@ function TvMenuBoardInner() {
               onPointerDown={(e) => {
                 if (!dragModeEnabled) return;
                 e.stopPropagation();
-                setDraggingPhotoId(photo.id);
+                setInteraction({ type: 'move', photoId: photo.id });
               }}
-              style={{ left: `${photo.xPercent}%`, top: `${photo.yPercent}%` }}
+              style={{
+                left: `${photo.xPercent}%`,
+                top: `${photo.yPercent}%`,
+                width: `${currentW}px`,
+                height: `${currentH}px`,
+              }}
               className={`fixed z-40 rounded-2xl overflow-hidden bg-white/75 backdrop-blur-md border border-white/90 shadow-[0_12px_28px_rgba(13,59,102,0.16)] flex flex-col p-1.5 transition-shadow ${
-                dragModeEnabled ? 'border-amber-400 cursor-grab active:cursor-grabbing ring-4 ring-amber-400/30' : 'pointer-events-none'
-              } ${boxSizeClass}`}
+                dragModeEnabled
+                  ? 'border-amber-400 cursor-grab active:cursor-grabbing ring-4 ring-amber-400/30'
+                  : 'pointer-events-none'
+              }`}
             >
               <div className="relative flex-1 w-full rounded-xl overflow-hidden bg-white/60">
                 <img src={photo.imageUrl} alt={photo.label} draggable={false} className="w-full h-full object-contain" />
               </div>
+
               {photo.showCaption && (
                 <div className="bg-white/85 backdrop-blur-xs mt-1.5 px-2.5 py-1.5 rounded-xl border border-white/80 flex items-center justify-between gap-2 shrink-0">
                   <span className="text-[11px] lg:text-xs font-black text-[#0d3b66] leading-tight break-words">{photo.label}</span>
@@ -801,6 +887,27 @@ function TvMenuBoardInner() {
                     <span className="text-[11px] lg:text-xs font-black text-[#1565c0] whitespace-nowrap shrink-0">{photo.price} kr</span>
                   )}
                 </div>
+              )}
+
+              {dragModeEnabled && (
+                <button
+                  type="button"
+                  aria-label="Resize photo"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    setInteraction({
+                      type: 'resize',
+                      photoId: photo.id,
+                      startX: e.clientX,
+                      startY: e.clientY,
+                      startWidth: currentW,
+                      startHeight: currentH,
+                    });
+                  }}
+                  className="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-amber-400 text-[#081d33] font-black text-[11px] flex items-center justify-center shadow cursor-nwse-resize hover:bg-amber-300"
+                >
+                  ↘
+                </button>
               )}
             </div>
           );
