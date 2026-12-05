@@ -115,6 +115,7 @@ function TvMenuBoardInner() {
   const [fontScalePercent, setFontScalePercent] = useState<number>(DEFAULT_TV_LAYOUTS[initialTv].fontScalePercent);
   const [autoFit, setAutoFit] = useState<boolean>(false);
   const [columnsCount, setColumnsCount] = useState<1 | 2 | 3>(DEFAULT_TV_LAYOUTS[initialTv].columnsCount);
+  const [showHeader, setShowHeader] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showHeader);
   const [showCategoryTitles, setShowCategoryTitles] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showCategoryTitles);
   const [showDescriptions, setShowDescriptions] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showDescriptions);
   const [showStoreCard, setShowStoreCard] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showStoreCard);
@@ -171,6 +172,7 @@ function TvMenuBoardInner() {
       setFontScalePercent(typeof parsed?.fontScalePercent === 'number' ? parsed.fontScalePercent : f.fontScalePercent);
       setAutoFit(Boolean(parsed?.autoFit));
       setColumnsCount(parsed?.columnsCount === 1 || parsed?.columnsCount === 2 || parsed?.columnsCount === 3 ? parsed.columnsCount : f.columnsCount);
+      setShowHeader(typeof parsed?.showHeader === 'boolean' ? parsed.showHeader : f.showHeader);
       setShowCategoryTitles(typeof parsed?.showCategoryTitles === 'boolean' ? parsed.showCategoryTitles : f.showCategoryTitles);
       setShowDescriptions(typeof parsed?.showDescriptions === 'boolean' ? parsed.showDescriptions : f.showDescriptions);
       setShowStoreCard(typeof parsed?.showStoreCard === 'boolean' ? parsed.showStoreCard : f.showStoreCard);
@@ -191,6 +193,7 @@ function TvMenuBoardInner() {
       fontScalePercent,
       autoFit,
       columnsCount,
+      showHeader,
       showCategoryTitles,
       showDescriptions,
       showStoreCard,
@@ -207,6 +210,7 @@ function TvMenuBoardInner() {
       fontScalePercent,
       autoFit,
       columnsCount,
+      showHeader,
       showCategoryTitles,
       showDescriptions,
       showStoreCard,
@@ -226,6 +230,7 @@ function TvMenuBoardInner() {
       if (typeof patch.fontScalePercent === 'number') setFontScalePercent(patch.fontScalePercent);
       if (typeof patch.autoFit === 'boolean') setAutoFit(patch.autoFit);
       if (patch.columnsCount) setColumnsCount(patch.columnsCount);
+      if (typeof patch.showHeader === 'boolean') setShowHeader(patch.showHeader);
       if (typeof patch.showCategoryTitles === 'boolean') setShowCategoryTitles(patch.showCategoryTitles);
       if (typeof patch.showDescriptions === 'boolean') setShowDescriptions(patch.showDescriptions);
       if (typeof patch.showStoreCard === 'boolean') setShowStoreCard(patch.showStoreCard);
@@ -567,7 +572,6 @@ function TvMenuBoardInner() {
       .filter((sec) => sec.items.length > 0);
   }, [activeCategories, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
-  // Auto-Fit υπολογισμός κλίμακας με ασφαλές όριο (0.78 - 1.05) ώστε να μη μικραίνει υπερβολικά
   useEffect(() => {
     if (!autoFit) {
       setComputedAutoScale((fontScalePercent || 100) / 100);
@@ -580,7 +584,7 @@ function TvMenuBoardInner() {
     const densityScore = (totalItems + totalSections * 1.4) / Math.max(1, cols);
 
     const viewportH = typeof window !== 'undefined' ? window.innerHeight : 1080;
-    const availableHeight = viewportH - 120;
+    const availableHeight = viewportH - (showHeader ? 120 : 72);
     const estimatedNeeded = densityScore * 52;
 
     if (estimatedNeeded <= 0) {
@@ -591,7 +595,7 @@ function TvMenuBoardInner() {
     const rawRatio = availableHeight / estimatedNeeded;
     const clamped = Math.max(0.78, Math.min(1.05, Number(rawRatio.toFixed(2))));
     setComputedAutoScale(clamped);
-  }, [autoFit, fontScalePercent, visibleSections, columnsCount, showStoreCard]);
+  }, [autoFit, fontScalePercent, visibleSections, columnsCount, showStoreCard, showHeader]);
 
   const formattedHoursRows = useMemo(() => {
     const jsDay = new Date().getDay();
@@ -701,6 +705,7 @@ function TvMenuBoardInner() {
             fontScalePercent,
             autoFit,
             columnsCount,
+            showHeader,
             showCategoryTitles,
             showDescriptions,
             showStoreCard,
@@ -712,31 +717,33 @@ function TvMenuBoardInner() {
         />
       )}
 
-      <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-1 shadow-xs">
-        <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
-        <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-3">
-          <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="flex items-center gap-3.5 cursor-default min-w-0">
-            {!logoError ? (
-              <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-full overflow-hidden shrink-0 border-2 border-[#90caf9] bg-white shadow-xs">
-                <img src={LOGO_SRC} alt={STORE_CONTACT.name} onError={() => setLogoError(true)} className="w-full h-full object-cover scale-125" />
+      {showHeader && (
+        <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-1 shadow-xs">
+          <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
+          <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-3">
+            <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="flex items-center gap-3.5 cursor-default min-w-0">
+              {!logoError ? (
+                <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-full overflow-hidden shrink-0 border-2 border-[#90caf9] bg-white shadow-xs">
+                  <img src={LOGO_SRC} alt={STORE_CONTACT.name} onError={() => setLogoError(true)} className="w-full h-full object-cover scale-125" />
+                </div>
+              ) : (
+                <span className="inline-block w-3 h-3 rounded-full bg-[#1976d2] shrink-0" />
+              )}
+              <div className="min-w-0">
+                <h1 className="text-xl lg:text-2xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">{STORE_CONTACT.name}</h1>
+                <p className="text-[10px] lg:text-[11px] font-bold tracking-wider uppercase text-[#1e6091] mt-1">
+                  {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
+                </p>
               </div>
-            ) : (
-              <span className="inline-block w-3 h-3 rounded-full bg-[#1976d2] shrink-0" />
-            )}
-            <div className="min-w-0">
-              <h1 className="text-xl lg:text-2xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">{STORE_CONTACT.name}</h1>
-              <p className="text-[10px] lg:text-[11px] font-bold tracking-wider uppercase text-[#1e6091] mt-1">
-                {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
-              </p>
+            </div>
+
+            <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="text-right cursor-default shrink-0">
+              <p className="text-xs lg:text-sm font-extrabold text-[#0d3b66] leading-tight">{STORE_CONTACT.address}</p>
+              <p className="text-[11px] lg:text-xs font-bold text-[#1976d2] leading-tight">{copy.phonePrefix} {STORE_CONTACT.phone}</p>
             </div>
           </div>
-
-          <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="text-right cursor-default shrink-0">
-            <p className="text-xs lg:text-sm font-extrabold text-[#0d3b66] leading-tight">{STORE_CONTACT.address}</p>
-            <p className="text-[11px] lg:text-xs font-bold text-[#1976d2] leading-tight">{copy.phonePrefix} {STORE_CONTACT.phone}</p>
-          </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && (
         <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-2">
