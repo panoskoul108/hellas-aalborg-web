@@ -6,7 +6,6 @@ import { supabase } from '../supabase';
 import { translateCategory, translateDay } from '../utils/orderTranslations';
 import TvEditorPanel from './TvEditorPanel';
 import {
-  SUPABASE_IMAGE_URL,
   TAKEAWAY_ORDER_URL,
   LOGO_SRC,
   STORE_CONTACT,
@@ -15,6 +14,7 @@ import {
   COPY,
   TvKey,
   LangKey,
+  TvBadgeType,
   TvShowcasePhoto,
   TvItemOverride,
   TvSavedLayout,
@@ -25,9 +25,29 @@ import {
   getItemDisplayFields,
 } from './tvTypes';
 
+function renderBadgePill(badge: TvBadgeType) {
+  if (badge === 'NONE') return null;
+
+  const badgeStyle =
+    badge === 'BESTSELLER'
+      ? 'bg-amber-400 text-[#081d33] border-amber-500'
+      : badge === 'NEW'
+      ? 'bg-emerald-500 text-white border-emerald-600'
+      : 'bg-[#1565c0] text-white border-[#0d3b66]';
+
+  return (
+    <span
+      className={`text-[9px] lg:text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border shadow-2xs whitespace-nowrap ${badgeStyle}`}
+    >
+      {badge}
+    </span>
+  );
+}
+
 function TvMenuBoardInner() {
   const searchParams = useSearchParams();
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const wakeLockRef = useRef<any>(null);
 
   const initialTv: TvKey = searchParams.get('tv') === '2' ? '2' : '1';
   const paramLang = searchParams.get('lang');
@@ -66,6 +86,8 @@ function TvMenuBoardInner() {
   const [showDescriptions, setShowDescriptions] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showDescriptions);
   const [showStoreCard, setShowStoreCard] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showStoreCard);
   const [showBottomBar, setShowBottomBar] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showBottomBar);
+  const [alertBannerText, setAlertBannerText] = useState<string>('');
+  const [showAlertBanner, setShowAlertBanner] = useState<boolean>(false);
 
   const setDirtyFlag = useCallback((val: boolean) => {
     hasUnsavedRef.current = val;
@@ -75,6 +97,35 @@ function TvMenuBoardInner() {
   const notify = useCallback((msg: string) => {
     setStatusMessage(msg);
     setTimeout(() => setStatusMessage((curr) => (curr === msg ? '' : curr)), 3500);
+  }, []);
+
+  // Screen Wake Lock (anti-sleep για την οθόνη TV)
+  useEffect(() => {
+    const requestWakeLock = async () => {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          wakeLockRef.current = await (navigator as any).wakeLock.request('screen');
+        }
+      } catch {
+        // αγνόηση σε browsers/συσκευές που δεν το υποστηρίζουν
+      }
+    };
+
+    requestWakeLock();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (wakeLockRef.current?.release) {
+        wakeLockRef.current.release().catch(() => {});
+      }
+    };
   }, []);
 
   const applyLayoutObject = useCallback(
@@ -91,6 +142,8 @@ function TvMenuBoardInner() {
       setShowDescriptions(typeof parsed?.showDescriptions === 'boolean' ? parsed.showDescriptions : f.showDescriptions);
       setShowStoreCard(typeof parsed?.showStoreCard === 'boolean' ? parsed.showStoreCard : f.showStoreCard);
       setShowBottomBar(typeof parsed?.showBottomBar === 'boolean' ? parsed.showBottomBar : f.showBottomBar);
+      setAlertBannerText(typeof parsed?.alertBannerText === 'string' ? parsed.alertBannerText : '');
+      setShowAlertBanner(Boolean(parsed?.showAlertBanner));
     },
     []
   );
@@ -108,6 +161,8 @@ function TvMenuBoardInner() {
       showDescriptions,
       showStoreCard,
       showBottomBar,
+      alertBannerText,
+      showAlertBanner,
     }),
     [
       activeCategories,
@@ -121,6 +176,8 @@ function TvMenuBoardInner() {
       showDescriptions,
       showStoreCard,
       showBottomBar,
+      alertBannerText,
+      showAlertBanner,
     ]
   );
 
@@ -137,6 +194,8 @@ function TvMenuBoardInner() {
       if (typeof patch.showDescriptions === 'boolean') setShowDescriptions(patch.showDescriptions);
       if (typeof patch.showStoreCard === 'boolean') setShowStoreCard(patch.showStoreCard);
       if (typeof patch.showBottomBar === 'boolean') setShowBottomBar(patch.showBottomBar);
+      if (typeof patch.alertBannerText === 'string') setAlertBannerText(patch.alertBannerText);
+      if (typeof patch.showAlertBanner === 'boolean') setShowAlertBanner(patch.showAlertBanner);
 
       const fullPayload: TvSavedLayout = { ...getCurrentPayload(), ...patch };
       writeLocalTvDraft(tvScreen, fullPayload);
@@ -549,7 +608,17 @@ function TvMenuBoardInner() {
           onAddPhotoFromProduct={addShowcasePhotoFromProduct}
           onUpdatePhoto={updateShowcasePhoto}
           onRemovePhoto={removeShowcasePhoto}
-          layoutSettings={{ lang, fontScalePercent, columnsCount, showCategoryTitles, showDescriptions, showStoreCard, showBottomBar }}
+          layoutSettings={{
+            lang,
+            fontScalePercent,
+            columnsCount,
+            showCategoryTitles,
+            showDescriptions,
+            showStoreCard,
+            showBottomBar,
+            alertBannerText,
+            showAlertBanner,
+          }}
           onUpdateLayoutPatch={updateLayoutPatch}
         />
       )}
@@ -580,6 +649,18 @@ function TvMenuBoardInner() {
         </div>
       </header>
 
+      {/* ΖΩΝΤΑΝΗ ΕΙΔΟΠΟΙΗΣΗ / ΠΡΟΣΦΟΡΑ ΣΤΗΝ ΟΘΟΝΗ TV */}
+      {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && (
+        <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-2">
+          <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-[#081d33] border-2 border-amber-500 rounded-xl px-4 py-2 shadow-md flex items-center justify-center gap-2.5 text-center">
+            <span className="text-base lg:text-lg leading-none">⚡</span>
+            <p className="text-sm lg:text-lg font-black tracking-wide uppercase">
+              {alertBannerText}
+            </p>
+          </div>
+        </div>
+      )}
+
       <main style={{ fontSize: `${scaleFactor}rem` }} className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 pb-10">
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">{copy.loading}</div>
@@ -602,18 +683,39 @@ function TvMenuBoardInner() {
                     {group.items.map((item) => {
                       const f = getItemFields(item);
                       return (
-                        <div key={item.id} className="py-1 px-2.5 flex items-center justify-between gap-2.5 hover:bg-[#f4faff] transition-colors">
+                        <div
+                          key={item.id}
+                          className={`py-1 px-2.5 flex items-center justify-between gap-2.5 transition-colors ${
+                            !f.isAvailable ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
+                          }`}
+                        >
                           <div className="min-w-0 flex-1">
-                            <h3 className="text-[0.95em] font-black text-[#0c2d48] leading-tight">{f.title}</h3>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <h3 className="text-[0.95em] font-black text-[#0c2d48] leading-tight">
+                                {f.title}
+                              </h3>
+                              {renderBadgePill(f.badge)}
+                              {!f.isAvailable && (
+                                <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-red-100 text-red-700 border border-red-200">
+                                  {copy.soldOutLabel}
+                                </span>
+                              )}
+                            </div>
                             {showDescriptions && f.desc && (
-                              <p className="text-[0.68em] font-bold text-[#133b5c] leading-tight mt-0.5">{f.desc}</p>
+                              <p className="text-[0.68em] font-bold text-[#133b5c] leading-tight mt-0.5">
+                                {f.desc}
+                              </p>
                             )}
                           </div>
                           <div className="shrink-0 text-right flex items-center gap-1.5">
                             {f.strikePrice !== null && (
-                              <span className="text-[0.8em] font-bold line-through text-slate-400 whitespace-nowrap">{f.strikePrice} DKK</span>
+                              <span className="text-[0.8em] font-bold line-through text-slate-400 whitespace-nowrap">
+                                {f.strikePrice} DKK
+                              </span>
                             )}
-                            <span className="text-[0.95em] font-black text-[#1565c0] whitespace-nowrap">{f.price} DKK</span>
+                            <span className="text-[0.95em] font-black text-[#1565c0] whitespace-nowrap">
+                              {f.price} DKK
+                            </span>
                           </div>
                         </div>
                       );
