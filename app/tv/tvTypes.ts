@@ -19,6 +19,8 @@ export interface TvShowcasePhoto {
   xPercent: number;
   yPercent: number;
   size: CardScaleSize;
+  widthPx?: number;
+  heightPx?: number;
   showCaption: boolean;
 }
 
@@ -38,6 +40,7 @@ export interface TvSavedLayout {
   showcasePhotos?: TvShowcasePhoto[];
   lang: LangKey;
   fontScalePercent: number;
+  autoFit?: boolean;
   columnsCount: 1 | 2 | 3;
   showCategoryTitles: boolean;
   showDescriptions: boolean;
@@ -80,6 +83,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     showcasePhotos: [],
     lang: 'da',
     fontScalePercent: 100,
+    autoFit: false,
     columnsCount: 3,
     showCategoryTitles: true,
     showDescriptions: true,
@@ -95,6 +99,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     showcasePhotos: [],
     lang: 'da',
     fontScalePercent: 100,
+    autoFit: false,
     columnsCount: 2,
     showCategoryTitles: true,
     showDescriptions: true,
