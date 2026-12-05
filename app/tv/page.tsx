@@ -6,6 +6,7 @@ import { supabase } from '../supabase';
 import { translateCategory, translateDay } from '../utils/orderTranslations';
 import TvEditorPanel from './TvEditorPanel';
 import {
+  SUPABASE_IMAGE_URL,
   TAKEAWAY_ORDER_URL,
   LOGO_SRC,
   STORE_CONTACT,
@@ -99,7 +100,6 @@ function TvMenuBoardInner() {
     setTimeout(() => setStatusMessage((curr) => (curr === msg ? '' : curr)), 3500);
   }, []);
 
-  // Screen Wake Lock (anti-sleep για την οθόνη TV)
   useEffect(() => {
     const requestWakeLock = async () => {
       try {
@@ -649,7 +649,6 @@ function TvMenuBoardInner() {
         </div>
       </header>
 
-      {/* ΖΩΝΤΑΝΗ ΕΙΔΟΠΟΙΗΣΗ / ΠΡΟΣΦΟΡΑ ΣΤΗΝ ΟΘΟΝΗ TV */}
       {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && (
         <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-2">
           <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-[#081d33] border-2 border-amber-500 rounded-xl px-4 py-2 shadow-md flex items-center justify-center gap-2.5 text-center">
@@ -709,13 +708,9 @@ function TvMenuBoardInner() {
                           </div>
                           <div className="shrink-0 text-right flex items-center gap-1.5">
                             {f.strikePrice !== null && (
-                              <span className="text-[0.8em] font-bold line-through text-slate-400 whitespace-nowrap">
-                                {f.strikePrice} DKK
-                              </span>
+                              <span className="text-[0.8em] font-bold line-through text-slate-400 whitespace-nowrap">{f.strikePrice} DKK</span>
                             )}
-                            <span className="text-[0.95em] font-black text-[#1565c0] whitespace-nowrap">
-                              {f.price} DKK
-                            </span>
+                            <span className="text-[0.95em] font-black text-[#1565c0] whitespace-nowrap">{f.price} DKK</span>
                           </div>
                         </div>
                       );
