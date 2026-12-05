@@ -77,7 +77,7 @@ function getDefaultPhotoBox(size: TvShowcasePhoto['size']) {
 function TvMenuBoardInner() {
   const searchParams = useSearchParams();
   const canvasRef = useRef<HTMLDivElement | null>(null);
-  const mainContentRef = useRef<HTMLElement | null>(null);
+  const menuGridRef = useRef<HTMLDivElement | null>(null);
   const wakeLockRef = useRef<any>(null);
 
   const initialTv: TvKey = searchParams.get('tv') === '2' ? '2' : '1';
@@ -518,9 +518,9 @@ function TvMenuBoardInner() {
       const dx = e.clientX - interaction.startX;
       const dy = e.clientY - interaction.startY;
       const delta = Math.max(dx, dy);
-      const nextWidth = Math.max(140, Math.min(640, Math.round(interaction.startWidth + delta)));
+      const nextWidth = Math.max(120, Math.min(640, Math.round(interaction.startWidth + delta)));
       const aspectRatio = interaction.startHeight / Math.max(1, interaction.startWidth);
-      const nextHeight = Math.max(100, Math.min(480, Math.round(nextWidth * aspectRatio)));
+      const nextHeight = Math.max(90, Math.min(480, Math.round(nextWidth * aspectRatio)));
 
       setShowcasePhotos((prev) => {
         const updated = prev.map((p) =>
@@ -572,30 +572,46 @@ function TvMenuBoardInner() {
       .filter((sec) => sec.items.length > 0);
   }, [activeCategories, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
+  // Πραγματικό Auto-Fit με βάση το ύψος περιεχομένου και το διαθέσιμο ύψος παραθύρου
   useEffect(() => {
     if (!autoFit) {
       setComputedAutoScale((fontScalePercent || 100) / 100);
       return;
     }
 
-    const totalItems = visibleSections.reduce((acc, s) => acc + s.items.length, 0);
-    const totalSections = visibleSections.length;
-    const cols = showStoreCard ? 2 : columnsCount;
-    const densityScore = (totalItems + totalSections * 1.4) / Math.max(1, cols);
+    const measureAndFit = () => {
+      const el = menuGridRef.current;
+      const viewportH = typeof window !== 'undefined' ? window.innerHeight : 1080;
+      const reservedTopBottom = (showHeader ? 52 : 8) + (showBottomBar ? 36 : 8) + (showAlertBanner ? 44 : 0) + 16;
+      const availableH = Math.max(240, viewportH - reservedTopBottom);
 
-    const viewportH = typeof window !== 'undefined' ? window.innerHeight : 1080;
-    const availableHeight = viewportH - (showHeader ? 120 : 72);
-    const estimatedNeeded = densityScore * 52;
+      if (!el) return;
+      const contentH = el.scrollHeight;
+      if (contentH <= 0) return;
 
-    if (estimatedNeeded <= 0) {
-      setComputedAutoScale(1);
-      return;
-    }
+      const ratio = availableH / contentH;
+      const nextScale = Math.max(0.72, Math.min(1.06, Number(ratio.toFixed(2))));
+      setComputedAutoScale(nextScale);
+    };
 
-    const rawRatio = availableHeight / estimatedNeeded;
-    const clamped = Math.max(0.78, Math.min(1.05, Number(rawRatio.toFixed(2))));
-    setComputedAutoScale(clamped);
-  }, [autoFit, fontScalePercent, visibleSections, columnsCount, showStoreCard, showHeader]);
+    const timer = setTimeout(measureAndFit, 60);
+    window.addEventListener('resize', measureAndFit);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', measureAndFit);
+    };
+  }, [
+    autoFit,
+    fontScalePercent,
+    visibleSections,
+    columnsCount,
+    showStoreCard,
+    showHeader,
+    showBottomBar,
+    showAlertBanner,
+    showCategoryTitles,
+    showDescriptions,
+  ]);
 
   const formattedHoursRows = useMemo(() => {
     const jsDay = new Date().getDay();
@@ -718,20 +734,20 @@ function TvMenuBoardInner() {
       )}
 
       {showHeader && (
-        <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-1 shadow-xs">
+        <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-0.5 shadow-xs">
           <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
           <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-3">
-            <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="flex items-center gap-3.5 cursor-default min-w-0">
+            <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="flex items-center gap-3 cursor-default min-w-0">
               {!logoError ? (
-                <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-full overflow-hidden shrink-0 border-2 border-[#90caf9] bg-white shadow-xs">
+                <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-full overflow-hidden shrink-0 border-2 border-[#90caf9] bg-white shadow-xs">
                   <img src={LOGO_SRC} alt={STORE_CONTACT.name} onError={() => setLogoError(true)} className="w-full h-full object-cover scale-125" />
                 </div>
               ) : (
                 <span className="inline-block w-3 h-3 rounded-full bg-[#1976d2] shrink-0" />
               )}
               <div className="min-w-0">
-                <h1 className="text-xl lg:text-2xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">{STORE_CONTACT.name}</h1>
-                <p className="text-[10px] lg:text-[11px] font-bold tracking-wider uppercase text-[#1e6091] mt-1">
+                <h1 className="text-lg lg:text-xl font-black tracking-wide uppercase text-[#0d3b66] leading-none">{STORE_CONTACT.name}</h1>
+                <p className="text-[10px] font-bold tracking-wider uppercase text-[#1e6091] mt-0.5">
                   {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
                 </p>
               </div>
@@ -746,10 +762,10 @@ function TvMenuBoardInner() {
       )}
 
       {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && (
-        <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-2">
-          <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-[#081d33] border-2 border-amber-500 rounded-xl px-4 py-2 shadow-md flex items-center justify-center gap-2.5 text-center">
-            <span className="text-base lg:text-lg leading-none">⚡</span>
-            <p className="text-sm lg:text-lg font-black tracking-wide uppercase">
+        <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5">
+          <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-[#081d33] border-2 border-amber-500 rounded-xl px-4 py-1.5 shadow-md flex items-center justify-center gap-2 text-center">
+            <span className="text-base leading-none">⚡</span>
+            <p className="text-sm lg:text-base font-black tracking-wide uppercase">
               {alertBannerText}
             </p>
           </div>
@@ -757,9 +773,8 @@ function TvMenuBoardInner() {
       )}
 
       <main
-        ref={mainContentRef}
         style={{ fontSize: `${computedAutoScale}rem` }}
-        className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 pb-10"
+        className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-7"
       >
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">{copy.loading}</div>
@@ -769,13 +784,13 @@ function TvMenuBoardInner() {
             <p className="text-xs text-[#5c7d99]">Πάτησε <strong>E</strong> για να ανοίξεις το panel.</p>
           </div>
         ) : (
-          <div className={showStoreCard ? 'grid grid-cols-12 gap-3 xl:gap-4 items-start' : ''}>
-            <div className={showStoreCard ? `col-span-9 ${gridColumnsClass} gap-3 xl:gap-4 space-y-2` : `${gridColumnsClass} gap-3 xl:gap-4 space-y-2`}>
+          <div ref={menuGridRef} className={showStoreCard ? 'grid grid-cols-12 gap-2.5 xl:gap-3 items-start' : ''}>
+            <div className={showStoreCard ? `col-span-9 ${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5` : `${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`}>
               {visibleSections.map((group) => (
-                <section key={group.key} className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_6px_18px_rgba(13,59,102,0.07)] overflow-hidden">
+                <section key={group.key} className="break-inside-avoid bg-white/95 backdrop-blur-xs rounded-xl border border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.06)] overflow-hidden">
                   {showCategoryTitles && (
-                    <div className="bg-[#f0f8ff] border-b-2 border-[#1e88e5] px-3 py-1">
-                      <h2 className="text-[0.8em] font-black uppercase tracking-wider text-[#0f4c81]">{group.title}</h2>
+                    <div className="bg-[#f0f8ff] border-b border-[#1e88e5]/70 px-2.5 py-0.5">
+                      <h2 className="text-[0.76em] font-black uppercase tracking-wider text-[#0f4c81]">{group.title}</h2>
                     </div>
                   )}
                   <div className="divide-y divide-[#eaf4fc]">
@@ -784,35 +799,35 @@ function TvMenuBoardInner() {
                       return (
                         <div
                           key={item.id}
-                          className={`py-1.5 px-2.5 flex items-center justify-between gap-2.5 transition-colors ${
+                          className={`py-0.5 px-2 flex items-center justify-between gap-2 transition-colors ${
                             !f.isAvailable ? 'opacity-45 bg-slate-50' : 'hover:bg-[#f4faff]'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             {f.badge !== 'NONE' && (
-                              <div className="mb-0.5">{renderTopBadgeTag(f.badge)}</div>
+                              <div className="leading-none">{renderTopBadgeTag(f.badge)}</div>
                             )}
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <h3 className="text-[0.95em] font-black text-[#0c2d48] leading-tight">
+                              <h3 className="text-[0.92em] font-black text-[#0c2d48] leading-[1.15]">
                                 {f.title}
                               </h3>
                               {!f.isAvailable && (
-                                <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-red-100 text-red-700 border border-red-200">
+                                <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200">
                                   {copy.soldOutLabel}
                                 </span>
                               )}
                             </div>
                             {showDescriptions && f.desc && (
-                              <p className="text-[0.68em] font-bold text-[#133b5c] leading-tight mt-0.5">
+                              <p className="text-[0.66em] font-bold text-[#133b5c] leading-[1.12] mt-0.5">
                                 {f.desc}
                               </p>
                             )}
                           </div>
                           <div className="shrink-0 text-right flex items-center gap-1.5">
                             {f.strikePrice !== null && (
-                              <span className="text-[0.8em] font-bold line-through text-slate-400 whitespace-nowrap">{f.strikePrice} DKK</span>
+                              <span className="text-[0.78em] font-bold line-through text-slate-400 whitespace-nowrap">{f.strikePrice} DKK</span>
                             )}
-                            <span className="text-[0.95em] font-black text-[#1565c0] whitespace-nowrap">{f.price} DKK</span>
+                            <span className="text-[0.92em] font-black text-[#1565c0] whitespace-nowrap">{f.price} DKK</span>
                           </div>
                         </div>
                       );
@@ -823,9 +838,9 @@ function TvMenuBoardInner() {
             </div>
 
             {showStoreCard && (
-              <aside className="col-span-3 bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-3.5 shadow-[0_8px_22px_rgba(21,101,192,0.2)] border border-white/40 flex flex-col gap-3">
+              <aside className="col-span-3 bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white rounded-xl p-3 shadow-[0_8px_22px_rgba(21,101,192,0.2)] border border-white/40 flex flex-col gap-2.5">
                 <div>
-                  <div className="border-b border-white/25 pb-1 mb-1.5">
+                  <div className="border-b border-white/25 pb-1 mb-1">
                     <h2 className="text-xs lg:text-sm font-black uppercase tracking-wider text-white">{copy.hoursCardTitle}</h2>
                   </div>
                   <ul className="space-y-0.5 text-xs lg:text-sm">
@@ -845,12 +860,12 @@ function TvMenuBoardInner() {
                   </ul>
                 </div>
 
-                <div className="bg-white text-[#0c2d48] rounded-xl p-2.5 flex flex-col items-center justify-center text-center shadow-md">
+                <div className="bg-white text-[#0c2d48] rounded-xl p-2 flex flex-col items-center justify-center text-center shadow-md">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#1565c0] mb-1">{copy.qrTitle}</span>
                   <div className="bg-white p-1 rounded-lg border border-[#bbdefb]">
-                    <img src={qrImageUrl} alt={copy.qrTitle} className="w-28 h-28 lg:w-32 lg:h-32 object-contain" />
+                    <img src={qrImageUrl} alt={copy.qrTitle} className="w-24 h-24 lg:w-28 lg:h-28 object-contain" />
                   </div>
-                  <p className="text-[11px] font-bold text-[#0c2d48] mt-1.5 leading-tight">{copy.qrSubtitle}</p>
+                  <p className="text-[11px] font-bold text-[#0c2d48] mt-1 leading-tight">{copy.qrSubtitle}</p>
                   <span className="text-[10px] font-semibold text-[#4a6b88] mt-0.5">{STORE_CONTACT.orderUrl}</span>
                 </div>
               </aside>
@@ -862,6 +877,12 @@ function TvMenuBoardInner() {
           const fallbackBox = getDefaultPhotoBox(photo.size);
           const currentW = photo.widthPx ?? fallbackBox.w;
           const currentH = photo.heightPx ?? fallbackBox.h;
+
+          // Αναλογικό ταμπελάκι: κρύβεται όταν η κάρτα μικρύνει πολύ (< 140px ύψος) και προσαρμόζει μέγεθος
+          const isTinyCard = currentH < 145 || currentW < 170;
+          const showAdaptiveCaption = photo.showCaption && !isTinyCard;
+          const captionFontClass =
+            currentW < 230 ? 'text-[9px] leading-none' : 'text-[11px] lg:text-xs leading-tight';
 
           return (
             <div
@@ -877,21 +898,23 @@ function TvMenuBoardInner() {
                 width: `${currentW}px`,
                 height: `${currentH}px`,
               }}
-              className={`fixed z-40 rounded-2xl overflow-hidden bg-white/75 backdrop-blur-md border border-white/90 shadow-[0_12px_28px_rgba(13,59,102,0.16)] flex flex-col p-1.5 transition-shadow ${
+              className={`fixed z-40 rounded-2xl overflow-hidden bg-white/75 backdrop-blur-md border border-white/90 shadow-[0_12px_28px_rgba(13,59,102,0.16)] flex flex-col p-1 transition-shadow ${
                 dragModeEnabled
                   ? 'border-amber-400 cursor-grab active:cursor-grabbing ring-4 ring-amber-400/30'
                   : 'pointer-events-none'
               }`}
             >
-              <div className="relative flex-1 w-full rounded-xl overflow-hidden bg-white/60">
+              <div className="relative flex-1 min-h-0 w-full rounded-xl overflow-hidden bg-white/60">
                 <img src={photo.imageUrl} alt={photo.label} draggable={false} className="w-full h-full object-contain" />
               </div>
 
-              {photo.showCaption && (
-                <div className="bg-white/85 backdrop-blur-xs mt-1.5 px-2.5 py-1.5 rounded-xl border border-white/80 flex items-center justify-between gap-2 shrink-0">
-                  <span className="text-[11px] lg:text-xs font-black text-[#0d3b66] leading-tight break-words">{photo.label}</span>
+              {showAdaptiveCaption && (
+                <div className="bg-white/85 backdrop-blur-xs mt-1 px-2 py-1 rounded-lg border border-white/80 flex items-center justify-between gap-1.5 shrink-0">
+                  <span className={`font-black text-[#0d3b66] break-words ${captionFontClass}`}>{photo.label}</span>
                   {typeof photo.price === 'number' && photo.price > 0 && (
-                    <span className="text-[11px] lg:text-xs font-black text-[#1565c0] whitespace-nowrap shrink-0">{photo.price} kr</span>
+                    <span className={`font-black text-[#1565c0] whitespace-nowrap shrink-0 ${captionFontClass}`}>
+                      {photo.price} kr
+                    </span>
                   )}
                 </div>
               )}
@@ -922,13 +945,13 @@ function TvMenuBoardInner() {
       </main>
 
       {showBottomBar && (
-        <footer className="relative z-10 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-8 py-1.5 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
-          <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 text-xs lg:text-sm">
-            <div className="flex items-center gap-2.5 min-w-0">
+        <footer className="relative z-10 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-7 py-1 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
+          <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
               <span className="inline-block w-2 h-2 rounded-full bg-sky-200 shrink-0" />
               <p className="font-semibold text-sky-50 truncate transition-all duration-500">{currentTickerMessage}</p>
             </div>
-            <div className="flex items-center gap-3 shrink-0 bg-white/10 border border-white/15 rounded-full px-3.5 py-1 text-[11px] lg:text-xs font-bold text-sky-100">
+            <div className="flex items-center gap-2.5 shrink-0 bg-white/10 border border-white/15 rounded-full px-3 py-0.5 text-[11px] font-bold text-sky-100">
               <span>{copy.hoursLabel}:</span>
               <span className="text-white font-extrabold">{displayTodayHours}</span>
             </div>
