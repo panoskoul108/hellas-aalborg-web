@@ -3,7 +3,7 @@ import { CategoryTranslationRow } from '../utils/orderTranslations';
 export const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
-export const TAKEAWAY_ORDER_URL = 'https://hellasaalborg.dk/order';
+export const TAKEAWAY_ORDER_URL = 'https://hellasaalborg.dk';
 export const LOGO_SRC = '/logo.png';
 
 export type TvKey = '1' | '2';
@@ -51,7 +51,7 @@ export const STORE_CONTACT = {
   name: 'HELLAS AALBORG',
   address: 'Ved Stranden 21',
   phone: '42 17 77 54',
-  orderUrl: 'hellasaalborg.dk/order',
+  orderUrl: 'hellasaalborg.dk',
 };
 
 export const FALLBACK_DAYS = [
@@ -131,7 +131,7 @@ export const COPY: Record<
     closedLabel: 'LUKKET',
     soldOutLabel: 'Udsolgt',
     qrTitle: 'Bestil Takeaway',
-    qrSubtitle: 'Scan QR-koden for nem bestilling',
+    qrSubtitle: 'Scan QR-koden & besøg vores hjemmeside',
     loading: 'Indlæser menu...',
     empty: 'Ingen aktive kategorier på denne skærm.',
     hoursLabel: 'I dag',
@@ -150,14 +150,14 @@ export const COPY: Record<
     closedLabel: 'CLOSED',
     soldOutLabel: 'Sold out',
     qrTitle: 'Order Takeaway',
-    qrSubtitle: 'Point your camera at the QR code to order',
+    qrSubtitle: 'Scan the QR code to visit our website & order',
     loading: 'Loading menu...',
     empty: 'No active categories on this screen.',
     hoursLabel: 'Today',
     closedToday: 'Closed today',
     tickerMessages: [
       'Welcome to Hellas Aalborg • Authentic Greek gyros in the heart of Aalborg',
-      `Order Takeaway at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
+      `Order Takeaway easily at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
       'Freshly carved meat, homemade tzatziki & crispy fries every day',
     ],
   },
@@ -169,14 +169,14 @@ export const COPY: Record<
     closedLabel: 'ΚΛΕΙΣΤΑ',
     soldOutLabel: 'Εξαντλήθηκε',
     qrTitle: 'Παραγγελία Takeaway',
-    qrSubtitle: 'Στρέψε την κάμερα στο QR για παραγγελία',
+    qrSubtitle: 'Σκάναρε το QR για την ιστοσελίδα μας & παραγγελία',
     loading: 'Φόρτωση μενού...',
     empty: 'Δεν υπάρχουν ενεργές κατηγορίες σε αυτή την οθόνη.',
     hoursLabel: 'Σήμερα',
     closedToday: 'Κλειστά σήμερα',
     tickerMessages: [
       'Καλώς ήρθατε στο Hellas Aalborg • Αυθεντικός ελληνικός γύρος στο Aalborg',
-      `Παραγγελίες Takeaway: ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
+      `Παραγγελίες Takeaway στο ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
       'Φρέσκος γύρος, χειροποίητο τζατζίκι & τραγανές πατάτες κάθε μέρα',
     ],
   },
