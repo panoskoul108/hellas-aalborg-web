@@ -1779,7 +1779,7 @@ function TvMenuBoardInner() {
           </div>
         )}
 
-        {/* ΜΕΓΑΛΕΣ ΕΥΡΥΓΩΝΙΕΣ ΚΑΡΤΕΣ ΦΩΤΟΓΡΑΦΙΩΝ ΩΣΤΕ ΝΑ ΦΑΙΝΕΤΑΙ ΟΛΟΚΛΗΡΟ ΤΟ ΠΡΟΪΟΝ */}
+        {/* ΕΠΙΛΟΓΗ 4: ΓΥΑΛΙΝΟ (FROSTED GLASS) ΠΛΑΙΣΙΟ ΦΩΤΟΓΡΑΦΙΩΝ */}
         {showcasePhotos.map((photo) => {
           const boxSizeClass =
             photo.size === 'xl'
@@ -1802,13 +1802,13 @@ function TvMenuBoardInner() {
                 left: `${photo.xPercent}%`,
                 top: `${photo.yPercent}%`,
               }}
-              className={`fixed z-40 rounded-2xl overflow-hidden shadow-2xl border-2 bg-white transition-shadow flex flex-col ${
+              className={`fixed z-40 rounded-2xl overflow-hidden bg-white/75 backdrop-blur-md border border-white/90 shadow-[0_12px_28px_rgba(13,59,102,0.16)] flex flex-col p-1.5 transition-shadow ${
                 dragModeEnabled
                   ? 'border-amber-400 cursor-grab active:cursor-grabbing ring-4 ring-amber-400/30'
-                  : 'border-white/95 pointer-events-none'
+                  : 'pointer-events-none'
               } ${boxSizeClass}`}
             >
-              <div className="relative flex-1 w-full overflow-hidden bg-white">
+              <div className="relative flex-1 w-full rounded-xl overflow-hidden bg-white/60">
                 <img
                   src={photo.imageUrl}
                   alt={photo.label}
@@ -1818,12 +1818,12 @@ function TvMenuBoardInner() {
               </div>
 
               {photo.showCaption && (
-                <div className="bg-[#0d3b66] px-2.5 py-1.5 text-white flex items-center justify-between gap-2 shrink-0">
-                  <span className="text-[11px] lg:text-xs font-black leading-tight break-words">
+                <div className="bg-white/85 backdrop-blur-xs mt-1.5 px-2.5 py-1.5 rounded-xl border border-white/80 flex items-center justify-between gap-2 shrink-0">
+                  <span className="text-[11px] lg:text-xs font-black text-[#0d3b66] leading-tight break-words">
                     {photo.label}
                   </span>
                   {typeof photo.price === 'number' && photo.price > 0 && (
-                    <span className="text-[11px] lg:text-xs font-black text-sky-300 whitespace-nowrap shrink-0">
+                    <span className="text-[11px] lg:text-xs font-black text-[#1565c0] whitespace-nowrap shrink-0">
                       {photo.price} kr
                     </span>
                   )}
