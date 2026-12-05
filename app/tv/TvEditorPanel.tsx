@@ -59,6 +59,7 @@ interface TvEditorPanelProps {
     | 'fontScalePercent'
     | 'autoFit'
     | 'columnsCount'
+    | 'showHeader'
     | 'showCategoryTitles'
     | 'showDescriptions'
     | 'showStoreCard'
@@ -620,6 +621,7 @@ export default function TvEditorPanel({
 
               {(
                 [
+                  { key: 'showHeader', label: 'Header', val: layoutSettings.showHeader },
                   { key: 'showCategoryTitles', label: 'Τίτλοι Κατηγοριών', val: layoutSettings.showCategoryTitles },
                   { key: 'showDescriptions', label: 'Περιγραφές', val: layoutSettings.showDescriptions },
                   { key: 'showStoreCard', label: 'Ωράριο & QR', val: layoutSettings.showStoreCard },
