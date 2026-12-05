@@ -5,6 +5,7 @@ import {
   TvKey,
   LangKey,
   CardScaleSize,
+  TvBadgeType,
   TvShowcasePhoto,
   TvItemOverride,
   TvSavedLayout,
@@ -44,6 +45,8 @@ interface TvEditorPanelProps {
     price: number;
     strikePrice: number | null;
     hidden: boolean;
+    badge: TvBadgeType;
+    isAvailable: boolean;
   };
   productsWithImages: any[];
   showcasePhotos: TvShowcasePhoto[];
@@ -59,6 +62,8 @@ interface TvEditorPanelProps {
     | 'showDescriptions'
     | 'showStoreCard'
     | 'showBottomBar'
+    | 'alertBannerText'
+    | 'showAlertBanner'
   >;
   onUpdateLayoutPatch: (patch: Partial<TvSavedLayout>) => void;
 }
@@ -106,7 +111,9 @@ export default function TvEditorPanel({
   const activeProduct =
     itemsInSelectedCategory.find((it) => String(it.id) === String(selectedProductIdForEdit)) || null;
   const activeFields = activeProduct ? getItemFields(activeProduct) : null;
-  const activeOverride: TvItemOverride = activeProduct ? itemOverrides[String(activeProduct.id)] || {} : {};
+  const activeOverride: TvItemOverride = activeProduct
+    ? itemOverrides[String(activeProduct.id)] || {}
+    : {};
 
   return (
     <div className="relative bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl">
@@ -136,9 +143,9 @@ export default function TvEditorPanel({
               {(
                 [
                   { id: 'categories', label: 'Κατηγορίες' },
-                  { id: 'items', label: 'Προϊόντα & Kombo' },
+                  { id: 'items', label: 'Προϊόντα & Badge' },
                   { id: 'photos', label: `Φωτογραφίες (${showcasePhotos.length})` },
-                  { id: 'display', label: 'Διάταξη & Μέγεθος' },
+                  { id: 'display', label: 'Διάταξη & Ειδοποίηση' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -327,6 +334,11 @@ export default function TvEditorPanel({
                     >
                       {f.title}
                     </button>
+                    {f.badge !== 'NONE' && (
+                      <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-sky-400 text-[#07192c]">
+                        {f.badge}
+                      </span>
+                    )}
                     <button
                       type="button"
                       disabled={idx === 0}
@@ -366,7 +378,7 @@ export default function TvEditorPanel({
                     className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
                   />
                 </div>
-                <div className="md:col-span-4">
+                <div className="md:col-span-3">
                   <span className="block text-[10px] font-bold text-sky-200 mb-1">Περιγραφή (TV)</span>
                   <input
                     type="text"
@@ -374,6 +386,23 @@ export default function TvEditorPanel({
                     onChange={(e) => onUpdateItemOverride(activeProduct.id, { desc: e.target.value })}
                     className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
                   />
+                </div>
+                <div className="md:col-span-2">
+                  <span className="block text-[10px] font-bold text-sky-200 mb-1">Badge</span>
+                  <select
+                    value={activeOverride.badge || 'NONE'}
+                    onChange={(e) =>
+                      onUpdateItemOverride(activeProduct.id, {
+                        badge: e.target.value as TvBadgeType,
+                      })
+                    }
+                    className="w-full bg-[#07192c] border border-sky-400/35 rounded-lg px-2 py-1.5 text-white outline-none"
+                  >
+                    <option value="NONE">Χωρίς badge</option>
+                    <option value="POPULAR">POPULAR</option>
+                    <option value="BESTSELLER">BESTSELLER</option>
+                    <option value="NEW">NEW</option>
+                  </select>
                 </div>
                 <div className="md:col-span-1">
                   <span className="block text-[10px] font-bold text-amber-200 mb-1">Σβησμένη</span>
@@ -412,13 +441,13 @@ export default function TvEditorPanel({
                     className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
                   />
                 </div>
-                <div className="md:col-span-2 flex justify-end">
+                <div className="md:col-span-1 flex justify-end">
                   <button
                     type="button"
                     onClick={() => onClearItemOverride(activeProduct.id)}
-                    className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-bold"
+                    className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-bold"
                   >
-                    Καθαρισμός TV
+                    Reset
                   </button>
                 </div>
               </div>
@@ -509,82 +538,109 @@ export default function TvEditorPanel({
         )}
 
         {editorTab === 'display' && (
-          <div className="flex flex-wrap items-center gap-4 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-sky-200">Στήλες:</span>
-              {([1, 2, 3] as const).map((cols) => (
+          <div className="flex flex-col gap-3 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sky-200">Στήλες:</span>
+                {([1, 2, 3] as const).map((cols) => (
+                  <button
+                    key={cols}
+                    type="button"
+                    onClick={() => onUpdateLayoutPatch({ columnsCount: cols })}
+                    className={`px-2.5 py-1 rounded font-bold ${
+                      layoutSettings.columnsCount === cols
+                        ? 'bg-sky-400 text-[#07192c]'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    {cols}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sky-200">Μέγεθος:</span>
+                {[85, 100, 115, 130].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => onUpdateLayoutPatch({ fontScalePercent: pct })}
+                    className={`px-2 py-1 rounded font-bold ${
+                      layoutSettings.fontScalePercent === pct
+                        ? 'bg-sky-400 text-[#07192c]'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sky-200">Γλώσσα:</span>
+                {(['da', 'en', 'el'] as LangKey[]).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => onUpdateLayoutPatch({ lang: l })}
+                    className={`px-2.5 py-1 rounded font-bold uppercase ${
+                      layoutSettings.lang === l
+                        ? 'bg-sky-400 text-[#07192c]'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+
+              {(
+                [
+                  { key: 'showCategoryTitles', label: 'Τίτλοι Κατηγοριών', val: layoutSettings.showCategoryTitles },
+                  { key: 'showDescriptions', label: 'Περιγραφές', val: layoutSettings.showDescriptions },
+                  { key: 'showStoreCard', label: 'Ωράριο & QR', val: layoutSettings.showStoreCard },
+                  { key: 'showBottomBar', label: 'Κάτω Μπάρα', val: layoutSettings.showBottomBar },
+                ] as const
+              ).map((tgl) => (
                 <button
-                  key={cols}
+                  key={tgl.key}
                   type="button"
-                  onClick={() => onUpdateLayoutPatch({ columnsCount: cols })}
-                  className={`px-2.5 py-1 rounded font-bold ${
-                    layoutSettings.columnsCount === cols
-                      ? 'bg-sky-400 text-[#07192c]'
-                      : 'bg-white/10 text-white hover:bg-white/20'
+                  onClick={() => onUpdateLayoutPatch({ [tgl.key]: !tgl.val })}
+                  className={`px-3 py-1 rounded font-bold border ${
+                    tgl.val
+                      ? 'bg-sky-400 text-[#07192c] border-sky-300'
+                      : 'bg-white/10 text-sky-100 border-white/20'
                   }`}
                 >
-                  {cols}
+                  {tgl.label}: {tgl.val ? 'ΝΑΙ' : 'ΟΧΙ'}
                 </button>
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-sky-200">Μέγεθος:</span>
-              {[85, 100, 115, 130].map((pct) => (
-                <button
-                  key={pct}
-                  type="button"
-                  onClick={() => onUpdateLayoutPatch({ fontScalePercent: pct })}
-                  className={`px-2 py-1 rounded font-bold ${
-                    layoutSettings.fontScalePercent === pct
-                      ? 'bg-sky-400 text-[#07192c]'
-                      : 'bg-white/10 text-white hover:bg-white/20'
-                  }`}
-                >
-                  {pct}%
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-sky-200">Γλώσσα:</span>
-              {(['da', 'en', 'el'] as LangKey[]).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => onUpdateLayoutPatch({ lang: l })}
-                  className={`px-2.5 py-1 rounded font-bold uppercase ${
-                    layoutSettings.lang === l
-                      ? 'bg-sky-400 text-[#07192c]'
-                      : 'bg-white/10 text-white hover:bg-white/20'
-                  }`}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
-
-            {(
-              [
-                { key: 'showCategoryTitles', label: 'Τίτλοι Κατηγοριών', val: layoutSettings.showCategoryTitles },
-                { key: 'showDescriptions', label: 'Περιγραφές', val: layoutSettings.showDescriptions },
-                { key: 'showStoreCard', label: 'Ωράριο & QR', val: layoutSettings.showStoreCard },
-                { key: 'showBottomBar', label: 'Κάτω Μπάρα', val: layoutSettings.showBottomBar },
-              ] as const
-            ).map((tgl) => (
+            {/* Πλαίσιο ειδοποίησης / προσφοράς στην οθόνη TV */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
               <button
-                key={tgl.key}
                 type="button"
-                onClick={() => onUpdateLayoutPatch({ [tgl.key]: !tgl.val })}
-                className={`px-3 py-1 rounded font-bold border ${
-                  tgl.val
-                    ? 'bg-sky-400 text-[#07192c] border-sky-300'
-                    : 'bg-white/10 text-sky-100 border-white/20'
+                onClick={() =>
+                  onUpdateLayoutPatch({ showAlertBanner: !layoutSettings.showAlertBanner })
+                }
+                className={`px-3 py-1.5 rounded-lg font-black border ${
+                  layoutSettings.showAlertBanner
+                    ? 'bg-amber-400 text-[#07192c] border-amber-300'
+                    : 'bg-white/10 text-amber-200 border-amber-400/30'
                 }`}
               >
-                {tgl.label}: {tgl.val ? 'ΝΑΙ' : 'ΟΧΙ'}
+                {layoutSettings.showAlertBanner ? '🔔 Ειδοποίηση: ΕΝΕΡΓΗ' : '🔕 Ειδοποίηση: ΚΛΕΙΣΤΗ'}
               </button>
-            ))}
+
+              <input
+                type="text"
+                placeholder="Γράψε μήνυμα για την TV π.χ. Προσφορά για λίγο: Pita + Dip 89 kr"
+                value={layoutSettings.alertBannerText || ''}
+                onChange={(e) => onUpdateLayoutPatch({ alertBannerText: e.target.value })}
+                className="flex-1 min-w-[240px] bg-[#07192c] border border-white/15 rounded-lg px-3 py-1.5 text-white outline-none focus:border-amber-400"
+              />
+            </div>
           </div>
         )}
       </div>
