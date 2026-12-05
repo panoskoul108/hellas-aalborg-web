@@ -17,7 +17,7 @@ const LOGO_SRC = '/logo.png';
 
 type TvKey = '1' | '2';
 type LangKey = 'da' | 'en' | 'el';
-type CardScaleSize = 'sm' | 'md' | 'lg';
+type CardScaleSize = 'sm' | 'md' | 'lg' | 'xl';
 
 interface TvShowcasePhoto {
   id: string;
@@ -664,8 +664,8 @@ function TvMenuBoardInner() {
     }
 
     const index = showcasePhotos.length;
-    const defaultX = Math.min(72, 12 + index * 24);
-    const defaultY = Math.min(68, 22 + index * 14);
+    const defaultX = Math.min(72, 10 + index * 28);
+    const defaultY = 62;
     const titleVal =
       prod[`title_${lang}`] || prod.title_da || prod.title_en || prod.title_el || '';
     const priceVal = Number(prod.price_takeaway ?? prod.price ?? 0) || null;
@@ -677,7 +677,7 @@ function TvMenuBoardInner() {
       imageUrl: `${SUPABASE_IMAGE_URL}${prod.image_path}`,
       xPercent: defaultX,
       yPercent: defaultY,
-      size: 'md',
+      size: 'lg',
       showCaption: true,
     };
 
@@ -708,8 +708,8 @@ function TvMenuBoardInner() {
     const rawX = ((e.clientX - rect.left) / rect.width) * 100;
     const rawY = ((e.clientY - rect.top) / rect.height) * 100;
 
-    const clampedX = Math.max(2, Math.min(86, Math.round(rawX)));
-    const clampedY = Math.max(2, Math.min(84, Math.round(rawY)));
+    const clampedX = Math.max(1, Math.min(88, Math.round(rawX)));
+    const clampedY = Math.max(2, Math.min(85, Math.round(rawY)));
 
     setShowcasePhotos((prev) => {
       const updated = prev.map((p) =>
@@ -1373,7 +1373,7 @@ function TvMenuBoardInner() {
                         className="flex items-center gap-2 bg-[#0e2d4d] border border-sky-300/30 rounded-lg px-2.5 py-1"
                       >
                         <span className="font-bold text-white">{ph.label}</span>
-                        {(['sm', 'md', 'lg'] as CardScaleSize[]).map((sz) => (
+                        {(['sm', 'md', 'lg', 'xl'] as CardScaleSize[]).map((sz) => (
                           <button
                             key={sz}
                             type="button"
@@ -1642,7 +1642,7 @@ function TvMenuBoardInner() {
                               {getDisplayTitle(item)}
                             </h3>
                             {showDescriptions && desc && (
-                              <p className="text-[0.72em] font-bold text-[#133b5c] leading-tight mt-0.5 line-clamp-2">
+                              <p className="text-[0.68em] font-bold text-[#133b5c] leading-tight mt-0.5">
                                 {desc}
                               </p>
                             )}
@@ -1754,7 +1754,7 @@ function TvMenuBoardInner() {
                             {getDisplayTitle(item)}
                           </h3>
                           {showDescriptions && desc && (
-                            <p className="text-[0.72em] font-bold text-[#133b5c] leading-tight mt-0.5 line-clamp-2">
+                            <p className="text-[0.68em] font-bold text-[#133b5c] leading-tight mt-0.5">
                               {desc}
                             </p>
                           )}
@@ -1779,13 +1779,16 @@ function TvMenuBoardInner() {
           </div>
         )}
 
+        {/* ΜΕΓΑΛΕΣ ΕΥΡΥΓΩΝΙΕΣ ΚΑΡΤΕΣ ΦΩΤΟΓΡΑΦΙΩΝ ΩΣΤΕ ΝΑ ΦΑΙΝΕΤΑΙ ΟΛΟΚΛΗΡΟ ΤΟ ΠΡΟΪΟΝ */}
         {showcasePhotos.map((photo) => {
           const boxSizeClass =
-            photo.size === 'lg'
-              ? 'w-44 h-44 lg:w-56 lg:h-56'
+            photo.size === 'xl'
+              ? 'w-72 h-52 lg:w-96 lg:h-64'
+              : photo.size === 'lg'
+              ? 'w-64 h-44 lg:w-80 lg:h-56'
               : photo.size === 'sm'
-              ? 'w-24 h-24 lg:w-28 lg:h-28'
-              : 'w-32 h-32 lg:w-40 lg:h-40';
+              ? 'w-44 h-32 lg:w-52 lg:h-36'
+              : 'w-56 h-40 lg:w-72 lg:h-48';
 
           return (
             <div
@@ -1799,24 +1802,28 @@ function TvMenuBoardInner() {
                 left: `${photo.xPercent}%`,
                 top: `${photo.yPercent}%`,
               }}
-              className={`fixed z-40 rounded-2xl overflow-hidden shadow-2xl border-2 transition-shadow ${
+              className={`fixed z-40 rounded-2xl overflow-hidden shadow-2xl border-2 bg-white transition-shadow flex flex-col ${
                 dragModeEnabled
                   ? 'border-amber-400 cursor-grab active:cursor-grabbing ring-4 ring-amber-400/30'
-                  : 'border-white/90 pointer-events-none'
+                  : 'border-white/95 pointer-events-none'
               } ${boxSizeClass}`}
             >
-              <img
-                src={photo.imageUrl}
-                alt={photo.label}
-                draggable={false}
-                className="w-full h-full object-cover"
-              />
+              <div className="relative flex-1 w-full overflow-hidden bg-white">
+                <img
+                  src={photo.imageUrl}
+                  alt={photo.label}
+                  draggable={false}
+                  className="w-full h-full object-contain"
+                />
+              </div>
 
               {photo.showCaption && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#081d33]/90 via-[#081d33]/65 to-transparent px-2 py-1.5 text-white flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-black truncate">{photo.label}</span>
+                <div className="bg-[#0d3b66] px-2.5 py-1.5 text-white flex items-center justify-between gap-2 shrink-0">
+                  <span className="text-[11px] lg:text-xs font-black leading-tight break-words">
+                    {photo.label}
+                  </span>
                   {typeof photo.price === 'number' && photo.price > 0 && (
-                    <span className="text-[10px] font-black text-sky-300 whitespace-nowrap">
+                    <span className="text-[11px] lg:text-xs font-black text-sky-300 whitespace-nowrap shrink-0">
                       {photo.price} kr
                     </span>
                   )}
