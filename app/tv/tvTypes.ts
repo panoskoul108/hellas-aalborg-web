@@ -6,10 +6,11 @@ export const SUPABASE_IMAGE_URL =
 export const TAKEAWAY_ORDER_URL = 'https://hellasaalborg.dk';
 export const LOGO_SRC = '/logo.png';
 
-export type TvKey = '1' | '2';
+export type TvKey = '1' | '2' | '3';
 export type LangKey = 'da' | 'en' | 'el';
 export type CardScaleSize = 'sm' | 'md' | 'lg' | 'xl';
 export type TvBadgeType = 'NONE' | 'POPULAR' | 'BESTSELLER' | 'NEW';
+export type TvThemeMode = 'day' | 'night' | 'auto_22';
 
 export interface TvShowcasePhoto {
   id: string;
@@ -41,6 +42,8 @@ export interface TvSavedLayout {
   lang: LangKey;
   fontScalePercent: number;
   autoFit?: boolean;
+  themeMode?: TvThemeMode;
+  carouselIntervalSec?: number;
   columnsCount: 1 | 2 | 3;
   showHeader: boolean;
   showCategoryTitles: boolean;
@@ -86,6 +89,8 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     lang: 'da',
     fontScalePercent: 100,
     autoFit: false,
+    themeMode: 'day',
+    carouselIntervalSec: 7,
     columnsCount: 3,
     showHeader: true,
     showCategoryTitles: true,
@@ -104,6 +109,8 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     lang: 'da',
     fontScalePercent: 100,
     autoFit: false,
+    themeMode: 'day',
+    carouselIntervalSec: 7,
     columnsCount: 2,
     showHeader: false,
     showCategoryTitles: true,
@@ -111,6 +118,26 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     showStoreCard: true,
     showBottomBar: true,
     showWeatherCycle: true,
+    alertBannerText: '',
+    showAlertBanner: false,
+  },
+  '3': {
+    categories: ['GYROS PITA', 'SPECIAL PITA', 'PITA CLUB', 'DOBBELT INDBAGT PITA'],
+    categoryOrderByCat: {},
+    itemOverrides: {},
+    showcasePhotos: [],
+    lang: 'da',
+    fontScalePercent: 100,
+    autoFit: false,
+    themeMode: 'night',
+    carouselIntervalSec: 6,
+    columnsCount: 2,
+    showHeader: false,
+    showCategoryTitles: false,
+    showDescriptions: false,
+    showStoreCard: false,
+    showBottomBar: false,
+    showWeatherCycle: false,
     alertBannerText: '',
     showAlertBanner: false,
   },
@@ -217,8 +244,17 @@ export const COPY: Record<
   },
 };
 
+export function resolveIsNightMode(themeMode?: TvThemeMode, now: Date = new Date()): boolean {
+  if (themeMode === 'night') return true;
+  if (themeMode === 'auto_22') {
+    const h = now.getHours();
+    return h >= 22 || h < 5;
+  }
+  return false;
+}
+
 export function getTvStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v9_${tv}`;
+  return `hellas_tv_live_layout_v10_${tv}`;
 }
 
 export function readLocalTvDraft(tv: TvKey): Partial<TvSavedLayout> | null {
