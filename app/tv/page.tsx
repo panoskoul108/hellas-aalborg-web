@@ -221,8 +221,8 @@ function TvMenuBoardInner() {
       setShowCategoryTitles(typeof parsed?.showCategoryTitles === 'boolean' ? parsed.showCategoryTitles : f.showCategoryTitles);
       setShowDescriptions(typeof parsed?.showDescriptions === 'boolean' ? parsed.showDescriptions : f.showDescriptions);
       setShowStoreCard(typeof parsed?.showStoreCard === 'boolean' ? parsed.showStoreCard : f.showStoreCard);
-      setShowBottomBar(typeof parsed?.showBottomBar === 'boolean' ? parsed.showBottomBar : f.showBottomBar);
-      setShowWeatherCycle(typeof parsed?.showWeatherCycle === 'boolean' ? parsed.showWeatherCycle : true);
+      setShowBottomBar(typeof parsed?.showBottomBar === 'boolean' ? parsed.showBottomBar : true);
+      setShowWeatherCycle(tv === '2' ? true : Boolean(parsed?.showWeatherCycle));
       setAlertBannerText(typeof parsed?.alertBannerText === 'string' ? parsed.alertBannerText : '');
       setShowAlertBanner(Boolean(parsed?.showAlertBanner));
     },
@@ -303,7 +303,7 @@ function TvMenuBoardInner() {
         if (!error && data?.tv_layouts && data.tv_layouts[tv]) {
           const cloudLayout = data.tv_layouts[tv] as Partial<TvSavedLayout>;
           applyLayoutObject(tv, cloudLayout, overrideLang);
-          writeLocalTvDraft(tv, { ...DEFAULT_TV_LAYOUTS[tv], ...cloudLayout });
+          writeLocalTvDraft(tv, { ...DEFAULT_TV_LAYOUTS[tv], ...cloudLayout, showWeatherCycle: tv === '2' ? true : Boolean(cloudLayout.showWeatherCycle) });
           setDirtyFlag(false);
           return;
         }
@@ -708,7 +708,7 @@ function TvMenuBoardInner() {
       onPointerMove={handleCanvasPointerMove}
       onPointerUp={stopInteraction}
       onPointerCancel={stopInteraction}
-      className="h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-hidden"
+      className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden pb-11"
     >
       <style jsx global>{`
         button[aria-label*="cookie" i], button[aria-label*="Cookie" i], div[class*="cookie" i], aside[class*="cookie" i], .fixed.bottom-4.left-4 {
@@ -833,7 +833,7 @@ function TvMenuBoardInner() {
 
       <main
         style={{ fontSize: `${computedAutoScale}rem` }}
-        className="relative z-10 flex-1 min-h-0 overflow-y-auto max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-4"
+        className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-4"
       >
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">{copy.loading}</div>
@@ -1002,7 +1002,7 @@ function TvMenuBoardInner() {
       </main>
 
       {showBottomBar && (
-        <footer className="relative z-10 shrink-0 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-7 py-1 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
+        <footer className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-7 py-1.5 shadow-[0_-4px_16px_rgba(13,59,102,0.18)]">
           <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="inline-block w-2 h-2 rounded-full bg-sky-200 shrink-0" />
@@ -1011,7 +1011,7 @@ function TvMenuBoardInner() {
 
             <div className="flex items-center gap-2 shrink-0">
               {showWeatherCycle && activeWeatherPill && (
-                <div className="bg-white/15 border border-white/25 rounded-full px-3 py-0.5 text-[11px] font-extrabold text-amber-200 whitespace-nowrap transition-all duration-500">
+                <div className="bg-amber-400/20 border border-amber-300/50 rounded-full px-3 py-0.5 text-[11px] font-black text-amber-200 whitespace-nowrap transition-all duration-500">
                   🌡️ {activeWeatherPill}
                 </div>
               )}
