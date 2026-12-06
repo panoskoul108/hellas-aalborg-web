@@ -64,6 +64,7 @@ interface TvEditorPanelProps {
     | 'showDescriptions'
     | 'showStoreCard'
     | 'showBottomBar'
+    | 'showWeatherCycle'
     | 'alertBannerText'
     | 'showAlertBanner'
   >;
@@ -626,6 +627,7 @@ export default function TvEditorPanel({
                   { key: 'showDescriptions', label: 'Περιγραφές', val: layoutSettings.showDescriptions },
                   { key: 'showStoreCard', label: 'Ωράριο & QR', val: layoutSettings.showStoreCard },
                   { key: 'showBottomBar', label: 'Κάτω Μπάρα', val: layoutSettings.showBottomBar },
+                  { key: 'showWeatherCycle', label: 'Θερμοκρασίες Πόλεων', val: Boolean(layoutSettings.showWeatherCycle) },
                 ] as const
               ).map((tgl) => (
                 <button
