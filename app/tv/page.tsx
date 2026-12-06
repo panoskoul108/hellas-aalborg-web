@@ -38,6 +38,12 @@ type ActivePointerInteraction =
     }
   | null;
 
+interface CityTempMap {
+  aalborg: number | null;
+  lesvos: number | null;
+  athens: number | null;
+}
+
 function renderTopBadgeTag(badge: TvBadgeType) {
   if (badge === 'NONE') return null;
 
@@ -93,6 +99,13 @@ function TvMenuBoardInner() {
   const [tickerIndex, setTickerIndex] = useState<number>(0);
   const [logoError, setLogoError] = useState<boolean>(false);
 
+  const [cityTemps, setCityTemps] = useState<CityTempMap>({
+    aalborg: null,
+    lesvos: null,
+    athens: null,
+  });
+  const [weatherCycleIdx, setWeatherCycleIdx] = useState<number>(0);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -120,6 +133,7 @@ function TvMenuBoardInner() {
   const [showDescriptions, setShowDescriptions] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showDescriptions);
   const [showStoreCard, setShowStoreCard] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showStoreCard);
   const [showBottomBar, setShowBottomBar] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showBottomBar);
+  const [showWeatherCycle, setShowWeatherCycle] = useState<boolean>(Boolean(DEFAULT_TV_LAYOUTS[initialTv].showWeatherCycle));
   const [alertBannerText, setAlertBannerText] = useState<string>('');
   const [showAlertBanner, setShowAlertBanner] = useState<boolean>(false);
 
@@ -133,6 +147,54 @@ function TvMenuBoardInner() {
     setTimeout(() => setStatusMessage((curr) => (curr === msg ? '' : curr)), 3500);
   }, []);
 
+  // Live θερμοκρασίες για Aalborg, Λέσβο & Αθήνα μέσω Open-Meteo
+  useEffect(() => {
+    const fetchCityTemps = async () => {
+      try {
+        const [resAalborg, resLesvos, resAthens] = await Promise.all([
+          fetch('https://api.open-meteo.com/v1/forecast?latitude=57.0488&longitude=9.9217&current=temperature_2m'),
+          fetch('https://api.open-meteo.com/v1/forecast?latitude=39.1094&longitude=26.5550&current=temperature_2m'),
+          fetch('https://api.open-meteo.com/v1/forecast?latitude=37.9838&longitude=23.7275&current=temperature_2m'),
+        ]);
+
+        const [dAalborg, dLesvos, dAthens] = await Promise.all([
+          resAalborg.ok ? resAalborg.json() : null,
+          resLesvos.ok ? resLesvos.json() : null,
+          resAthens.ok ? resAthens.json() : null,
+        ]);
+
+        setCityTemps({
+          aalborg:
+            typeof dAalborg?.current?.temperature_2m === 'number'
+              ? Math.round(dAalborg.current.temperature_2m)
+              : null,
+          lesvos:
+            typeof dLesvos?.current?.temperature_2m === 'number'
+              ? Math.round(dLesvos.current.temperature_2m)
+              : null,
+          athens:
+            typeof dAthens?.current?.temperature_2m === 'number'
+              ? Math.round(dAthens.current.temperature_2m)
+              : null,
+        });
+      } catch {
+        // αγνόηση σε ασθενές δίκτυο
+      }
+    };
+
+    fetchCityTemps();
+    const refreshTemps = setInterval(fetchCityTemps, 15 * 60 * 1000);
+    return () => clearInterval(refreshTemps);
+  }, []);
+
+  // Εναλλαγή πόλης κάθε 10 δευτερόλεπτα
+  useEffect(() => {
+    const cycle = setInterval(() => {
+      setWeatherCycleIdx((prev) => prev + 1);
+    }, 10000);
+    return () => clearInterval(cycle);
+  }, []);
+
   useEffect(() => {
     const requestWakeLock = async () => {
       try {
@@ -140,7 +202,7 @@ function TvMenuBoardInner() {
           wakeLockRef.current = await (navigator as any).wakeLock.request('screen');
         }
       } catch {
-        // αγνόηση σε browsers/συσκευές που δεν το υποστηρίζουν
+        // αγνόηση
       }
     };
 
@@ -177,6 +239,7 @@ function TvMenuBoardInner() {
       setShowDescriptions(typeof parsed?.showDescriptions === 'boolean' ? parsed.showDescriptions : f.showDescriptions);
       setShowStoreCard(typeof parsed?.showStoreCard === 'boolean' ? parsed.showStoreCard : f.showStoreCard);
       setShowBottomBar(typeof parsed?.showBottomBar === 'boolean' ? parsed.showBottomBar : f.showBottomBar);
+      setShowWeatherCycle(typeof parsed?.showWeatherCycle === 'boolean' ? parsed.showWeatherCycle : Boolean(f.showWeatherCycle));
       setAlertBannerText(typeof parsed?.alertBannerText === 'string' ? parsed.alertBannerText : '');
       setShowAlertBanner(Boolean(parsed?.showAlertBanner));
     },
@@ -198,6 +261,7 @@ function TvMenuBoardInner() {
       showDescriptions,
       showStoreCard,
       showBottomBar,
+      showWeatherCycle,
       alertBannerText,
       showAlertBanner,
     }),
@@ -215,6 +279,7 @@ function TvMenuBoardInner() {
       showDescriptions,
       showStoreCard,
       showBottomBar,
+      showWeatherCycle,
       alertBannerText,
       showAlertBanner,
     ]
@@ -235,6 +300,7 @@ function TvMenuBoardInner() {
       if (typeof patch.showDescriptions === 'boolean') setShowDescriptions(patch.showDescriptions);
       if (typeof patch.showStoreCard === 'boolean') setShowStoreCard(patch.showStoreCard);
       if (typeof patch.showBottomBar === 'boolean') setShowBottomBar(patch.showBottomBar);
+      if (typeof patch.showWeatherCycle === 'boolean') setShowWeatherCycle(patch.showWeatherCycle);
       if (typeof patch.alertBannerText === 'string') setAlertBannerText(patch.alertBannerText);
       if (typeof patch.showAlertBanner === 'boolean') setShowAlertBanner(patch.showAlertBanner);
 
@@ -550,6 +616,26 @@ function TvMenuBoardInner() {
   const displayTodayHours = todayHoursText === 'CLOSED' ? copy.closedToday : todayHoursText || '16:00 - 22:00';
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=14&ecc=M&data=${encodeURIComponent(TAKEAWAY_ORDER_URL)}`;
 
+  const activeWeatherPill = useMemo(() => {
+    const sequence = [
+      {
+        label: `${copy.cities.aalborg} ${copy.nowWord}`,
+        temp: cityTemps.aalborg,
+      },
+      {
+        label: copy.cities.lesvos,
+        temp: cityTemps.lesvos,
+      },
+      {
+        label: copy.cities.athens,
+        temp: cityTemps.athens,
+      },
+    ];
+    const picked = sequence[weatherCycleIdx % sequence.length];
+    if (picked.temp === null) return null;
+    return `${picked.label} ${picked.temp}°C`;
+  }, [cityTemps, weatherCycleIdx, copy]);
+
   const visibleSections = useMemo(() => {
     return activeCategories
       .map((cat) => {
@@ -572,7 +658,6 @@ function TvMenuBoardInner() {
       .filter((sec) => sec.items.length > 0);
   }, [activeCategories, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
-  // Πραγματικό Auto-Fit με βάση το ύψος περιεχομένου και το διαθέσιμο ύψος παραθύρου
   useEffect(() => {
     if (!autoFit) {
       setComputedAutoScale((fontScalePercent || 100) / 100);
@@ -726,6 +811,7 @@ function TvMenuBoardInner() {
             showDescriptions,
             showStoreCard,
             showBottomBar,
+            showWeatherCycle,
             alertBannerText,
             showAlertBanner,
           }}
@@ -737,7 +823,7 @@ function TvMenuBoardInner() {
         <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-0.5 shadow-xs">
           <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
           <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-3">
-            <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="flex items-center gap-3 cursor-default min-w-0">
+            <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="flex items-center gap-3.5 cursor-default min-w-0">
               {!logoError ? (
                 <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-full overflow-hidden shrink-0 border-2 border-[#90caf9] bg-white shadow-xs">
                   <img src={LOGO_SRC} alt={STORE_CONTACT.name} onError={() => setLogoError(true)} className="w-full h-full object-cover scale-125" />
@@ -877,8 +963,6 @@ function TvMenuBoardInner() {
           const fallbackBox = getDefaultPhotoBox(photo.size);
           const currentW = photo.widthPx ?? fallbackBox.w;
           const currentH = photo.heightPx ?? fallbackBox.h;
-
-          // Αναλογικό ταμπελάκι: κρύβεται όταν η κάρτα μικρύνει πολύ (< 140px ύψος) και προσαρμόζει μέγεθος
           const isTinyCard = currentH < 145 || currentW < 170;
           const showAdaptiveCaption = photo.showCaption && !isTinyCard;
           const captionFontClass =
@@ -951,9 +1035,18 @@ function TvMenuBoardInner() {
               <span className="inline-block w-2 h-2 rounded-full bg-sky-200 shrink-0" />
               <p className="font-semibold text-sky-50 truncate transition-all duration-500">{currentTickerMessage}</p>
             </div>
-            <div className="flex items-center gap-2.5 shrink-0 bg-white/10 border border-white/15 rounded-full px-3 py-0.5 text-[11px] font-bold text-sky-100">
-              <span>{copy.hoursLabel}:</span>
-              <span className="text-white font-extrabold">{displayTodayHours}</span>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {showWeatherCycle && activeWeatherPill && (
+                <div className="bg-white/15 border border-white/25 rounded-full px-3 py-0.5 text-[11px] font-extrabold text-amber-200 whitespace-nowrap transition-all duration-500">
+                  🌡️ {activeWeatherPill}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-3 py-0.5 text-[11px] font-bold text-sky-100 whitespace-nowrap">
+                <span>{copy.hoursLabel}:</span>
+                <span className="text-white font-extrabold">{displayTodayHours}</span>
+              </div>
             </div>
           </div>
         </footer>
