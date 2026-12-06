@@ -47,6 +47,7 @@ export interface TvSavedLayout {
   showDescriptions: boolean;
   showStoreCard: boolean;
   showBottomBar: boolean;
+  showWeatherCycle?: boolean;
   alertBannerText?: string;
   showAlertBanner?: boolean;
 }
@@ -91,6 +92,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     showDescriptions: true,
     showStoreCard: false,
     showBottomBar: true,
+    showWeatherCycle: false,
     alertBannerText: '',
     showAlertBanner: false,
   },
@@ -108,6 +110,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     showDescriptions: true,
     showStoreCard: true,
     showBottomBar: true,
+    showWeatherCycle: true,
     alertBannerText: '',
     showAlertBanner: false,
   },
@@ -128,6 +131,12 @@ export const COPY: Record<
     empty: string;
     hoursLabel: string;
     closedToday: string;
+    nowWord: string;
+    cities: {
+      aalborg: string;
+      lesvos: string;
+      athens: string;
+    };
     tickerMessages: string[];
   }
 > = {
@@ -144,6 +153,12 @@ export const COPY: Record<
     empty: 'Ingen aktive kategorier på denne skærm.',
     hoursLabel: 'I dag',
     closedToday: 'Lukket i dag',
+    nowWord: 'nu',
+    cities: {
+      aalborg: 'Aalborg',
+      lesvos: 'Lesvos',
+      athens: 'Athen',
+    },
     tickerMessages: [
       'Velkommen til Hellas Aalborg • Ægte græsk gyros i hjertet af Aalborg',
       `Bestil Takeaway nemt på ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tlf. ${STORE_CONTACT.phone}`,
@@ -163,6 +178,12 @@ export const COPY: Record<
     empty: 'No active categories on this screen.',
     hoursLabel: 'Today',
     closedToday: 'Closed today',
+    nowWord: 'now',
+    cities: {
+      aalborg: 'Aalborg',
+      lesvos: 'Lesvos',
+      athens: 'Athens',
+    },
     tickerMessages: [
       'Welcome to Hellas Aalborg • Authentic Greek gyros in the heart of Aalborg',
       `Order Takeaway easily at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
@@ -182,6 +203,12 @@ export const COPY: Record<
     empty: 'Δεν υπάρχουν ενεργές κατηγορίες σε αυτή την οθόνη.',
     hoursLabel: 'Σήμερα',
     closedToday: 'Κλειστά σήμερα',
+    nowWord: 'τώρα',
+    cities: {
+      aalborg: 'Aalborg',
+      lesvos: 'Λέσβος',
+      athens: 'Αθήνα',
+    },
     tickerMessages: [
       'Καλώς ήρθατε στο Hellas Aalborg • Αυθεντικός ελληνικός γύρος στο Aalborg',
       `Παραγγελίες Takeaway στο ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
