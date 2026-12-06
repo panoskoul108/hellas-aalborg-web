@@ -6,6 +6,7 @@ import {
   LangKey,
   CardScaleSize,
   TvBadgeType,
+  TvThemeMode,
   TvShowcasePhoto,
   TvItemOverride,
   TvSavedLayout,
@@ -58,6 +59,8 @@ interface TvEditorPanelProps {
     | 'lang'
     | 'fontScalePercent'
     | 'autoFit'
+    | 'themeMode'
+    | 'carouselIntervalSec'
     | 'columnsCount'
     | 'showHeader'
     | 'showCategoryTitles'
@@ -119,7 +122,7 @@ export default function TvEditorPanel({
     : {};
 
   return (
-    <div className="relative bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl">
+    <div className="relative bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl shrink-0">
       <div className="max-w-[1880px] mx-auto flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -128,7 +131,7 @@ export default function TvEditorPanel({
             </span>
 
             <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-lg">
-              {(['1', '2'] as TvKey[]).map((k) => (
+              {(['1', '2', '3'] as TvKey[]).map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -137,7 +140,7 @@ export default function TvEditorPanel({
                     tvScreen === k ? 'bg-sky-400 text-[#07192c]' : 'text-white hover:bg-white/10'
                   }`}
                 >
-                  TV {k}
+                  {k === '3' ? 'TV 3 (Carousel)' : `TV ${k}`}
                 </button>
               ))}
             </div>
@@ -148,7 +151,7 @@ export default function TvEditorPanel({
                   { id: 'categories', label: 'Κατηγορίες' },
                   { id: 'items', label: 'Προϊόντα & Badge' },
                   { id: 'photos', label: `Φωτογραφίες (${showcasePhotos.length})` },
-                  { id: 'display', label: 'Διάταξη & Ειδοποίηση' },
+                  { id: 'display', label: 'Διάταξη & Στυλ' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -231,7 +234,7 @@ export default function TvEditorPanel({
           <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-sky-200">
-                Κατηγορίες στην TV {tvScreen} (πάτα Αποθήκευση Μόνιμα για συγχρονισμό):
+                Κατηγορίες στην TV {tvScreen}:
               </span>
               <select
                 defaultValue=""
@@ -553,6 +556,50 @@ export default function TvEditorPanel({
         {editorTab === 'display' && (
           <div className="flex flex-col gap-3 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sky-200">Στυλ:</span>
+                {(
+                  [
+                    { id: 'day', label: '☀️ Day' },
+                    { id: 'night', label: '🌙 Vibrant Night' },
+                    { id: 'auto_22', label: '⚡ Auto 22:00' },
+                  ] as const
+                ).map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => onUpdateLayoutPatch({ themeMode: mode.id as TvThemeMode })}
+                    className={`px-2.5 py-1 rounded font-bold border ${
+                      (layoutSettings.themeMode || 'day') === mode.id
+                        ? 'bg-amber-400 text-[#07192c] border-amber-300'
+                        : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+
+              {tvScreen === '3' && (
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-amber-200">Carousel (δ):</span>
+                  {[4, 6, 8, 10].map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => onUpdateLayoutPatch({ carouselIntervalSec: sec })}
+                      className={`px-2 py-1 rounded font-bold ${
+                        (layoutSettings.carouselIntervalSec || 6) === sec
+                          ? 'bg-sky-400 text-[#07192c]'
+                          : 'bg-white/10 text-white hover:bg-white/20'
+                      }`}
+                    >
+                      {sec}s
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sky-200">Στήλες:</span>
                 {([1, 2, 3] as const).map((cols) => (
