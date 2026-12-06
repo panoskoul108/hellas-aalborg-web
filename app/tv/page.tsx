@@ -145,7 +145,6 @@ function TvMenuBoardInner() {
 
   const { activeWeatherPill } = useTvWeatherAndWakeLock(lang);
 
-  // Έλεγχος ώρας κάθε 1 λεπτό ώστε το Auto 22:00 να αλλάζει μόνο του
   useEffect(() => {
     const t = setInterval(() => setNowTick(Date.now()), 60000);
     return () => clearInterval(t);
@@ -845,7 +844,7 @@ function TvMenuBoardInner() {
         }
       `}</style>
 
-      {!isNightMode && (
+      {!isNightMode && tvScreen !== '3' && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-sky-300/25 blur-3xl" />
           <div className="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full bg-blue-400/15 blur-3xl" />
@@ -1025,7 +1024,9 @@ function TvMenuBoardInner() {
 
       <main
         style={{ fontSize: `${computedAutoScale}rem` }}
-        className="relative z-10 flex-1 min-h-0 overflow-hidden max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-2"
+        className={`relative z-10 flex-1 min-h-0 overflow-hidden ${
+          tvScreen === '3' ? 'w-full p-0' : 'max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-2'
+        }`}
       >
         {isLoading ? (
           <div
@@ -1036,71 +1037,64 @@ function TvMenuBoardInner() {
             {copy.loading}
           </div>
         ) : tvScreen === '3' ? (
-          <div className="h-full w-full flex flex-col items-center justify-center p-3">
+          <div
+            onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)}
+            className="relative w-full h-full overflow-hidden bg-black"
+          >
             {activeSlide ? (
-              <div
-                onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)}
-                className={`w-full max-w-4xl h-full max-h-[82vh] rounded-3xl overflow-hidden border p-4 flex flex-col justify-between ${
-                  isNightMode
-                    ? 'bg-[#0c1f3b]/95 border-amber-300/35 shadow-[0_20px_50px_rgba(0,0,0,0.6)]'
-                    : 'bg-white/95 border-[#90caf9] shadow-[0_16px_40px_rgba(13,59,102,0.12)]'
-                }`}
-              >
-                <div className="relative flex-1 min-h-0 w-full rounded-2xl overflow-hidden flex items-center justify-center bg-black/10">
-                  <img
-                    src={activeSlide.imageUrl}
-                    alt={activeSlide.title}
-                    className="w-full h-full object-contain transition-all duration-500"
-                  />
-                </div>
-
-                <div className="mt-3 pt-2 border-t border-white/15 flex items-center justify-between gap-4 px-2">
-                  <h2
-                    className={`text-2xl lg:text-4xl font-black tracking-tight leading-tight ${
-                      isNightMode ? 'text-white' : 'text-[#0c2d48]'
-                    }`}
-                  >
+              <>
+                <img
+                  src={activeSlide.imageUrl}
+                  alt={activeSlide.title}
+                  className="w-full h-full object-cover object-center transition-all duration-500"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/90 via-black/45 to-transparent"
+                />
+                <div className="absolute inset-x-0 bottom-0 z-10 px-6 lg:px-10 py-5 flex items-end justify-between gap-6 text-white">
+                  <h2 className="text-3xl lg:text-5xl font-black tracking-tight leading-tight drop-shadow-md">
                     {activeSlide.title}
                   </h2>
                   {typeof activeSlide.price === 'number' && activeSlide.price > 0 && (
-                    <span
-                      className={`text-2xl lg:text-4xl font-black whitespace-nowrap ${
-                        isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
-                      }`}
-                    >
+                    <span className="text-3xl lg:text-5xl font-black text-amber-300 whitespace-nowrap drop-shadow-md">
                       {activeSlide.price} DKK
                     </span>
                   )}
                 </div>
 
                 {editorOpen && carouselSlides.length > 1 && (
-                  <div className="mt-2 flex items-center justify-center gap-3 text-xs">
+                  <div className="absolute top-3 right-3 z-20 flex items-center gap-2 bg-black/70 backdrop-blur-xs px-3 py-1.5 rounded-xl text-xs text-white">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setCarouselIdx(
                           (prev) => (prev - 1 + carouselSlides.length) % carouselSlides.length
-                        )
-                      }
-                      className="px-3 py-1 rounded-lg bg-sky-500 text-white font-bold"
+                        );
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold"
                     >
-                      ◀ Προηγούμενη
+                      ◀
                     </button>
-                    <span className="font-bold opacity-80">
+                    <span className="font-bold">
                       {(carouselIdx % carouselSlides.length) + 1} / {carouselSlides.length}
                     </span>
                     <button
                       type="button"
-                      onClick={() => setCarouselIdx((prev) => (prev + 1) % carouselSlides.length)}
-                      className="px-3 py-1 rounded-lg bg-sky-500 text-white font-bold"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCarouselIdx((prev) => (prev + 1) % carouselSlides.length);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold"
                     >
-                      Επόμενη ▶
+                      ▶
                     </button>
                   </div>
                 )}
-              </div>
+              </>
             ) : (
-              <div className="text-center opacity-75">
+              <div className="h-full flex flex-col items-center justify-center text-white/80">
                 <p className="text-lg font-bold">
                   Δεν βρέθηκαν φωτογραφίες προϊόντων για το Carousel.
                 </p>
