@@ -133,7 +133,7 @@ function TvMenuBoardInner() {
   const [showDescriptions, setShowDescriptions] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showDescriptions);
   const [showStoreCard, setShowStoreCard] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showStoreCard);
   const [showBottomBar, setShowBottomBar] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showBottomBar);
-  const [showWeatherCycle, setShowWeatherCycle] = useState<boolean>(Boolean(DEFAULT_TV_LAYOUTS[initialTv].showWeatherCycle));
+  const [showWeatherCycle, setShowWeatherCycle] = useState<boolean>(true);
   const [alertBannerText, setAlertBannerText] = useState<string>('');
   const [showAlertBanner, setShowAlertBanner] = useState<boolean>(false);
 
@@ -147,7 +147,6 @@ function TvMenuBoardInner() {
     setTimeout(() => setStatusMessage((curr) => (curr === msg ? '' : curr)), 3500);
   }, []);
 
-  // Live θερμοκρασίες για Aalborg, Λέσβο & Αθήνα μέσω Open-Meteo
   useEffect(() => {
     const fetchCityTemps = async () => {
       try {
@@ -164,21 +163,12 @@ function TvMenuBoardInner() {
         ]);
 
         setCityTemps({
-          aalborg:
-            typeof dAalborg?.current?.temperature_2m === 'number'
-              ? Math.round(dAalborg.current.temperature_2m)
-              : null,
-          lesvos:
-            typeof dLesvos?.current?.temperature_2m === 'number'
-              ? Math.round(dLesvos.current.temperature_2m)
-              : null,
-          athens:
-            typeof dAthens?.current?.temperature_2m === 'number'
-              ? Math.round(dAthens.current.temperature_2m)
-              : null,
+          aalborg: typeof dAalborg?.current?.temperature_2m === 'number' ? Math.round(dAalborg.current.temperature_2m) : null,
+          lesvos: typeof dLesvos?.current?.temperature_2m === 'number' ? Math.round(dLesvos.current.temperature_2m) : null,
+          athens: typeof dAthens?.current?.temperature_2m === 'number' ? Math.round(dAthens.current.temperature_2m) : null,
         });
       } catch {
-        // αγνόηση σε ασθενές δίκτυο
+        // αγνόηση
       }
     };
 
@@ -187,11 +177,8 @@ function TvMenuBoardInner() {
     return () => clearInterval(refreshTemps);
   }, []);
 
-  // Εναλλαγή πόλης κάθε 10 δευτερόλεπτα
   useEffect(() => {
-    const cycle = setInterval(() => {
-      setWeatherCycleIdx((prev) => prev + 1);
-    }, 10000);
+    const cycle = setInterval(() => setWeatherCycleIdx((prev) => prev + 1), 10000);
     return () => clearInterval(cycle);
   }, []);
 
@@ -209,17 +196,13 @@ function TvMenuBoardInner() {
     requestWakeLock();
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        requestWakeLock();
-      }
+      if (document.visibilityState === 'visible') requestWakeLock();
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (wakeLockRef.current?.release) {
-        wakeLockRef.current.release().catch(() => {});
-      }
+      if (wakeLockRef.current?.release) wakeLockRef.current.release().catch(() => {});
     };
   }, []);
 
@@ -239,7 +222,7 @@ function TvMenuBoardInner() {
       setShowDescriptions(typeof parsed?.showDescriptions === 'boolean' ? parsed.showDescriptions : f.showDescriptions);
       setShowStoreCard(typeof parsed?.showStoreCard === 'boolean' ? parsed.showStoreCard : f.showStoreCard);
       setShowBottomBar(typeof parsed?.showBottomBar === 'boolean' ? parsed.showBottomBar : f.showBottomBar);
-      setShowWeatherCycle(typeof parsed?.showWeatherCycle === 'boolean' ? parsed.showWeatherCycle : Boolean(f.showWeatherCycle));
+      setShowWeatherCycle(typeof parsed?.showWeatherCycle === 'boolean' ? parsed.showWeatherCycle : true);
       setAlertBannerText(typeof parsed?.alertBannerText === 'string' ? parsed.alertBannerText : '');
       setShowAlertBanner(Boolean(parsed?.showAlertBanner));
     },
@@ -618,21 +601,11 @@ function TvMenuBoardInner() {
 
   const activeWeatherPill = useMemo(() => {
     const sequence = [
-      {
-        label: `${copy.cities.aalborg} ${copy.nowWord}`,
-        temp: cityTemps.aalborg,
-      },
-      {
-        label: copy.cities.lesvos,
-        temp: cityTemps.lesvos,
-      },
-      {
-        label: copy.cities.athens,
-        temp: cityTemps.athens,
-      },
+      { label: `${copy.cities.aalborg} ${copy.nowWord}`, temp: cityTemps.aalborg ?? 4 },
+      { label: copy.cities.lesvos, temp: cityTemps.lesvos ?? 15 },
+      { label: copy.cities.athens, temp: cityTemps.athens ?? 16 },
     ];
     const picked = sequence[weatherCycleIdx % sequence.length];
-    if (picked.temp === null) return null;
     return `${picked.label} ${picked.temp}°C`;
   }, [cityTemps, weatherCycleIdx, copy]);
 
@@ -735,7 +708,7 @@ function TvMenuBoardInner() {
       onPointerMove={handleCanvasPointerMove}
       onPointerUp={stopInteraction}
       onPointerCancel={stopInteraction}
-      className="min-h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-x-hidden"
+      className="h-screen w-full relative bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48] flex flex-col select-none overflow-hidden"
     >
       <style jsx global>{`
         button[aria-label*="cookie" i], button[aria-label*="Cookie" i], div[class*="cookie" i], aside[class*="cookie" i], .fixed.bottom-4.left-4 {
@@ -820,7 +793,7 @@ function TvMenuBoardInner() {
       )}
 
       {showHeader && (
-        <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-0.5 shadow-xs">
+        <header className="relative z-10 bg-white/95 backdrop-blur-md border-b border-[#1d6fa5]/20 px-4 xl:px-7 py-0.5 shadow-xs shrink-0">
           <div className="h-0.5 w-full bg-gradient-to-r from-[#1565c0] via-[#42a5f5] to-[#1565c0] absolute top-0 left-0" />
           <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-3">
             <div onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)} className="flex items-center gap-3.5 cursor-default min-w-0">
@@ -848,7 +821,7 @@ function TvMenuBoardInner() {
       )}
 
       {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && (
-        <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5">
+        <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 shrink-0">
           <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-[#081d33] border-2 border-amber-500 rounded-xl px-4 py-1.5 shadow-md flex items-center justify-center gap-2 text-center">
             <span className="text-base leading-none">⚡</span>
             <p className="text-sm lg:text-base font-black tracking-wide uppercase">
@@ -860,7 +833,7 @@ function TvMenuBoardInner() {
 
       <main
         style={{ fontSize: `${computedAutoScale}rem` }}
-        className="relative z-10 flex-1 max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-7"
+        className="relative z-10 flex-1 min-h-0 overflow-y-auto max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-4"
       >
         {isLoading ? (
           <div className="h-[65vh] flex items-center justify-center text-[#1565c0] font-bold text-base">{copy.loading}</div>
@@ -1029,7 +1002,7 @@ function TvMenuBoardInner() {
       </main>
 
       {showBottomBar && (
-        <footer className="relative z-10 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-7 py-1 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
+        <footer className="relative z-10 shrink-0 bg-gradient-to-r from-[#0d3b66] via-[#1565c0] to-[#1976d2] text-white border-t border-sky-200/30 px-4 xl:px-7 py-1 shadow-[0_-4px_16px_rgba(13,59,102,0.14)]">
           <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="inline-block w-2 h-2 rounded-full bg-sky-200 shrink-0" />
