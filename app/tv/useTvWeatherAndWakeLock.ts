@@ -6,7 +6,6 @@ import { COPY, LangKey } from './tvTypes';
 interface CityTempMap {
   aalborg: number | null;
   lesvos: number | null;
-  athens: number | null;
 }
 
 export function useTvWeatherAndWakeLock(lang: LangKey) {
@@ -14,23 +13,20 @@ export function useTvWeatherAndWakeLock(lang: LangKey) {
   const [cityTemps, setCityTemps] = useState<CityTempMap>({
     aalborg: null,
     lesvos: null,
-    athens: null,
   });
   const [weatherCycleIdx, setWeatherCycleIdx] = useState<number>(0);
 
   useEffect(() => {
     const fetchCityTemps = async () => {
       try {
-        const [resAalborg, resLesvos, resAthens] = await Promise.all([
+        const [resAalborg, resLesvos] = await Promise.all([
           fetch('https://api.open-meteo.com/v1/forecast?latitude=57.0488&longitude=9.9217&current=temperature_2m'),
           fetch('https://api.open-meteo.com/v1/forecast?latitude=39.1094&longitude=26.5550&current=temperature_2m'),
-          fetch('https://api.open-meteo.com/v1/forecast?latitude=37.9838&longitude=23.7275&current=temperature_2m'),
         ]);
 
-        const [dAalborg, dLesvos, dAthens] = await Promise.all([
+        const [dAalborg, dLesvos] = await Promise.all([
           resAalborg.ok ? resAalborg.json() : null,
           resLesvos.ok ? resLesvos.json() : null,
-          resAthens.ok ? resAthens.json() : null,
         ]);
 
         setCityTemps({
@@ -41,10 +37,6 @@ export function useTvWeatherAndWakeLock(lang: LangKey) {
           lesvos:
             typeof dLesvos?.current?.temperature_2m === 'number'
               ? Math.round(dLesvos.current.temperature_2m)
-              : null,
-          athens:
-            typeof dAthens?.current?.temperature_2m === 'number'
-              ? Math.round(dAthens.current.temperature_2m)
               : null,
         });
       } catch {
@@ -89,9 +81,8 @@ export function useTvWeatherAndWakeLock(lang: LangKey) {
   const activeWeatherPill = useMemo(() => {
     const copy = COPY[lang];
     const sequence = [
-      { label: `${copy.cities.aalborg} ${copy.nowWord}`, temp: cityTemps.aalborg ?? 4 },
+      { label: copy.cities.aalborg, temp: cityTemps.aalborg ?? 4 },
       { label: copy.cities.lesvos, temp: cityTemps.lesvos ?? 15 },
-      { label: copy.cities.athens, temp: cityTemps.athens ?? 16 },
     ];
     const picked = sequence[weatherCycleIdx % sequence.length];
     return `${picked.label} ${picked.temp}°C`;
