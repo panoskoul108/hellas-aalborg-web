@@ -36,6 +36,7 @@ export interface TvItemOverride {
 
 export interface TvSavedLayout {
   categories: string[];
+  tvOnlyCategories?: string[];
   categoryOrderByCat?: Record<string, Array<string | number>>;
   itemOverrides?: Record<string, TvItemOverride>;
   showcasePhotos?: TvShowcasePhoto[];
@@ -83,6 +84,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
       'VEGETERIAN PITA',
       'KOMBO TILBUD',
     ],
+    tvOnlyCategories: [],
     categoryOrderByCat: {},
     itemOverrides: {},
     showcasePhotos: [],
@@ -103,6 +105,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
   },
   '2': {
     categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
+    tvOnlyCategories: [],
     categoryOrderByCat: {},
     itemOverrides: {},
     showcasePhotos: [],
@@ -123,6 +126,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
   },
   '3': {
     categories: ['GYROS PITA', 'SPECIAL PITA', 'PITA CLUB', 'DOBBELT INDBAGT PITA'],
+    tvOnlyCategories: [],
     categoryOrderByCat: {},
     itemOverrides: {},
     showcasePhotos: [],
