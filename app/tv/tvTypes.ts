@@ -34,9 +34,19 @@ export interface TvItemOverride {
   badge?: TvBadgeType;
 }
 
+export interface TvCustomCategoryItem {
+  id: string;
+  title: string;
+  desc?: string;
+  price: number;
+  strikePrice?: number | null;
+  badge?: TvBadgeType;
+}
+
 export interface TvSavedLayout {
   categories: string[];
   tvOnlyCategories?: string[];
+  tvCustomItems?: Record<string, TvCustomCategoryItem[]>;
   categoryOrderByCat?: Record<string, Array<string | number>>;
   itemOverrides?: Record<string, TvItemOverride>;
   showcasePhotos?: TvShowcasePhoto[];
@@ -85,6 +95,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
       'KOMBO TILBUD',
     ],
     tvOnlyCategories: [],
+    tvCustomItems: {},
     categoryOrderByCat: {},
     itemOverrides: {},
     showcasePhotos: [],
@@ -106,6 +117,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
   '2': {
     categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
     tvOnlyCategories: [],
+    tvCustomItems: {},
     categoryOrderByCat: {},
     itemOverrides: {},
     showcasePhotos: [],
@@ -127,6 +139,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
   '3': {
     categories: ['GYROS PITA', 'SPECIAL PITA', 'PITA CLUB', 'DOBBELT INDBAGT PITA'],
     tvOnlyCategories: [],
+    tvCustomItems: {},
     categoryOrderByCat: {},
     itemOverrides: {},
     showcasePhotos: [],
@@ -258,7 +271,7 @@ export function resolveIsNightMode(themeMode?: TvThemeMode, now: Date = new Date
 }
 
 export function getTvStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v10_${tv}`;
+  return `hellas_tv_live_layout_v11_${tv}`;
 }
 
 export function readLocalTvDraft(tv: TvKey): Partial<TvSavedLayout> | null {
