@@ -7,6 +7,7 @@ import {
   CardScaleSize,
   TvBadgeType,
   TvThemeMode,
+  TvBottomStripMode,
   TvShowcasePhoto,
   TvItemOverride,
   TvCustomCategoryItem,
@@ -69,6 +70,7 @@ interface TvEditorPanelProps {
     | 'fontScalePercent'
     | 'autoFit'
     | 'themeMode'
+    | 'bottomStripMode'
     | 'carouselIntervalSec'
     | 'columnsCount'
     | 'showHeader'
@@ -408,7 +410,6 @@ export default function TvEditorPanel({
               )}
             </div>
 
-            {/* Προσθήκη νέου προϊόντος/γραμμής ΜΟΝΟ για την TV μέσα στην επιλεγμένη κατηγορία */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-[#0b2540] p-2.5 rounded-xl border border-amber-300/30 items-end">
               <div className="md:col-span-3">
                 <span className="block text-[10px] font-bold text-amber-200 mb-1">
@@ -429,7 +430,7 @@ export default function TvEditorPanel({
                   placeholder="σύντομη περιγραφή"
                   value={newItemDesc}
                   onChange={(e) => setNewItemDesc(e.target.value)}
-                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
                 />
               </div>
               <div className="md:col-span-2">
@@ -439,7 +440,7 @@ export default function TvEditorPanel({
                   placeholder="15"
                   value={newItemPrice}
                   onChange={(e) => setNewItemPrice(e.target.value)}
-                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
                 />
               </div>
               <div className="md:col-span-1">
@@ -744,6 +745,32 @@ export default function TvEditorPanel({
                     }`}
                   >
                     {mode.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sky-200">Κάτω Ζώνη:</span>
+                {(
+                  [
+                    { id: 'cards', label: 'Κάρτες' },
+                    { id: 'vertical_loop', label: '↻ Λούπα Κάθετων' },
+                    { id: 'off', label: 'Κλειστή' },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdateLayoutPatch({ bottomStripMode: st.id as TvBottomStripMode })
+                    }
+                    className={`px-2 py-1 rounded font-bold border ${
+                      (layoutSettings.bottomStripMode || 'cards') === st.id
+                        ? 'bg-sky-400 text-[#07192c] border-sky-300'
+                        : 'bg-white/10 text-sky-100 border-white/15 hover:bg-white/20'
+                    }`}
+                  >
+                    {st.label}
                   </button>
                 ))}
               </div>
