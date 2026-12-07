@@ -125,6 +125,7 @@ function TvMenuBoardInner() {
   const [computedAutoScale, setComputedAutoScale] = useState<number>(1);
 
   const [activeCategories, setActiveCategories] = useState<string[]>(DEFAULT_TV_LAYOUTS[initialTv].categories);
+  const [tvOnlyCategories, setTvOnlyCategories] = useState<string[]>(DEFAULT_TV_LAYOUTS[initialTv].tvOnlyCategories || []);
   const [categoryOrderByCat, setCategoryOrderByCat] = useState<Record<string, Array<string | number>>>({});
   const [itemOverrides, setItemOverrides] = useState<Record<string, TvItemOverride>>({});
   const [showcasePhotos, setShowcasePhotos] = useState<TvShowcasePhoto[]>([]);
@@ -172,6 +173,9 @@ function TvMenuBoardInner() {
         Array.isArray(parsed?.categories) && parsed!.categories!.length > 0
           ? parsed!.categories!
           : f.categories
+      );
+      setTvOnlyCategories(
+        Array.isArray(parsed?.tvOnlyCategories) ? parsed!.tvOnlyCategories! : f.tvOnlyCategories || []
       );
       setCategoryOrderByCat(
         parsed?.categoryOrderByCat && typeof parsed.categoryOrderByCat === 'object'
@@ -225,6 +229,7 @@ function TvMenuBoardInner() {
   const getCurrentPayload = useCallback(
     (): TvSavedLayout => ({
       categories: activeCategories,
+      tvOnlyCategories,
       categoryOrderByCat,
       itemOverrides,
       showcasePhotos,
@@ -245,6 +250,7 @@ function TvMenuBoardInner() {
     }),
     [
       activeCategories,
+      tvOnlyCategories,
       categoryOrderByCat,
       itemOverrides,
       showcasePhotos,
@@ -265,9 +271,46 @@ function TvMenuBoardInner() {
     ]
   );
 
+  const persistToSupabaseNow = useCallback(
+    async (payloadToSave: TvSavedLayout, tvToSave: TvKey, successNote?: string) => {
+      writeLocalTvDraft(tvToSave, payloadToSave);
+      setIsSavingCloud(true);
+      try {
+        const { data: existingRow } = await supabase
+          .from('store_settings')
+          .select('tv_layouts')
+          .eq('id', 1)
+          .maybeSingle();
+        const mergedLayouts = {
+          ...(existingRow?.tv_layouts && typeof existingRow.tv_layouts === 'object'
+            ? existingRow.tv_layouts
+            : {}),
+          [tvToSave]: payloadToSave,
+        };
+
+        const { error } = await supabase
+          .from('store_settings')
+          .update({ tv_layouts: mergedLayouts })
+          .eq('id', 1);
+        if (error) {
+          alert('⚠️ Δεν αποθηκεύτηκε στη Supabase: ' + error.message);
+          return;
+        }
+        setDirtyFlag(false);
+        notify(successNote || `Αποθηκεύτηκε μόνιμα για TV ${tvToSave}!`);
+      } catch (err: any) {
+        alert('⚠️ Δεν αποθηκεύτηκε: ' + (err?.message || ''));
+      } finally {
+        setIsSavingCloud(false);
+      }
+    },
+    [notify, setDirtyFlag]
+  );
+
   const updateLayoutPatch = useCallback(
-    (patch: Partial<TvSavedLayout>) => {
+    (patch: Partial<TvSavedLayout>, saveImmediately = false) => {
       if (patch.categories) setActiveCategories(patch.categories);
+      if (patch.tvOnlyCategories) setTvOnlyCategories(patch.tvOnlyCategories);
       if (patch.categoryOrderByCat) setCategoryOrderByCat(patch.categoryOrderByCat);
       if (patch.itemOverrides) setItemOverrides(patch.itemOverrides);
       if (patch.showcasePhotos) setShowcasePhotos(patch.showcasePhotos);
@@ -289,8 +332,12 @@ function TvMenuBoardInner() {
       const fullPayload: TvSavedLayout = { ...getCurrentPayload(), ...patch };
       writeLocalTvDraft(tvScreen, fullPayload);
       setDirtyFlag(true);
+
+      if (saveImmediately) {
+        void persistToSupabaseNow(fullPayload, tvScreen);
+      }
     },
-    [getCurrentPayload, tvScreen, setDirtyFlag]
+    [getCurrentPayload, tvScreen, setDirtyFlag, persistToSupabaseNow]
   );
 
   const loadLayoutForTv = useCallback(
@@ -335,39 +382,7 @@ function TvMenuBoardInner() {
   );
 
   const saveLayoutToSupabase = async () => {
-    setIsSavingCloud(true);
-    try {
-      const currentPayload = getCurrentPayload();
-      writeLocalTvDraft(tvScreen, currentPayload);
-
-      const { data: existingRow } = await supabase
-        .from('store_settings')
-        .select('tv_layouts')
-        .eq('id', 1)
-        .maybeSingle();
-      const mergedLayouts = {
-        ...(existingRow?.tv_layouts && typeof existingRow.tv_layouts === 'object'
-          ? existingRow.tv_layouts
-          : {}),
-        [tvScreen]: currentPayload,
-      };
-
-      const { error } = await supabase
-        .from('store_settings')
-        .update({ tv_layouts: mergedLayouts })
-        .eq('id', 1);
-      if (error) {
-        alert('⚠️ Δεν αποθηκεύτηκε στη Supabase: ' + error.message);
-        return;
-      }
-
-      setDirtyFlag(false);
-      notify(`Αποθηκεύτηκε μόνιμα για TV ${tvScreen}!`);
-    } catch (err: any) {
-      alert('⚠️ Δεν αποθηκεύτηκε: ' + (err?.message || ''));
-    } finally {
-      setIsSavingCloud(false);
-    }
+    await persistToSupabaseNow(getCurrentPayload(), tvScreen);
   };
 
   useEffect(() => {
@@ -460,8 +475,12 @@ function TvMenuBoardInner() {
       const cat = (item.category || '').trim();
       if (cat) set.add(cat.toUpperCase());
     });
+    tvOnlyCategories.forEach((tc) => {
+      const cat = tc.toUpperCase().trim();
+      if (cat) set.add(cat);
+    });
     return Array.from(set);
-  }, [menuItems, categoryMap]);
+  }, [menuItems, categoryMap, tvOnlyCategories]);
 
   useEffect(() => {
     if (!selectedCategoryForItems && activeCategories.length > 0) {
@@ -507,7 +526,7 @@ function TvMenuBoardInner() {
     const next = [...activeCategories];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
-    updateLayoutPatch({ categories: next });
+    updateLayoutPatch({ categories: next }, true);
   };
 
   const addCategoryToScreen = (catUpper: string) => {
@@ -518,14 +537,42 @@ function TvMenuBoardInner() {
       return;
     }
     setSelectedCategoryForItems(normalized);
-    updateLayoutPatch({ categories: [...activeCategories, normalized] });
+    updateLayoutPatch({ categories: [...activeCategories, normalized] }, true);
+  };
+
+  const createTvOnlyCategory = (rawName: string) => {
+    const normalized = rawName.toUpperCase().trim();
+    if (!normalized) return;
+    const nextTvOnly = tvOnlyCategories.some(
+      (c) => c.toUpperCase().trim() === normalized
+    )
+      ? tvOnlyCategories
+      : [...tvOnlyCategories, normalized];
+
+    const nextActive = activeCategories.some(
+      (c) => c.toUpperCase().trim() === normalized
+    )
+      ? activeCategories
+      : [...activeCategories, normalized];
+
+    setSelectedCategoryForItems(normalized);
+    updateLayoutPatch(
+      {
+        tvOnlyCategories: nextTvOnly,
+        categories: nextActive,
+      },
+      true
+    );
   };
 
   const removeCategoryFromScreen = (catUpper: string) => {
     const normalized = catUpper.toUpperCase().trim();
-    updateLayoutPatch({
-      categories: activeCategories.filter((c) => c.toUpperCase().trim() !== normalized),
-    });
+    updateLayoutPatch(
+      {
+        categories: activeCategories.filter((c) => c.toUpperCase().trim() !== normalized),
+      },
+      true
+    );
   };
 
   const moveItemInCategory = (itemIndex: number, dir: -1 | 1) => {
@@ -645,8 +692,8 @@ function TvMenuBoardInner() {
     const fallback = DEFAULT_TV_LAYOUTS[tvScreen];
     clearLocalTvDraft(tvScreen);
     applyLayoutObject(tvScreen, fallback);
-    updateLayoutPatch(fallback);
-    notify('Επαναφορά προεπιλογών (πάτα Αποθήκευση Μόνιμα)');
+    updateLayoutPatch(fallback, true);
+    notify('Επαναφορά προεπιλογών');
   };
 
   const copy = COPY[lang];
@@ -662,6 +709,9 @@ function TvMenuBoardInner() {
     return activeCategories
       .map((cat) => {
         const normalized = cat.toUpperCase().trim();
+        const isTvOnly = tvOnlyCategories.some(
+          (tc) => tc.toUpperCase().trim() === normalized
+        );
         const filtered = menuItems.filter((item) => {
           if ((item.category || '').toUpperCase().trim() !== normalized) return false;
           return !itemOverrides[String(item.id)]?.hidden;
@@ -681,10 +731,11 @@ function TvMenuBoardInner() {
           key: normalized,
           title: translateCategory(normalized, lang, categoryMap),
           items: sortedItems,
+          isTvOnly,
         };
       })
-      .filter((sec) => sec.items.length > 0);
-  }, [activeCategories, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
+      .filter((sec) => sec.items.length > 0 || sec.isTvOnly);
+  }, [activeCategories, tvOnlyCategories, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
   const carouselSlides = useMemo(() => {
     if (showcasePhotos.length > 0) {
@@ -904,6 +955,8 @@ function TvMenuBoardInner() {
           lastSync={lastSync}
           onResetScreen={resetCurrentScreen}
           activeCategories={activeCategories}
+          tvOnlyCategories={tvOnlyCategories}
+          onCreateTvOnlyCategory={createTvOnlyCategory}
           availableToAdd={availableToAdd}
           onAddCategory={addCategoryToScreen}
           onMoveCategory={moveCategory}
@@ -1134,7 +1187,7 @@ function TvMenuBoardInner() {
                 >
                   {showCategoryTitles && (
                     <div
-                      className={`border-b px-2.5 py-0.5 ${
+                      className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 ${
                         isNightMode
                           ? 'bg-[#102b4f] border-amber-300/30'
                           : 'bg-[#f0f8ff] border-[#1e88e5]/70'
