@@ -179,7 +179,6 @@ export const COPY: Record<
     cities: {
       aalborg: string;
       lesvos: string;
-      athens: string;
     };
     tickerMessages: string[];
   }
@@ -201,7 +200,6 @@ export const COPY: Record<
     cities: {
       aalborg: 'Aalborg',
       lesvos: 'Lesvos',
-      athens: 'Athen',
     },
     tickerMessages: [
       'Velkommen til Hellas Aalborg • Ægte græsk gyros i hjertet af Aalborg',
@@ -226,7 +224,6 @@ export const COPY: Record<
     cities: {
       aalborg: 'Aalborg',
       lesvos: 'Lesvos',
-      athens: 'Athens',
     },
     tickerMessages: [
       'Welcome to Hellas Aalborg • Authentic Greek gyros in the heart of Aalborg',
@@ -251,7 +248,6 @@ export const COPY: Record<
     cities: {
       aalborg: 'Aalborg',
       lesvos: 'Λέσβος',
-      athens: 'Αθήνα',
     },
     tickerMessages: [
       'Καλώς ήρθατε στο Hellas Aalborg • Αυθεντικός ελληνικός γύρος στο Aalborg',
