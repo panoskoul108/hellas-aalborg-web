@@ -26,6 +26,8 @@ interface TvEditorPanelProps {
   lastSync: string;
   onResetScreen: () => void;
   activeCategories: string[];
+  tvOnlyCategories: string[];
+  onCreateTvOnlyCategory: (name: string) => void;
   availableToAdd: string[];
   onAddCategory: (cat: string) => void;
   onMoveCategory: (index: number, dir: -1 | 1) => void;
@@ -88,6 +90,8 @@ export default function TvEditorPanel({
   lastSync,
   onResetScreen,
   activeCategories,
+  tvOnlyCategories,
+  onCreateTvOnlyCategory,
   availableToAdd,
   onAddCategory,
   onMoveCategory,
@@ -113,6 +117,7 @@ export default function TvEditorPanel({
 }: TvEditorPanelProps) {
   const [editorTab, setEditorTab] = useState<'categories' | 'items' | 'photos' | 'display'>('categories');
   const [selectedPhotoSourceId, setSelectedPhotoSourceId] = useState<string>('');
+  const [newTvCategoryName, setNewTvCategoryName] = useState<string>('');
 
   const activeProduct =
     itemsInSelectedCategory.find((it) => String(it.id) === String(selectedProductIdForEdit)) || null;
@@ -120,6 +125,13 @@ export default function TvEditorPanel({
   const activeOverride: TvItemOverride = activeProduct
     ? itemOverrides[String(activeProduct.id)] || {}
     : {};
+
+  const handleAddTvOnly = () => {
+    const trimmed = newTvCategoryName.trim();
+    if (!trimmed) return;
+    onCreateTvOnlyCategory(trimmed);
+    setNewTvCategoryName('');
+  };
 
   return (
     <div className="relative bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl shrink-0">
@@ -231,10 +243,10 @@ export default function TvEditorPanel({
         </div>
 
         {editorTab === 'categories' && (
-          <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10">
+          <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-sky-200">
-                Κατηγορίες στην TV {tvScreen}:
+              <span className="font-bold text-sky-200">
+                Κατηγορίες στην TV {tvScreen} (πάτα Αποθήκευση Μόνιμα για συγχρονισμό στη βάση):
               </span>
               <select
                 defaultValue=""
@@ -255,38 +267,78 @@ export default function TvEditorPanel({
               </select>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2 bg-[#0b2540] p-2 rounded-lg border border-amber-300/25">
+              <span className="font-bold text-amber-200">Νέα κατηγορία ΜΟΝΟ για TV:</span>
+              <input
+                type="text"
+                placeholder="π.χ. LATE NIGHT SPECIAL"
+                value={newTvCategoryName}
+                onChange={(e) => setNewTvCategoryName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddTvOnly();
+                }}
+                className="bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1 text-white outline-none focus:border-amber-400 min-w-[200px]"
+              />
+              <button
+                type="button"
+                onClick={handleAddTvOnly}
+                className="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#07192c] font-black"
+              >
+                + Προσθήκη (TV Only)
+              </button>
+              {tvOnlyCategories.length > 0 && (
+                <span className="text-[11px] text-sky-200 ml-1">
+                  TV-only: <strong>{tvOnlyCategories.join(', ')}</strong>
+                </span>
+              )}
+            </div>
+
             <div className="flex flex-wrap gap-2">
-              {activeCategories.map((cat, idx) => (
-                <div
-                  key={cat}
-                  className="flex items-center gap-1.5 bg-[#0e2d4d] border border-sky-300/30 rounded-lg px-2.5 py-1 text-xs"
-                >
-                  <span className="font-bold text-white">{cat}</span>
-                  <button
-                    type="button"
-                    disabled={idx === 0}
-                    onClick={() => onMoveCategory(idx, -1)}
-                    className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200 font-bold"
+              {activeCategories.map((cat, idx) => {
+                const isTvOnly = tvOnlyCategories.some(
+                  (tc) => tc.toUpperCase().trim() === cat.toUpperCase().trim()
+                );
+                return (
+                  <div
+                    key={cat}
+                    className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1 text-xs ${
+                      isTvOnly
+                        ? 'bg-amber-500/15 border-amber-300/50'
+                        : 'bg-[#0e2d4d] border-sky-300/30'
+                    }`}
                   >
-                    ▲
-                  </button>
-                  <button
-                    type="button"
-                    disabled={idx === activeCategories.length - 1}
-                    onClick={() => onMoveCategory(idx, 1)}
-                    className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200 font-bold"
-                  >
-                    ▼
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveCategory(cat)}
-                    className="px-1.5 py-0.5 rounded bg-red-500/20 hover:bg-red-500/40 text-red-200 font-bold"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
+                    <span className="font-bold text-white">{cat}</span>
+                    {isTvOnly && (
+                      <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-300 text-[#07192c]">
+                        TV ONLY
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => onMoveCategory(idx, -1)}
+                      className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200 font-bold"
+                    >
+                      ▲
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === activeCategories.length - 1}
+                      onClick={() => onMoveCategory(idx, 1)}
+                      className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200 font-bold"
+                    >
+                      ▼
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveCategory(cat)}
+                      className="px-1.5 py-0.5 rounded bg-red-500/20 hover:bg-red-500/40 text-red-200 font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
