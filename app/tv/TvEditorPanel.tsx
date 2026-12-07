@@ -12,6 +12,7 @@ import {
   TvItemOverride,
   TvCustomCategoryItem,
   TvSavedLayout,
+  SUPABASE_IMAGE_URL,
 } from './tvTypes';
 
 interface TvEditorPanelProps {
@@ -62,6 +63,7 @@ interface TvEditorPanelProps {
   productsWithImages: any[];
   showcasePhotos: TvShowcasePhoto[];
   onAddPhotoFromProduct: (productId: string) => void;
+  onAddStandalonePhoto: (photo: Omit<TvShowcasePhoto, 'id'>) => void;
   onUpdatePhoto: (photoId: string, patch: Partial<TvShowcasePhoto>) => void;
   onRemovePhoto: (photoId: string) => void;
   layoutSettings: Pick<
@@ -122,6 +124,7 @@ export default function TvEditorPanel({
   productsWithImages,
   showcasePhotos,
   onAddPhotoFromProduct,
+  onAddStandalonePhoto,
   onUpdatePhoto,
   onRemovePhoto,
   layoutSettings,
@@ -130,6 +133,10 @@ export default function TvEditorPanel({
   const [editorTab, setEditorTab] = useState<'categories' | 'items' | 'photos' | 'display'>('categories');
   const [selectedPhotoSourceId, setSelectedPhotoSourceId] = useState<string>('');
   const [newTvCategoryName, setNewTvCategoryName] = useState<string>('');
+
+  const [standaloneLabel, setStandaloneLabel] = useState<string>('');
+  const [standalonePathOrUrl, setStandalonePathOrUrl] = useState<string>('');
+  const [standalonePrice, setStandalonePrice] = useState<string>('');
 
   const [newItemTitle, setNewItemTitle] = useState<string>('');
   const [newItemDesc, setNewItemDesc] = useState<string>('');
@@ -164,6 +171,29 @@ export default function TvEditorPanel({
     setNewItemDesc('');
     setNewItemPrice('');
     setNewItemBadge('NONE');
+  };
+
+  const handleCreateStandalonePhoto = () => {
+    const rawPath = standalonePathOrUrl.trim();
+    if (!rawPath) return;
+    const resolvedUrl =
+      rawPath.startsWith('http://') || rawPath.startsWith('https://') || rawPath.startsWith('/')
+        ? rawPath
+        : `${SUPABASE_IMAGE_URL}${rawPath}`;
+    const parsedPrice = standalonePrice.trim() ? Number(standalonePrice) : null;
+
+    onAddStandalonePhoto({
+      label: standaloneLabel.trim() || rawPath,
+      price: parsedPrice && !Number.isNaN(parsedPrice) && parsedPrice > 0 ? parsedPrice : null,
+      imageUrl: resolvedUrl,
+      xPercent: 12,
+      yPercent: 62,
+      size: 'lg',
+      showCaption: true,
+    });
+    setStandaloneLabel('');
+    setStandalonePathOrUrl('');
+    setStandalonePrice('');
   };
 
   return (
@@ -634,7 +664,7 @@ export default function TvEditorPanel({
           <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-sky-200">Προσθήκη φωτογραφίας:</span>
+                <span className="font-bold text-sky-200">Από προϊόν:</span>
                 <select
                   value={selectedPhotoSourceId}
                   onChange={(e) => setSelectedPhotoSourceId(e.target.value)}
@@ -671,6 +701,53 @@ export default function TvEditorPanel({
                   ? 'Σύρε κάρτα ή γωνία ↘ για μέγεθος'
                   : 'Ενεργοποίηση Drag & Resize'}
               </button>
+            </div>
+
+            {/* Προσθήκη εικόνας εκτός προϊόντων (αρχείο Storage ή URL) */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-[#0b2540] p-2.5 rounded-xl border border-amber-300/25 items-end">
+              <div className="md:col-span-3">
+                <span className="block text-[10px] font-bold text-amber-200 mb-1">
+                  Τίτλος κάρτας (εκτός προϊόντων)
+                </span>
+                <input
+                  type="text"
+                  placeholder="π.χ. Gyros i Pita / Skepasti / Pita Club"
+                  value={standaloneLabel}
+                  onChange={(e) => setStandaloneLabel(e.target.value)}
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
+                />
+              </div>
+              <div className="md:col-span-5">
+                <span className="block text-[10px] font-bold text-sky-200 mb-1">
+                  Αρχείο στο Storage (menu-images) ή πλήρες URL
+                </span>
+                <input
+                  type="text"
+                  placeholder="π.χ. gyros-infographic.jpg ή https://..."
+                  value={standalonePathOrUrl}
+                  onChange={(e) => setStandalonePathOrUrl(e.target.value)}
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <span className="block text-[10px] font-bold text-sky-200 mb-1">Τιμή (προαιρετικό)</span>
+                <input
+                  type="number"
+                  placeholder="-"
+                  value={standalonePrice}
+                  onChange={(e) => setStandalonePrice(e.target.value)}
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                />
+              </div>
+              <div className="md:col-span-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleCreateStandalonePhoto}
+                  className="w-full px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#07192c] font-black"
+                >
+                  + Προσθήκη Εικόνας
+                </button>
+              </div>
             </div>
 
             {showcasePhotos.length > 0 && (
