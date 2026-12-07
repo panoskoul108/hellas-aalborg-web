@@ -7,6 +7,7 @@ import { translateCategory, translateDay } from '../utils/orderTranslations';
 import TvEditorPanel from './TvEditorPanel';
 import TvShowcaseCard from './TvShowcaseCard';
 import TvStoreSidebar from './TvStoreSidebar';
+import TvCarouselView, { TvCarouselSlide } from './TvCarouselView';
 import { useTvWeatherAndWakeLock } from './useTvWeatherAndWakeLock';
 import {
   SUPABASE_IMAGE_URL,
@@ -48,6 +49,17 @@ function parseTvParam(rawTv: string | null): TvKey {
   if (rawTv === '2') return '2';
   if (rawTv === '3') return '3';
   return '1';
+}
+
+function isExtraChargeCategoryKey(categoryKey: string): boolean {
+  const upper = categoryKey.toUpperCase().trim();
+  return (
+    upper.includes('EXTRA') ||
+    upper.includes('EKSTRA') ||
+    upper.includes('TILKØB') ||
+    upper.includes('ADDON') ||
+    upper.includes('ADD-ON')
+  );
 }
 
 function renderTopBadgeTag(badge: TvBadgeType, isNightMode: boolean) {
@@ -811,12 +823,13 @@ function TvMenuBoardInner() {
           items: sortedItems,
           customRows,
           isTvOnly,
+          isExtraCharge: isExtraChargeCategoryKey(normalized),
         };
       })
       .filter((sec) => sec.items.length > 0 || sec.customRows.length > 0 || sec.isTvOnly);
   }, [activeCategories, tvOnlyCategories, tvCustomItems, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
-  const carouselSlides = useMemo(() => {
+  const carouselSlides: TvCarouselSlide[] = useMemo(() => {
     if (showcasePhotos.length > 0) {
       return showcasePhotos.map((ph) => ({
         id: ph.id,
@@ -952,9 +965,6 @@ function TvMenuBoardInner() {
   const rootBgClass = isNightMode
     ? 'bg-gradient-to-b from-[#061121] via-[#09182e] to-[#06101f] text-white'
     : 'bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48]';
-
-  const activeSlide =
-    carouselSlides.length > 0 ? carouselSlides[carouselIdx % carouselSlides.length] : null;
 
   return (
     <div
@@ -1173,73 +1183,16 @@ function TvMenuBoardInner() {
             {copy.loading}
           </div>
         ) : tvScreen === '3' ? (
-          <div
-            onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)}
-            className="relative w-full h-full overflow-hidden bg-black"
-          >
-            {activeSlide ? (
-              <>
-                <img
-                  src={activeSlide.imageUrl}
-                  alt={activeSlide.title}
-                  className="w-full h-full object-cover object-center transition-all duration-500"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/90 via-black/45 to-transparent"
-                />
-                <div className="absolute inset-x-0 bottom-0 z-10 px-6 lg:px-10 py-5 flex items-end justify-between gap-6 text-white">
-                  <h2 className="text-3xl lg:text-5xl font-black tracking-tight leading-tight drop-shadow-md">
-                    {activeSlide.title}
-                  </h2>
-                  {typeof activeSlide.price === 'number' && activeSlide.price > 0 && (
-                    <span className="text-3xl lg:text-5xl font-black text-amber-300 whitespace-nowrap drop-shadow-md">
-                      {activeSlide.price} DKK
-                    </span>
-                  )}
-                </div>
-
-                {editorOpen && carouselSlides.length > 1 && (
-                  <div className="absolute top-3 right-3 z-20 flex items-center gap-2 bg-black/70 backdrop-blur-xs px-3 py-1.5 rounded-xl text-xs text-white">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCarouselIdx(
-                          (prev) => (prev - 1 + carouselSlides.length) % carouselSlides.length
-                        );
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold"
-                    >
-                      ◀
-                    </button>
-                    <span className="font-bold">
-                      {(carouselIdx % carouselSlides.length) + 1} / {carouselSlides.length}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCarouselIdx((prev) => (prev + 1) % carouselSlides.length);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold"
-                    >
-                      ▶
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="h-full flex flex-col items-center justify-center text-white/80">
-                <p className="text-lg font-bold">
-                  Δεν βρέθηκαν φωτογραφίες προϊόντων για το Carousel.
-                </p>
-                <p className="text-xs mt-1">
-                  Πάτησε <strong>E</strong> για να ανοίξεις το panel.
-                </p>
-              </div>
-            )}
-          </div>
+          <TvCarouselView
+            slides={carouselSlides}
+            activeIndex={carouselIdx}
+            editorOpen={editorOpen}
+            onToggleEditor={() => setEditorOpen((p) => !p)}
+            onPrev={() =>
+              setCarouselIdx((prev) => (prev - 1 + carouselSlides.length) % carouselSlides.length)
+            }
+            onNext={() => setCarouselIdx((prev) => (prev + 1) % carouselSlides.length)}
+          />
         ) : visibleSections.length === 0 && !showStoreCard ? (
           <div className="h-full flex flex-col items-center justify-center gap-1 opacity-80">
             <p className="text-base font-bold">{copy.empty}</p>
@@ -1282,6 +1235,8 @@ function TvMenuBoardInner() {
                     className={`break-inside-avoid rounded-xl border overflow-hidden ${
                       isNightMode
                         ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
+                        : group.isExtraCharge
+                        ? 'bg-[#f8fcff] backdrop-blur-xs border-[#1976d2]/60 shadow-[0_4px_14px_rgba(21,101,192,0.09)]'
                         : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.06)]'
                     }`}
                   >
@@ -1290,6 +1245,8 @@ function TvMenuBoardInner() {
                         className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 ${
                           isNightMode
                             ? 'bg-[#102b4f] border-amber-300/30'
+                            : group.isExtraCharge
+                            ? 'bg-[#e3f2fd] border-[#1565c0]'
                             : 'bg-[#f0f8ff] border-[#1e88e5]/70'
                         }`}
                       >
@@ -1300,6 +1257,17 @@ function TvMenuBoardInner() {
                         >
                           {group.title}
                         </h2>
+                        {group.isExtraCharge && (
+                          <span
+                            className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded ${
+                              isNightMode
+                                ? 'bg-amber-300 text-[#07192c]'
+                                : 'bg-[#1565c0] text-white'
+                            }`}
+                          >
+                            + ADD-ON
+                          </span>
+                        )}
                       </div>
                     )}
                     <div
@@ -1321,6 +1289,11 @@ function TvMenuBoardInner() {
                           const hoverClass = isNightMode
                             ? 'hover:bg-white/[0.08]'
                             : 'hover:bg-[#f4faff]';
+
+                          const formattedPrice =
+                            group.isExtraCharge && row.price > 0
+                              ? `+${row.price} DKK`
+                              : `${row.price} DKK`;
 
                           return (
                             <div
@@ -1370,7 +1343,7 @@ function TvMenuBoardInner() {
                                     isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
                                   }`}
                                 >
-                                  {row.price} DKK
+                                  {formattedPrice}
                                 </span>
                               </div>
                             </div>
