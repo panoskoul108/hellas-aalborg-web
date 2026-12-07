@@ -703,7 +703,6 @@ export default function TvEditorPanel({
               </button>
             </div>
 
-            {/* Προσθήκη εικόνας εκτός προϊόντων (αρχείο Storage ή URL) */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-[#0b2540] p-2.5 rounded-xl border border-amber-300/25 items-end">
               <div className="md:col-span-3">
                 <span className="block text-[10px] font-bold text-amber-200 mb-1">
@@ -892,7 +891,7 @@ export default function TvEditorPanel({
 
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sky-200">Μέγεθος:</span>
-                {[80, 90, 100, 115, 130].map((pct) => (
+                {[80, 90, 100, 105, 110, 115, 130].map((pct) => (
                   <button
                     key={pct}
                     type="button"
