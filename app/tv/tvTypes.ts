@@ -6,10 +6,11 @@ export const SUPABASE_IMAGE_URL =
 export const TAKEAWAY_ORDER_URL = 'https://hellasaalborg.dk';
 export const LOGO_SRC = '/logo.png';
 
-export type TvKey = '1' | '2';
+export type TvKey = '1' | '2' | '3';
 export type LangKey = 'da' | 'en' | 'el';
 export type CardScaleSize = 'sm' | 'md' | 'lg' | 'xl';
 export type TvBadgeType = 'NONE' | 'POPULAR' | 'BESTSELLER' | 'NEW';
+export type TvThemeMode = 'day' | 'night' | 'auto_22';
 
 export interface TvShowcasePhoto {
   id: string;
@@ -33,20 +34,34 @@ export interface TvItemOverride {
   badge?: TvBadgeType;
 }
 
+export interface TvCustomCategoryItem {
+  id: string;
+  title: string;
+  desc?: string;
+  price: number;
+  strikePrice?: number | null;
+  badge?: TvBadgeType;
+}
+
 export interface TvSavedLayout {
   categories: string[];
+  tvOnlyCategories?: string[];
+  tvCustomItems?: Record<string, TvCustomCategoryItem[]>;
   categoryOrderByCat?: Record<string, Array<string | number>>;
   itemOverrides?: Record<string, TvItemOverride>;
   showcasePhotos?: TvShowcasePhoto[];
   lang: LangKey;
   fontScalePercent: number;
   autoFit?: boolean;
+  themeMode?: TvThemeMode;
+  carouselIntervalSec?: number;
   columnsCount: 1 | 2 | 3;
   showHeader: boolean;
   showCategoryTitles: boolean;
   showDescriptions: boolean;
   showStoreCard: boolean;
   showBottomBar: boolean;
+  showWeatherCycle?: boolean;
   alertBannerText?: string;
   showAlertBanner?: boolean;
 }
@@ -79,35 +94,67 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
       'VEGETERIAN PITA',
       'KOMBO TILBUD',
     ],
+    tvOnlyCategories: [],
+    tvCustomItems: {},
     categoryOrderByCat: {},
     itemOverrides: {},
     showcasePhotos: [],
     lang: 'da',
     fontScalePercent: 100,
     autoFit: false,
+    themeMode: 'day',
+    carouselIntervalSec: 7,
     columnsCount: 3,
     showHeader: true,
     showCategoryTitles: true,
     showDescriptions: true,
     showStoreCard: false,
     showBottomBar: true,
+    showWeatherCycle: false,
     alertBannerText: '',
     showAlertBanner: false,
   },
   '2': {
     categories: ['DIPS', 'TILBEHØR', 'SODAVAND', 'ØL'],
+    tvOnlyCategories: [],
+    tvCustomItems: {},
     categoryOrderByCat: {},
     itemOverrides: {},
     showcasePhotos: [],
     lang: 'da',
     fontScalePercent: 100,
     autoFit: false,
+    themeMode: 'day',
+    carouselIntervalSec: 7,
     columnsCount: 2,
     showHeader: false,
     showCategoryTitles: true,
     showDescriptions: true,
     showStoreCard: true,
     showBottomBar: true,
+    showWeatherCycle: true,
+    alertBannerText: '',
+    showAlertBanner: false,
+  },
+  '3': {
+    categories: ['GYROS PITA', 'SPECIAL PITA', 'PITA CLUB', 'DOBBELT INDBAGT PITA'],
+    tvOnlyCategories: [],
+    tvCustomItems: {},
+    categoryOrderByCat: {},
+    itemOverrides: {},
+    showcasePhotos: [],
+    lang: 'da',
+    fontScalePercent: 100,
+    autoFit: false,
+    themeMode: 'night',
+    carouselIntervalSec: 6,
+    columnsCount: 2,
+    showHeader: false,
+    showCategoryTitles: false,
+    showDescriptions: false,
+    showStoreCard: false,
+    showBottomBar: false,
+    showWeatherCycle: false,
     alertBannerText: '',
     showAlertBanner: false,
   },
@@ -128,6 +175,11 @@ export const COPY: Record<
     empty: string;
     hoursLabel: string;
     closedToday: string;
+    nowWord: string;
+    cities: {
+      aalborg: string;
+      lesvos: string;
+    };
     tickerMessages: string[];
   }
 > = {
@@ -144,6 +196,11 @@ export const COPY: Record<
     empty: 'Ingen aktive kategorier på denne skærm.',
     hoursLabel: 'I dag',
     closedToday: 'Lukket i dag',
+    nowWord: 'nu',
+    cities: {
+      aalborg: 'Aalborg',
+      lesvos: 'Lesvos',
+    },
     tickerMessages: [
       'Velkommen til Hellas Aalborg • Ægte græsk gyros i hjertet af Aalborg',
       `Bestil Takeaway nemt på ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tlf. ${STORE_CONTACT.phone}`,
@@ -163,6 +220,11 @@ export const COPY: Record<
     empty: 'No active categories on this screen.',
     hoursLabel: 'Today',
     closedToday: 'Closed today',
+    nowWord: 'now',
+    cities: {
+      aalborg: 'Aalborg',
+      lesvos: 'Lesvos',
+    },
     tickerMessages: [
       'Welcome to Hellas Aalborg • Authentic Greek gyros in the heart of Aalborg',
       `Order Takeaway easily at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
@@ -182,6 +244,11 @@ export const COPY: Record<
     empty: 'Δεν υπάρχουν ενεργές κατηγορίες σε αυτή την οθόνη.',
     hoursLabel: 'Σήμερα',
     closedToday: 'Κλειστά σήμερα',
+    nowWord: 'τώρα',
+    cities: {
+      aalborg: 'Aalborg',
+      lesvos: 'Λέσβος',
+    },
     tickerMessages: [
       'Καλώς ήρθατε στο Hellas Aalborg • Αυθεντικός ελληνικός γύρος στο Aalborg',
       `Παραγγελίες Takeaway στο ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
@@ -190,8 +257,17 @@ export const COPY: Record<
   },
 };
 
+export function resolveIsNightMode(themeMode?: TvThemeMode, now: Date = new Date()): boolean {
+  if (themeMode === 'night') return true;
+  if (themeMode === 'auto_22') {
+    const h = now.getHours();
+    return h >= 22 || h < 5;
+  }
+  return false;
+}
+
 export function getTvStorageKey(tv: TvKey) {
-  return `hellas_tv_live_layout_v9_${tv}`;
+  return `hellas_tv_live_layout_v11_${tv}`;
 }
 
 export function readLocalTvDraft(tv: TvKey): Partial<TvSavedLayout> | null {
