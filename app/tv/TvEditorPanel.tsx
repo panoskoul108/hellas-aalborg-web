@@ -9,6 +9,7 @@ import {
   TvThemeMode,
   TvShowcasePhoto,
   TvItemOverride,
+  TvCustomCategoryItem,
   TvSavedLayout,
 } from './tvTypes';
 
@@ -36,6 +37,12 @@ interface TvEditorPanelProps {
   selectedCategoryForItems: string;
   onSelectCategoryForItems: (cat: string) => void;
   itemsInSelectedCategory: any[];
+  customItemsInSelectedCategory: TvCustomCategoryItem[];
+  onAddCustomItemToCategory: (
+    cat: string,
+    item: Omit<TvCustomCategoryItem, 'id'>
+  ) => void;
+  onRemoveCustomItemFromCategory: (cat: string, itemId: string) => void;
   selectedProductIdForEdit: string;
   onSelectProductIdForEdit: (id: string) => void;
   onMoveItemInCategory: (index: number, dir: -1 | 1) => void;
@@ -73,7 +80,7 @@ interface TvEditorPanelProps {
     | 'alertBannerText'
     | 'showAlertBanner'
   >;
-  onUpdateLayoutPatch: (patch: Partial<TvSavedLayout>) => void;
+  onUpdateLayoutPatch: (patch: Partial<TvSavedLayout>, saveImmediately?: boolean) => void;
 }
 
 export default function TvEditorPanel({
@@ -100,6 +107,9 @@ export default function TvEditorPanel({
   selectedCategoryForItems,
   onSelectCategoryForItems,
   itemsInSelectedCategory,
+  customItemsInSelectedCategory,
+  onAddCustomItemToCategory,
+  onRemoveCustomItemFromCategory,
   selectedProductIdForEdit,
   onSelectProductIdForEdit,
   onMoveItemInCategory,
@@ -119,6 +129,11 @@ export default function TvEditorPanel({
   const [selectedPhotoSourceId, setSelectedPhotoSourceId] = useState<string>('');
   const [newTvCategoryName, setNewTvCategoryName] = useState<string>('');
 
+  const [newItemTitle, setNewItemTitle] = useState<string>('');
+  const [newItemDesc, setNewItemDesc] = useState<string>('');
+  const [newItemPrice, setNewItemPrice] = useState<string>('');
+  const [newItemBadge, setNewItemBadge] = useState<TvBadgeType>('NONE');
+
   const activeProduct =
     itemsInSelectedCategory.find((it) => String(it.id) === String(selectedProductIdForEdit)) || null;
   const activeFields = activeProduct ? getItemFields(activeProduct) : null;
@@ -131,6 +146,22 @@ export default function TvEditorPanel({
     if (!trimmed) return;
     onCreateTvOnlyCategory(trimmed);
     setNewTvCategoryName('');
+  };
+
+  const handleCreateCustomItem = () => {
+    const titleTrim = newItemTitle.trim();
+    const priceNum = Number(newItemPrice);
+    if (!titleTrim || !selectedCategoryForItems || Number.isNaN(priceNum) || priceNum < 0) return;
+    onAddCustomItemToCategory(selectedCategoryForItems, {
+      title: titleTrim,
+      desc: newItemDesc.trim(),
+      price: priceNum,
+      badge: newItemBadge,
+    });
+    setNewItemTitle('');
+    setNewItemDesc('');
+    setNewItemPrice('');
+    setNewItemBadge('NONE');
   };
 
   return (
@@ -246,7 +277,7 @@ export default function TvEditorPanel({
           <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-sky-200">
-                Κατηγορίες στην TV {tvScreen} (πάτα Αποθήκευση Μόνιμα για συγχρονισμό στη βάση):
+                Κατηγορίες στην TV {tvScreen} (αποθηκεύονται αυτόματα):
               </span>
               <select
                 defaultValue=""
@@ -271,7 +302,7 @@ export default function TvEditorPanel({
               <span className="font-bold text-amber-200">Νέα κατηγορία ΜΟΝΟ για TV:</span>
               <input
                 type="text"
-                placeholder="π.χ. LATE NIGHT SPECIAL"
+                placeholder="π.χ. EXTRAS ή LATE NIGHT SPECIAL"
                 value={newTvCategoryName}
                 onChange={(e) => setNewTvCategoryName(e.target.value)}
                 onKeyDown={(e) => {
@@ -359,71 +390,156 @@ export default function TvEditorPanel({
                 ))}
               </select>
 
-              <label className="font-bold text-sky-200 ml-2">Προϊόν (μόνο TV):</label>
-              <select
-                value={selectedProductIdForEdit}
-                onChange={(e) => onSelectProductIdForEdit(e.target.value)}
-                className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 font-semibold outline-none max-w-xs"
-              >
-                {itemsInSelectedCategory.map((item) => (
-                  <option key={item.id} value={String(item.id)}>
-                    {getItemFields(item).title}
-                  </option>
-                ))}
-              </select>
+              {itemsInSelectedCategory.length > 0 && (
+                <>
+                  <label className="font-bold text-sky-200 ml-2">Υπάρχον προϊόν (TV):</label>
+                  <select
+                    value={selectedProductIdForEdit}
+                    onChange={(e) => onSelectProductIdForEdit(e.target.value)}
+                    className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 font-semibold outline-none max-w-xs"
+                  >
+                    {itemsInSelectedCategory.map((item) => (
+                      <option key={item.id} value={String(item.id)}>
+                        {getItemFields(item).title}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {itemsInSelectedCategory.map((item, idx) => {
-                const f = getItemFields(item);
-                return (
+            {/* Προσθήκη νέου προϊόντος/γραμμής ΜΟΝΟ για την TV μέσα στην επιλεγμένη κατηγορία */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-[#0b2540] p-2.5 rounded-xl border border-amber-300/30 items-end">
+              <div className="md:col-span-3">
+                <span className="block text-[10px] font-bold text-amber-200 mb-1">
+                  Νέο στοιχείο σε «{selectedCategoryForItems || 'Κατηγορία'}» (TV Only)
+                </span>
+                <input
+                  type="text"
+                  placeholder="π.χ. Ekstra Feta ή Hvidløgsolie"
+                  value={newItemTitle}
+                  onChange={(e) => setNewItemTitle(e.target.value)}
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
+                />
+              </div>
+              <div className="md:col-span-4">
+                <span className="block text-[10px] font-bold text-sky-200 mb-1">Περιγραφή (προαιρετικό)</span>
+                <input
+                  type="text"
+                  placeholder="σύντομη περιγραφή"
+                  value={newItemDesc}
+                  onChange={(e) => setNewItemDesc(e.target.value)}
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <span className="block text-[10px] font-bold text-sky-200 mb-1">Τιμή (DKK)</span>
+                <input
+                  type="number"
+                  placeholder="15"
+                  value={newItemPrice}
+                  onChange={(e) => setNewItemPrice(e.target.value)}
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                />
+              </div>
+              <div className="md:col-span-1">
+                <span className="block text-[10px] font-bold text-sky-200 mb-1">Badge</span>
+                <select
+                  value={newItemBadge}
+                  onChange={(e) => setNewItemBadge(e.target.value as TvBadgeType)}
+                  className="w-full bg-[#07192c] border border-sky-400/35 rounded-lg px-1.5 py-1.5 text-white outline-none"
+                >
+                  <option value="NONE">-</option>
+                  <option value="POPULAR">POPULAR</option>
+                  <option value="BESTSELLER">BESTSELLER</option>
+                  <option value="NEW">NEW</option>
+                </select>
+              </div>
+              <div className="md:col-span-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleCreateCustomItem}
+                  className="w-full px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#07192c] font-black"
+                >
+                  + Προσθήκη στην TV
+                </button>
+              </div>
+            </div>
+
+            {customItemsInSelectedCategory.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {customItemsInSelectedCategory.map((cItem) => (
                   <div
-                    key={item.id}
-                    className={`flex items-center gap-1 rounded-lg px-2 py-1 border ${
-                      f.hidden
-                        ? 'bg-slate-800/80 text-slate-400 border-slate-600'
-                        : 'bg-[#0e2d4d] text-white border-sky-400/30'
-                    }`}
+                    key={cItem.id}
+                    className="flex items-center gap-1.5 bg-amber-500/15 border border-amber-300/40 rounded-lg px-2.5 py-1 text-white"
                   >
+                    <span className="font-bold">{cItem.title}</span>
+                    <span className="text-amber-200 font-extrabold">{cItem.price} DKK</span>
                     <button
                       type="button"
-                      onClick={() => onSelectProductIdForEdit(String(item.id))}
-                      className={`font-semibold text-left ${f.hidden ? 'line-through' : ''}`}
+                      onClick={() => onRemoveCustomItemFromCategory(selectedCategoryForItems, cItem.id)}
+                      className="px-1.5 rounded bg-red-500/25 hover:bg-red-500/45 text-red-200 font-bold"
                     >
-                      {f.title}
-                    </button>
-                    {f.badge !== 'NONE' && (
-                      <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-sky-400 text-[#07192c]">
-                        {f.badge}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => onMoveItemInCategory(idx, -1)}
-                      className="px-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200"
-                    >
-                      ▲
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === itemsInSelectedCategory.length - 1}
-                      onClick={() => onMoveItemInCategory(idx, 1)}
-                      className="px-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200"
-                    >
-                      ▼
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onUpdateItemOverride(item.id, { hidden: !f.hidden })}
-                      className="px-1.5 rounded bg-white/10 hover:bg-white/20 text-amber-200 font-bold"
-                    >
-                      {f.hidden ? '👁' : '✕'}
+                      ✕
                     </button>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            )}
+
+            {itemsInSelectedCategory.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {itemsInSelectedCategory.map((item, idx) => {
+                  const f = getItemFields(item);
+                  return (
+                    <div
+                      key={item.id}
+                      className={`flex items-center gap-1 rounded-lg px-2 py-1 border ${
+                        f.hidden
+                          ? 'bg-slate-800/80 text-slate-400 border-slate-600'
+                          : 'bg-[#0e2d4d] text-white border-sky-400/30'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectProductIdForEdit(String(item.id))}
+                        className={`font-semibold text-left ${f.hidden ? 'line-through' : ''}`}
+                      >
+                        {f.title}
+                      </button>
+                      {f.badge !== 'NONE' && (
+                        <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-sky-400 text-[#07192c]">
+                          {f.badge}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => onMoveItemInCategory(idx, -1)}
+                        className="px-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200"
+                      >
+                        ▲
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === itemsInSelectedCategory.length - 1}
+                        onClick={() => onMoveItemInCategory(idx, 1)}
+                        className="px-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sky-200"
+                      >
+                        ▼
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateItemOverride(item.id, { hidden: !f.hidden })}
+                        className="px-1.5 rounded bg-white/10 hover:bg-white/20 text-amber-200 font-bold"
+                      >
+                        {f.hidden ? '👁' : '✕'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {activeProduct && activeFields && (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 bg-[#0b2540] p-2.5 rounded-xl border border-sky-400/25 items-end">
