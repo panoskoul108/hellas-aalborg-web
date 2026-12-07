@@ -719,8 +719,17 @@ function TvMenuBoardInner() {
     notify(
       tvScreen === '3'
         ? 'Προστέθηκε στο Carousel!'
-        : 'Προστέθηκε κάρτα — σύρε τη ή τράβα τη γωνία ↘'
+        : 'Προστέθηκε κάρτα!'
     );
+  };
+
+  const addStandalonePhoto = (photo: Omit<TvShowcasePhoto, 'id'>) => {
+    const newCard: TvShowcasePhoto = {
+      id: `photo_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ...photo,
+    };
+    updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] }, true);
+    notify('Προστέθηκε εικόνα στην TV!');
   };
 
   const updateShowcasePhoto = (photoId: string, patch: Partial<TvShowcasePhoto>) => {
@@ -1083,6 +1092,7 @@ function TvMenuBoardInner() {
           productsWithImages={productsWithImages}
           showcasePhotos={showcasePhotos}
           onAddPhotoFromProduct={addShowcasePhotoFromProduct}
+          onAddStandalonePhoto={addStandalonePhoto}
           onUpdatePhoto={updateShowcasePhoto}
           onRemovePhoto={removeShowcasePhoto}
           layoutSettings={{
