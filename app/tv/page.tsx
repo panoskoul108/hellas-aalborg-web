@@ -22,6 +22,7 @@ import {
   TvThemeMode,
   TvShowcasePhoto,
   TvItemOverride,
+  TvCustomCategoryItem,
   TvSavedLayout,
   CategoryTranslationRow,
   readLocalTvDraft,
@@ -114,6 +115,7 @@ function TvMenuBoardInner() {
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const hasUnsavedRef = useRef<boolean>(false);
+  const loadedTvRef = useRef<TvKey | null>(null);
   const [lastSync, setLastSync] = useState('');
 
   const [editorOpen, setEditorOpen] = useState<boolean>(searchParams.get('edit') === '1');
@@ -126,6 +128,9 @@ function TvMenuBoardInner() {
 
   const [activeCategories, setActiveCategories] = useState<string[]>(DEFAULT_TV_LAYOUTS[initialTv].categories);
   const [tvOnlyCategories, setTvOnlyCategories] = useState<string[]>(DEFAULT_TV_LAYOUTS[initialTv].tvOnlyCategories || []);
+  const [tvCustomItems, setTvCustomItems] = useState<Record<string, TvCustomCategoryItem[]>>(
+    DEFAULT_TV_LAYOUTS[initialTv].tvCustomItems || {}
+  );
   const [categoryOrderByCat, setCategoryOrderByCat] = useState<Record<string, Array<string | number>>>({});
   const [itemOverrides, setItemOverrides] = useState<Record<string, TvItemOverride>>({});
   const [showcasePhotos, setShowcasePhotos] = useState<TvShowcasePhoto[]>([]);
@@ -176,6 +181,11 @@ function TvMenuBoardInner() {
       );
       setTvOnlyCategories(
         Array.isArray(parsed?.tvOnlyCategories) ? parsed!.tvOnlyCategories! : f.tvOnlyCategories || []
+      );
+      setTvCustomItems(
+        parsed?.tvCustomItems && typeof parsed.tvCustomItems === 'object'
+          ? parsed.tvCustomItems
+          : f.tvCustomItems || {}
       );
       setCategoryOrderByCat(
         parsed?.categoryOrderByCat && typeof parsed.categoryOrderByCat === 'object'
@@ -230,6 +240,7 @@ function TvMenuBoardInner() {
     (): TvSavedLayout => ({
       categories: activeCategories,
       tvOnlyCategories,
+      tvCustomItems,
       categoryOrderByCat,
       itemOverrides,
       showcasePhotos,
@@ -251,6 +262,7 @@ function TvMenuBoardInner() {
     [
       activeCategories,
       tvOnlyCategories,
+      tvCustomItems,
       categoryOrderByCat,
       itemOverrides,
       showcasePhotos,
@@ -311,6 +323,7 @@ function TvMenuBoardInner() {
     (patch: Partial<TvSavedLayout>, saveImmediately = false) => {
       if (patch.categories) setActiveCategories(patch.categories);
       if (patch.tvOnlyCategories) setTvOnlyCategories(patch.tvOnlyCategories);
+      if (patch.tvCustomItems) setTvCustomItems(patch.tvCustomItems);
       if (patch.categoryOrderByCat) setCategoryOrderByCat(patch.categoryOrderByCat);
       if (patch.itemOverrides) setItemOverrides(patch.itemOverrides);
       if (patch.showcasePhotos) setShowcasePhotos(patch.showcasePhotos);
@@ -344,6 +357,11 @@ function TvMenuBoardInner() {
     async (tv: TvKey, overrideLang?: LangKey) => {
       if (hasUnsavedRef.current) return;
 
+      const localDraft = readLocalTvDraft(tv);
+      if (localDraft && Array.isArray(localDraft.categories) && localDraft.categories.length > 0) {
+        applyLayoutObject(tv, localDraft, overrideLang);
+      }
+
       try {
         const { data, error } = await supabase
           .from('store_settings')
@@ -352,16 +370,26 @@ function TvMenuBoardInner() {
           .maybeSingle();
         if (!error && data?.tv_layouts && data.tv_layouts[tv]) {
           const cloudLayout = data.tv_layouts[tv] as Partial<TvSavedLayout>;
-          applyLayoutObject(tv, cloudLayout, overrideLang);
-          writeLocalTvDraft(tv, {
+          const merged = {
             ...DEFAULT_TV_LAYOUTS[tv],
             ...cloudLayout,
+            ...(localDraft || {}),
+            categories:
+              Array.isArray(localDraft?.categories) && localDraft.categories.length > 0
+                ? localDraft.categories
+                : Array.isArray(cloudLayout.categories) && cloudLayout.categories.length > 0
+                ? cloudLayout.categories
+                : DEFAULT_TV_LAYOUTS[tv].categories,
             showBottomBar:
-              typeof cloudLayout.showBottomBar === 'boolean'
-                ? cloudLayout.showBottomBar
+              typeof (localDraft?.showBottomBar ?? cloudLayout.showBottomBar) === 'boolean'
+                ? Boolean(localDraft?.showBottomBar ?? cloudLayout.showBottomBar)
                 : DEFAULT_TV_LAYOUTS[tv].showBottomBar,
-            showWeatherCycle: tv === '2' ? true : Boolean(cloudLayout.showWeatherCycle),
-          });
+            showWeatherCycle:
+              tv === '2'
+                ? true
+                : Boolean(localDraft?.showWeatherCycle ?? cloudLayout.showWeatherCycle),
+          };
+          applyLayoutObject(tv, merged, overrideLang);
           setDirtyFlag(false);
           return;
         }
@@ -369,13 +397,9 @@ function TvMenuBoardInner() {
         // Fallback
       }
 
-      const localDraft = readLocalTvDraft(tv);
-      if (localDraft) {
-        applyLayoutObject(tv, localDraft, overrideLang);
-        return;
+      if (!localDraft) {
+        applyLayoutObject(tv, null, overrideLang);
       }
-
-      applyLayoutObject(tv, null, overrideLang);
       setDirtyFlag(false);
     },
     [applyLayoutObject, setDirtyFlag]
@@ -393,12 +417,16 @@ function TvMenuBoardInner() {
         ? nextLangParam
         : undefined;
 
-    setTvScreen(nextTv);
-    setDirtyFlag(false);
-    loadLayoutForTv(nextTv, nextLang);
+    if (loadedTvRef.current !== nextTv) {
+      loadedTvRef.current = nextTv;
+      setTvScreen(nextTv);
+      setDirtyFlag(false);
+      void loadLayoutForTv(nextTv, nextLang);
+    } else if (nextLang) {
+      setLang(nextLang);
+    }
     if (searchParams.get('edit') === '1') setEditorOpen(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, loadLayoutForTv, setDirtyFlag]);
 
   const fetchMenu = useCallback(async () => {
     try {
@@ -444,7 +472,7 @@ function TvMenuBoardInner() {
     fetchMenu();
     const interval = setInterval(() => {
       fetchMenu();
-      if (!hasUnsavedRef.current) loadLayoutForTv(tvScreen);
+      if (!hasUnsavedRef.current) void loadLayoutForTv(tvScreen);
     }, 30000);
     return () => clearInterval(interval);
   }, [fetchMenu, loadLayoutForTv, tvScreen]);
@@ -475,12 +503,16 @@ function TvMenuBoardInner() {
       const cat = (item.category || '').trim();
       if (cat) set.add(cat.toUpperCase());
     });
+    activeCategories.forEach((ac) => {
+      const cat = ac.toUpperCase().trim();
+      if (cat) set.add(cat);
+    });
     tvOnlyCategories.forEach((tc) => {
       const cat = tc.toUpperCase().trim();
       if (cat) set.add(cat);
     });
     return Array.from(set);
-  }, [menuItems, categoryMap, tvOnlyCategories]);
+  }, [menuItems, categoryMap, activeCategories, tvOnlyCategories]);
 
   useEffect(() => {
     if (!selectedCategoryForItems && activeCategories.length > 0) {
@@ -503,6 +535,12 @@ function TvMenuBoardInner() {
       (a, b) => (orderMap.get(String(a.id)) ?? 9999) - (orderMap.get(String(b.id)) ?? 9999)
     );
   }, [menuItems, selectedCategoryForItems, categoryOrderByCat]);
+
+  const customItemsInSelectedCategory = useMemo(() => {
+    if (!selectedCategoryForItems) return [];
+    const normalized = selectedCategoryForItems.toUpperCase().trim();
+    return tvCustomItems[normalized] || [];
+  }, [tvCustomItems, selectedCategoryForItems]);
 
   useEffect(() => {
     if (itemsInSelectedCategory.length > 0) {
@@ -575,6 +613,32 @@ function TvMenuBoardInner() {
     );
   };
 
+  const addCustomItemToCategory = (
+    cat: string,
+    item: Omit<TvCustomCategoryItem, 'id'>
+  ) => {
+    const normalized = cat.toUpperCase().trim();
+    if (!normalized) return;
+    const created: TvCustomCategoryItem = {
+      id: `tv_item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ...item,
+    };
+    const nextMap = {
+      ...tvCustomItems,
+      [normalized]: [...(tvCustomItems[normalized] || []), created],
+    };
+    updateLayoutPatch({ tvCustomItems: nextMap }, true);
+  };
+
+  const removeCustomItemFromCategory = (cat: string, itemId: string) => {
+    const normalized = cat.toUpperCase().trim();
+    const nextMap = {
+      ...tvCustomItems,
+      [normalized]: (tvCustomItems[normalized] || []).filter((it) => it.id !== itemId),
+    };
+    updateLayoutPatch({ tvCustomItems: nextMap }, true);
+  };
+
   const moveItemInCategory = (itemIndex: number, dir: -1 | 1) => {
     if (!selectedCategoryForItems) return;
     const normalized = selectedCategoryForItems.toUpperCase().trim();
@@ -583,9 +647,12 @@ function TvMenuBoardInner() {
     const copy = [...itemsInSelectedCategory];
     const [moved] = copy.splice(itemIndex, 1);
     copy.splice(target, 0, moved);
-    updateLayoutPatch({
-      categoryOrderByCat: { ...categoryOrderByCat, [normalized]: copy.map((it) => it.id) },
-    });
+    updateLayoutPatch(
+      {
+        categoryOrderByCat: { ...categoryOrderByCat, [normalized]: copy.map((it) => it.id) },
+      },
+      true
+    );
   };
 
   const updateSingleItemOverride = (itemId: string | number, patch: TvItemOverride) => {
@@ -727,15 +794,27 @@ function TvMenuBoardInner() {
           );
         }
 
+        const customRows = (tvCustomItems[normalized] || []).map((cRow) => ({
+          id: cRow.id,
+          isCustomTvRow: true,
+          title: cRow.title,
+          desc: cRow.desc || '',
+          price: cRow.price,
+          strikePrice: cRow.strikePrice ?? null,
+          badge: cRow.badge || ('NONE' as TvBadgeType),
+          isAvailable: true,
+        }));
+
         return {
           key: normalized,
           title: translateCategory(normalized, lang, categoryMap),
           items: sortedItems,
+          customRows,
           isTvOnly,
         };
       })
-      .filter((sec) => sec.items.length > 0 || sec.isTvOnly);
-  }, [activeCategories, tvOnlyCategories, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
+      .filter((sec) => sec.items.length > 0 || sec.customRows.length > 0 || sec.isTvOnly);
+  }, [activeCategories, tvOnlyCategories, tvCustomItems, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
   const carouselSlides = useMemo(() => {
     if (showcasePhotos.length > 0) {
@@ -936,9 +1015,10 @@ function TvMenuBoardInner() {
         <TvEditorPanel
           tvScreen={tvScreen}
           onSelectTv={(k) => {
+            loadedTvRef.current = k;
             setTvScreen(k);
             setDirtyFlag(false);
-            loadLayoutForTv(k);
+            void loadLayoutForTv(k);
           }}
           onClose={() => setEditorOpen(false)}
           statusMessage={statusMessage}
@@ -949,8 +1029,8 @@ function TvMenuBoardInner() {
           hasUnsavedChanges={hasUnsavedChanges}
           onSyncNow={() => {
             setDirtyFlag(false);
-            fetchMenu();
-            loadLayoutForTv(tvScreen);
+            void fetchMenu();
+            void loadLayoutForTv(tvScreen);
           }}
           lastSync={lastSync}
           onResetScreen={resetCurrentScreen}
@@ -965,6 +1045,9 @@ function TvMenuBoardInner() {
           selectedCategoryForItems={selectedCategoryForItems}
           onSelectCategoryForItems={setSelectedCategoryForItems}
           itemsInSelectedCategory={itemsInSelectedCategory}
+          customItemsInSelectedCategory={customItemsInSelectedCategory}
+          onAddCustomItemToCategory={addCustomItemToCategory}
+          onRemoveCustomItemFromCategory={removeCustomItemFromCategory}
           selectedProductIdForEdit={selectedProductIdForEdit}
           onSelectProductIdForEdit={setSelectedProductIdForEdit}
           onMoveItemInCategory={moveItemInCategory}
@@ -1176,109 +1259,128 @@ function TvMenuBoardInner() {
                   : `${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
               }
             >
-              {visibleSections.map((group) => (
-                <section
-                  key={group.key}
-                  className={`break-inside-avoid rounded-xl border overflow-hidden ${
-                    isNightMode
-                      ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
-                      : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.06)]'
-                  }`}
-                >
-                  {showCategoryTitles && (
-                    <div
-                      className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 ${
-                        isNightMode
-                          ? 'bg-[#102b4f] border-amber-300/30'
-                          : 'bg-[#f0f8ff] border-[#1e88e5]/70'
-                      }`}
-                    >
-                      <h2
-                        className={`text-[0.76em] font-black uppercase tracking-wider ${
-                          isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
-                        }`}
-                      >
-                        {group.title}
-                      </h2>
-                    </div>
-                  )}
-                  <div
-                    className={`divide-y ${
-                      isNightMode ? 'divide-white/10' : 'divide-[#eaf4fc]'
+              {visibleSections.map((group) => {
+                const combinedRows = [
+                  ...group.items.map((item) => {
+                    const f = getItemFields(item);
+                    return {
+                      id: String(item.id),
+                      title: f.title,
+                      desc: f.desc,
+                      price: f.price,
+                      strikePrice: f.strikePrice,
+                      badge: f.badge,
+                      isAvailable: f.isAvailable,
+                    };
+                  }),
+                  ...group.customRows,
+                ];
+
+                return (
+                  <section
+                    key={group.key}
+                    className={`break-inside-avoid rounded-xl border overflow-hidden ${
+                      isNightMode
+                        ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
+                        : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.06)]'
                     }`}
                   >
-                    {group.items.map((item, rowIdx) => {
-                      const f = getItemFields(item);
-                      const zebraClass = isNightMode
-                        ? rowIdx % 2 === 1
-                          ? 'bg-white/[0.04]'
-                          : ''
-                        : '';
-                      const hoverClass = isNightMode
-                        ? 'hover:bg-white/[0.08]'
-                        : 'hover:bg-[#f4faff]';
-
-                      return (
-                        <div
-                          key={item.id}
-                          className={`py-0.5 px-2 flex items-center justify-between gap-2 transition-colors ${zebraClass} ${
-                            !f.isAvailable ? 'opacity-45' : hoverClass
+                    {showCategoryTitles && (
+                      <div
+                        className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 ${
+                          isNightMode
+                            ? 'bg-[#102b4f] border-amber-300/30'
+                            : 'bg-[#f0f8ff] border-[#1e88e5]/70'
+                        }`}
+                      >
+                        <h2
+                          className={`text-[0.76em] font-black uppercase tracking-wider ${
+                            isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
                           }`}
                         >
-                          <div className="min-w-0 flex-1">
-                            {f.badge !== 'NONE' && (
-                              <div className="leading-none">
-                                {renderTopBadgeTag(f.badge, isNightMode)}
-                              </div>
-                            )}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <h3
-                                className={`text-[0.92em] font-black leading-[1.15] ${
-                                  isNightMode ? 'text-white' : 'text-[#0c2d48]'
-                                }`}
-                              >
-                                {f.title}
-                              </h3>
-                              {!f.isAvailable && (
-                                <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200">
-                                  {copy.soldOutLabel}
-                                </span>
-                              )}
-                            </div>
-                            {showDescriptions && f.desc && (
-                              <p
-                                className={`text-[0.66em] font-bold leading-[1.12] mt-0.5 ${
-                                  isNightMode ? 'text-sky-100/80' : 'text-[#133b5c]'
-                                }`}
-                              >
-                                {f.desc}
-                              </p>
-                            )}
-                          </div>
-                          <div className="shrink-0 text-right flex items-center gap-1.5">
-                            {f.strikePrice !== null && (
-                              <span
-                                className={`text-[0.78em] font-bold line-through whitespace-nowrap ${
-                                  isNightMode ? 'text-slate-400' : 'text-slate-400'
-                                }`}
-                              >
-                                {f.strikePrice} DKK
-                              </span>
-                            )}
-                            <span
-                              className={`text-[0.92em] font-black whitespace-nowrap ${
-                                isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                          {group.title}
+                        </h2>
+                      </div>
+                    )}
+                    <div
+                      className={`divide-y ${
+                        isNightMode ? 'divide-white/10' : 'divide-[#eaf4fc]'
+                      }`}
+                    >
+                      {combinedRows.length === 0 ? (
+                        <div className="py-1.5 px-2.5 text-[0.72em] opacity-60">
+                          Πρόσθεσε στοιχεία από το panel (E → Προϊόντα & Badge).
+                        </div>
+                      ) : (
+                        combinedRows.map((row, rowIdx) => {
+                          const zebraClass = isNightMode
+                            ? rowIdx % 2 === 1
+                              ? 'bg-white/[0.04]'
+                              : ''
+                            : '';
+                          const hoverClass = isNightMode
+                            ? 'hover:bg-white/[0.08]'
+                            : 'hover:bg-[#f4faff]';
+
+                          return (
+                            <div
+                              key={row.id}
+                              className={`py-0.5 px-2 flex items-center justify-between gap-2 transition-colors ${zebraClass} ${
+                                !row.isAvailable ? 'opacity-45' : hoverClass
                               }`}
                             >
-                              {f.price} DKK
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
+                              <div className="min-w-0 flex-1">
+                                {row.badge !== 'NONE' && (
+                                  <div className="leading-none">
+                                    {renderTopBadgeTag(row.badge, isNightMode)}
+                                  </div>
+                                )}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <h3
+                                    className={`text-[0.92em] font-black leading-[1.15] ${
+                                      isNightMode ? 'text-white' : 'text-[#0c2d48]'
+                                    }`}
+                                  >
+                                    {row.title}
+                                  </h3>
+                                  {!row.isAvailable && (
+                                    <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200">
+                                      {copy.soldOutLabel}
+                                    </span>
+                                  )}
+                                </div>
+                                {showDescriptions && row.desc && (
+                                  <p
+                                    className={`text-[0.66em] font-bold leading-[1.12] mt-0.5 ${
+                                      isNightMode ? 'text-sky-100/80' : 'text-[#133b5c]'
+                                    }`}
+                                  >
+                                    {row.desc}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="shrink-0 text-right flex items-center gap-1.5">
+                                {row.strikePrice !== null && (
+                                  <span className="text-[0.78em] font-bold line-through whitespace-nowrap text-slate-400">
+                                    {row.strikePrice} DKK
+                                  </span>
+                                )}
+                                <span
+                                  className={`text-[0.92em] font-black whitespace-nowrap ${
+                                    isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                                  }`}
+                                >
+                                  {row.price} DKK
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
 
             {showStoreCard && (
