@@ -9,10 +9,10 @@ export const LOGO_SRC = '/logo.png';
 export type TvKey = '1' | '2' | '3';
 export type LangKey = 'da' | 'en' | 'el';
 export type CardScaleSize = 'sm' | 'md' | 'lg' | 'xl';
-export type TvBadgeType = 'NONE' | 'POPULAR' | 'BESTSELLER' | 'NEW';
+export type TvBadgeType = 'NONE' | 'POPULAR' | 'BESTSELLER' | 'NEW' | 'VEGETARIAN';
 export type TvThemeMode = 'day' | 'night' | 'auto_22';
 export type TvBottomStripMode = 'cards' | 'vertical_loop' | 'off';
-export type TvLayoutStyle = 'list' | 'photo_grid';
+export type TvLayoutStyle = 'list' | 'photo_grid' | 'carousel';
 
 export interface TvShowcasePhoto {
   id: string;
@@ -145,7 +145,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     showAlertBanner: false,
   },
   '3': {
-    categories: ['GYROS PITA', 'SPECIAL PITA', 'PITA CLUB', 'DOBBELT INDBAGT PITA'],
+    categories: ['PORTIONER', 'KOMBO TILBUD', 'TILBEHØR', 'DRIKKEVARER'],
     tvOnlyCategories: [],
     tvCustomItems: {},
     categoryOrderByCat: {},
@@ -154,16 +154,16 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     lang: 'da',
     fontScalePercent: 100,
     autoFit: false,
-    themeMode: 'night',
+    themeMode: 'day',
     layoutStyle: 'list',
-    bottomStripMode: 'off',
+    bottomStripMode: 'cards',
     carouselIntervalSec: 6,
     columnsCount: 2,
-    showHeader: false,
-    showCategoryTitles: false,
-    showDescriptions: false,
+    showHeader: true,
+    showCategoryTitles: true,
+    showDescriptions: true,
     showStoreCard: false,
-    showBottomBar: false,
+    showBottomBar: true,
     showWeatherCycle: false,
     alertBannerText: '',
     showAlertBanner: false,
@@ -176,6 +176,7 @@ export const COPY: Record<
     phonePrefix: string;
     tagline1: string;
     tagline2: string;
+    tagline3: string;
     hoursCardTitle: string;
     closedLabel: string;
     soldOutLabel: string;
@@ -197,6 +198,7 @@ export const COPY: Record<
     phonePrefix: 'Tlf.',
     tagline1: 'ÆGTE GRÆSK MAD • PITA, CLUB, PORTIONER & KOMBO',
     tagline2: 'DIPS, TILBEHØR & DRIKKEVARER',
+    tagline3: 'ÆGTE GRÆSK MAD • PORTIONER, KOMBO & SPECIALITETER',
     hoursCardTitle: 'Åbningstider',
     closedLabel: 'LUKKET',
     soldOutLabel: 'Udsolgt',
@@ -221,6 +223,7 @@ export const COPY: Record<
     phonePrefix: 'Tel.',
     tagline1: 'AUTHENTIC GREEK FOOD • PITA, CLUB, PORTIONS & COMBO',
     tagline2: 'DIPS, SIDES & DRINKS',
+    tagline3: 'AUTHENTIC GREEK FOOD • PORTIONS, COMBOS & SPECIALS',
     hoursCardTitle: 'Opening Hours',
     closedLabel: 'CLOSED',
     soldOutLabel: 'Sold out',
@@ -245,6 +248,7 @@ export const COPY: Record<
     phonePrefix: 'Τηλ.',
     tagline1: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • PITA, CLUB, PORTIONER & KOMBO',
     tagline2: 'ΣΑΛΤΣΕΣ, ΣΥΝΟΔΕΥΤΙΚΑ & ΑΝΑΨΥΚΤΙΚΑ',
+    tagline3: 'ΑΥΘΕΝΤΙΚΗ ΕΛΛΗΝΙΚΗ ΓΕΥΣΗ • ΜΕΡΙΔΕΣ, COMBO & ΠΡΟΣΦΟΡΕΣ',
     hoursCardTitle: 'Ωράριο Λειτουργίας',
     closedLabel: 'ΚΛΕΙΣΤΑ',
     soldOutLabel: 'Εξαντλήθηκε',
