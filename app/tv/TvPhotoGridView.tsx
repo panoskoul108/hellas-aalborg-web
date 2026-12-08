@@ -59,20 +59,22 @@ export default function TvPhotoGridView({
   const allPhotoItems = items.filter((it) => Boolean(it.imageUrl));
   const noPhotoItems = items.filter((it) => !it.imageUrl);
 
-  // Έως 6 μεγάλες κάρτες σε πλέγμα 3x2 βελτιστοποιημένο για 16:9 (1920x1080)
-  const featuredCards = allPhotoItems.slice(0, 6);
-  const overflowItems = [...allPhotoItems.slice(6), ...noPhotoItems];
+  // Έως 8 κάρτες (πλέγμα 4x2 για 7-8 προϊόντα, 3x2 για 5-6, 2x2 για 3-4)
+  const featuredCards = allPhotoItems.slice(0, 8);
+  const overflowItems = [...allPhotoItems.slice(8), ...noPhotoItems];
 
   const gridLayoutClass =
     featuredCards.length <= 2
       ? 'grid-cols-2 grid-rows-1'
       : featuredCards.length <= 4
       ? 'grid-cols-2 grid-rows-2'
-      : 'grid-cols-3 grid-rows-2';
+      : featuredCards.length <= 6
+      ? 'grid-cols-3 grid-rows-2'
+      : 'grid-cols-4 grid-rows-2';
 
   return (
     <div className="h-full w-full flex flex-col justify-between gap-2 overflow-hidden">
-      {/* Κύριο πλέγμα μεγάλων καρτών (3x2) */}
+      {/* Κύριο πλέγμα καρτών (έως 4x2 = 8 κάρτες) */}
       {featuredCards.length > 0 && (
         <div className={`grid ${gridLayoutClass} gap-2.5 flex-1 min-h-0`}>
           {featuredCards.map((item) => (
@@ -119,28 +121,28 @@ export default function TvPhotoGridView({
                 )}
               </div>
 
-              {/* Σταθερό ύψος ζώνης κειμένου ώστε όλες οι κάρτες να ευθυγραμμίζονται απόλυτα */}
+              {/* Σταθερό ύψος ζώνης κειμένου με αρκετό χώρο για τίτλο 2 γραμμών + περιγραφή */}
               <div
-                className={`px-3 py-1.5 border-t shrink-0 flex flex-col justify-center ${
-                  showDescriptions ? 'h-[76px] xl:h-[82px]' : 'h-[44px]'
+                className={`px-2.5 py-1.5 border-t shrink-0 flex flex-col justify-center ${
+                  showDescriptions ? 'h-[86px] xl:h-[92px]' : 'h-[48px]'
                 } ${
                   isNightMode
                     ? 'bg-[#081529] border-white/10 text-white'
                     : 'bg-white border-[#e3f2fd] text-[#0c2d48]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-[0.9em] font-black uppercase tracking-tight leading-[1.12] line-clamp-2">
+                <div className="flex items-start justify-between gap-1.5">
+                  <h3 className="text-[0.84em] font-black uppercase tracking-tight leading-[1.12] line-clamp-2">
                     {item.title}
                   </h3>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     {item.strikePrice !== null && (
-                      <span className="text-[0.74em] font-bold line-through text-slate-400">
+                      <span className="text-[0.72em] font-bold line-through text-slate-400">
                         {item.strikePrice} DKK
                       </span>
                     )}
                     <span
-                      className={`text-[0.98em] font-black whitespace-nowrap ${
+                      className={`text-[0.92em] font-black whitespace-nowrap ${
                         isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
                       }`}
                     >
@@ -151,7 +153,7 @@ export default function TvPhotoGridView({
 
                 {showDescriptions && item.desc && (
                   <p
-                    className={`text-[0.65em] font-semibold leading-[1.14] mt-0.5 line-clamp-2 ${
+                    className={`text-[0.63em] font-semibold leading-[1.15] mt-1 line-clamp-2 ${
                       isNightMode ? 'text-sky-100/85' : 'text-[#1e4e79]'
                     }`}
                   >
@@ -164,7 +166,7 @@ export default function TvPhotoGridView({
         </div>
       )}
 
-      {/* Κάτω μπάρα για τα υπόλοιπα πιάτα */}
+      {/* Κάτω μπάρα για τυχόν προϊόντα χωρίς φωτογραφία ή πέραν των 8 */}
       {overflowItems.length > 0 && (
         <div
           className={`rounded-xl border px-4 py-1.5 shrink-0 flex flex-wrap items-center justify-around gap-x-6 gap-y-0.5 ${
