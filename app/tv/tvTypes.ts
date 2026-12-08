@@ -12,6 +12,7 @@ export type CardScaleSize = 'sm' | 'md' | 'lg' | 'xl';
 export type TvBadgeType = 'NONE' | 'POPULAR' | 'BESTSELLER' | 'NEW';
 export type TvThemeMode = 'day' | 'night' | 'auto_22';
 export type TvBottomStripMode = 'cards' | 'vertical_loop' | 'off';
+export type TvLayoutStyle = 'list' | 'photo_grid';
 
 export interface TvShowcasePhoto {
   id: string;
@@ -55,6 +56,7 @@ export interface TvSavedLayout {
   fontScalePercent: number;
   autoFit?: boolean;
   themeMode?: TvThemeMode;
+  layoutStyle?: TvLayoutStyle;
   bottomStripMode?: TvBottomStripMode;
   carouselIntervalSec?: number;
   columnsCount: 1 | 2 | 3;
@@ -105,6 +107,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     fontScalePercent: 100,
     autoFit: false,
     themeMode: 'day',
+    layoutStyle: 'list',
     bottomStripMode: 'cards',
     carouselIntervalSec: 7,
     columnsCount: 3,
@@ -128,6 +131,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     fontScalePercent: 100,
     autoFit: false,
     themeMode: 'day',
+    layoutStyle: 'list',
     bottomStripMode: 'cards',
     carouselIntervalSec: 7,
     columnsCount: 2,
@@ -151,6 +155,7 @@ export const DEFAULT_TV_LAYOUTS: Record<TvKey, TvSavedLayout> = {
     fontScalePercent: 100,
     autoFit: false,
     themeMode: 'night',
+    layoutStyle: 'list',
     bottomStripMode: 'off',
     carouselIntervalSec: 6,
     columnsCount: 2,
