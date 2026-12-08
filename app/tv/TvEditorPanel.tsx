@@ -7,6 +7,7 @@ import {
   CardScaleSize,
   TvBadgeType,
   TvThemeMode,
+  TvLayoutStyle,
   TvBottomStripMode,
   TvShowcasePhoto,
   TvItemOverride,
@@ -72,6 +73,7 @@ interface TvEditorPanelProps {
     | 'fontScalePercent'
     | 'autoFit'
     | 'themeMode'
+    | 'layoutStyle'
     | 'bottomStripMode'
     | 'carouselIntervalSec'
     | 'columnsCount'
@@ -801,6 +803,33 @@ export default function TvEditorPanel({
         {editorTab === 'display' && (
           <div className="flex flex-col gap-3 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center gap-4">
+              {tvScreen !== '3' && (
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-sky-200">Προβολή:</span>
+                  {(
+                    [
+                      { id: 'list', label: '📋 Λίστα Κατηγοριών' },
+                      { id: 'photo_grid', label: '📸 Photo Grid (Ζωντανό)' },
+                    ] as const
+                  ).map((ls) => (
+                    <button
+                      key={ls.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateLayoutPatch({ layoutStyle: ls.id as TvLayoutStyle })
+                      }
+                      className={`px-2.5 py-1 rounded font-bold border ${
+                        (layoutSettings.layoutStyle || 'list') === ls.id
+                          ? 'bg-emerald-400 text-[#07192c] border-emerald-300'
+                          : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                      }`}
+                    >
+                      {ls.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sky-200">Στυλ:</span>
                 {(
@@ -825,31 +854,33 @@ export default function TvEditorPanel({
                 ))}
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-sky-200">Κάτω Ζώνη:</span>
-                {(
-                  [
-                    { id: 'cards', label: 'Κάρτες' },
-                    { id: 'vertical_loop', label: '↻ Λούπα Κάθετων' },
-                    { id: 'off', label: 'Κλειστή' },
-                  ] as const
-                ).map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() =>
-                      onUpdateLayoutPatch({ bottomStripMode: st.id as TvBottomStripMode })
-                    }
-                    className={`px-2 py-1 rounded font-bold border ${
-                      (layoutSettings.bottomStripMode || 'cards') === st.id
-                        ? 'bg-sky-400 text-[#07192c] border-sky-300'
-                        : 'bg-white/10 text-sky-100 border-white/15 hover:bg-white/20'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
+              {(layoutSettings.layoutStyle || 'list') === 'list' && tvScreen !== '3' && (
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-sky-200">Κάτω Ζώνη:</span>
+                  {(
+                    [
+                      { id: 'cards', label: 'Κάρτες' },
+                      { id: 'vertical_loop', label: '↻ Λούπα Κάθετων' },
+                      { id: 'off', label: 'Κλειστή' },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateLayoutPatch({ bottomStripMode: st.id as TvBottomStripMode })
+                      }
+                      className={`px-2 py-1 rounded font-bold border ${
+                        (layoutSettings.bottomStripMode || 'cards') === st.id
+                          ? 'bg-sky-400 text-[#07192c] border-sky-300'
+                          : 'bg-white/10 text-sky-100 border-white/15 hover:bg-white/20'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {tvScreen === '3' && (
                 <div className="flex items-center gap-1.5">
@@ -871,23 +902,25 @@ export default function TvEditorPanel({
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-sky-200">Στήλες:</span>
-                {([1, 2, 3] as const).map((cols) => (
-                  <button
-                    key={cols}
-                    type="button"
-                    onClick={() => onUpdateLayoutPatch({ columnsCount: cols })}
-                    className={`px-2.5 py-1 rounded font-bold ${
-                      layoutSettings.columnsCount === cols
-                        ? 'bg-sky-400 text-[#07192c]'
-                        : 'bg-white/10 text-white hover:bg-white/20'
-                    }`}
-                  >
-                    {cols}
-                  </button>
-                ))}
-              </div>
+              {(layoutSettings.layoutStyle || 'list') === 'list' && (
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-sky-200">Στήλες:</span>
+                  {([1, 2, 3] as const).map((cols) => (
+                    <button
+                      key={cols}
+                      type="button"
+                      onClick={() => onUpdateLayoutPatch({ columnsCount: cols })}
+                      className={`px-2.5 py-1 rounded font-bold ${
+                        layoutSettings.columnsCount === cols
+                          ? 'bg-sky-400 text-[#07192c]'
+                          : 'bg-white/10 text-white hover:bg-white/20'
+                      }`}
+                    >
+                      {cols}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sky-200">Μέγεθος:</span>
