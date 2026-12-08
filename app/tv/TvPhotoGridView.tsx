@@ -129,7 +129,7 @@ export default function TvPhotoGridView({
 
               <div
                 className={`px-2.5 py-1.5 border-t shrink-0 flex flex-col justify-center ${
-                  showDescriptions ? 'h-[86px] xl:h-[92px]' : 'h-[48px]'
+                  showDescriptions ? 'h-[80px] xl:h-[86px]' : 'h-[48px]'
                 } ${
                   isNightMode
                     ? 'bg-[#081529] border-white/10 text-white'
@@ -158,8 +158,8 @@ export default function TvPhotoGridView({
 
                 {showDescriptions && item.desc && (
                   <p
-                    className={`text-[0.63em] font-semibold leading-[1.15] mt-1 line-clamp-2 ${
-                      isNightMode ? 'text-sky-100/85' : 'text-[#1e4e79]'
+                    className={`text-[0.55em] font-medium leading-[1.12] mt-1 line-clamp-2 ${
+                      isNightMode ? 'text-sky-100/80' : 'text-[#1e4e79]/90'
                     }`}
                   >
                     {item.desc}
