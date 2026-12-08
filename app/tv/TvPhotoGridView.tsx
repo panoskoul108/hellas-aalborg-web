@@ -129,7 +129,7 @@ export default function TvPhotoGridView({
 
               <div
                 className={`px-2.5 py-1.5 border-t shrink-0 flex flex-col justify-center ${
-                  showDescriptions ? 'h-[80px] xl:h-[86px]' : 'h-[48px]'
+                  showDescriptions ? 'h-[72px] xl:h-[78px]' : 'h-[44px]'
                 } ${
                   isNightMode
                     ? 'bg-[#081529] border-white/10 text-white'
@@ -137,17 +137,17 @@ export default function TvPhotoGridView({
                 }`}
               >
                 <div className="flex items-start justify-between gap-1.5">
-                  <h3 className="text-[0.84em] font-black uppercase tracking-tight leading-[1.12] line-clamp-2">
+                  <h3 className="text-[0.76em] font-black uppercase tracking-tight leading-[1.12] line-clamp-2">
                     {item.title}
                   </h3>
                   <div className="flex items-center gap-1 shrink-0">
                     {item.strikePrice !== null && (
-                      <span className="text-[0.72em] font-bold line-through text-slate-400">
+                      <span className="text-[0.65em] font-bold line-through text-slate-400">
                         {item.strikePrice} DKK
                       </span>
                     )}
                     <span
-                      className={`text-[0.92em] font-black whitespace-nowrap ${
+                      className={`text-[0.82em] font-black whitespace-nowrap ${
                         isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
                       }`}
                     >
@@ -158,7 +158,7 @@ export default function TvPhotoGridView({
 
                 {showDescriptions && item.desc && (
                   <p
-                    className={`text-[0.55em] font-medium leading-[1.12] mt-1 line-clamp-2 ${
+                    className={`text-[0.48em] font-medium leading-[1.12] mt-1 line-clamp-2 ${
                       isNightMode ? 'text-sky-100/80' : 'text-[#1e4e79]/90'
                     }`}
                   >
@@ -184,12 +184,12 @@ export default function TvPhotoGridView({
               key={item.id}
               className={`flex items-center gap-2 ${!item.isAvailable ? 'opacity-50' : ''}`}
             >
-              <span className="text-[0.86em] font-black uppercase tracking-wide">
+              <span className="text-[0.80em] font-black uppercase tracking-wide">
                 {item.title}
               </span>
               {renderBadgePill(item.badge)}
               <span
-                className={`text-[0.9em] font-black ${
+                className={`text-[0.84em] font-black ${
                   isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
                 }`}
               >
