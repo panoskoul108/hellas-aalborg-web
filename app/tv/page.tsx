@@ -95,6 +95,19 @@ function renderTopBadgeTag(badge: TvBadgeType, isNightMode: boolean) {
     );
   }
 
+  if (badge === 'VEGETARIAN') {
+    return (
+      <span
+        className={`inline-flex items-center gap-1 text-[10px] lg:text-[11px] font-extrabold uppercase tracking-wider ${
+          isNightMode ? 'text-lime-300' : 'text-[#2e7d32]'
+        }`}
+      >
+        <span>🌱</span>
+        <span>Vegetarian</span>
+      </span>
+    );
+  }
+
   return (
     <span
       className={`inline-flex items-center gap-1 text-[10px] lg:text-[11px] font-extrabold uppercase tracking-wider ${
@@ -229,7 +242,9 @@ function TvMenuBoardInner() {
           : f.themeMode || 'day'
       );
       setLayoutStyle(
-        parsed?.layoutStyle === 'list' || parsed?.layoutStyle === 'photo_grid'
+        parsed?.layoutStyle === 'list' ||
+          parsed?.layoutStyle === 'photo_grid' ||
+          parsed?.layoutStyle === 'carousel'
           ? parsed.layoutStyle
           : f.layoutStyle || 'list'
       );
@@ -727,12 +742,12 @@ function TvMenuBoardInner() {
       size: 'lg',
       showCaption: true,
     };
-    if (tvScreen !== '3' && layoutStyle === 'list' && bottomStripMode === 'cards') {
+    if (layoutStyle === 'list' && bottomStripMode === 'cards') {
       setDragModeEnabled(true);
     }
     updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
     notify(
-      tvScreen === '3'
+      layoutStyle === 'carousel'
         ? 'Προστέθηκε στο Carousel!'
         : 'Προστέθηκε κάρτα!'
     );
@@ -937,13 +952,13 @@ function TvMenuBoardInner() {
   }, [showcasePhotos, visibleSections, itemOverrides, getItemFields, menuItems]);
 
   useEffect(() => {
-    if (tvScreen !== '3' || carouselSlides.length <= 1) return;
+    if (layoutStyle !== 'carousel' || carouselSlides.length <= 1) return;
     const ms = Math.max(2000, (carouselIntervalSec || 6) * 1000);
     const timer = setInterval(() => {
       setCarouselIdx((prev) => (prev + 1) % carouselSlides.length);
     }, ms);
     return () => clearInterval(timer);
-  }, [tvScreen, carouselSlides.length, carouselIntervalSec]);
+  }, [layoutStyle, carouselSlides.length, carouselIntervalSec]);
 
   useEffect(() => {
     if (!autoFit) {
@@ -1035,6 +1050,9 @@ function TvMenuBoardInner() {
     ? 'bg-gradient-to-b from-[#061121] via-[#09182e] to-[#06101f] text-white'
     : 'bg-gradient-to-b from-[#e4f2fc] via-[#f4faff] to-[#d9eefb] text-[#0c2d48]';
 
+  const activeTagline =
+    tvScreen === '2' ? copy.tagline2 : tvScreen === '3' ? copy.tagline3 : copy.tagline1;
+
   return (
     <div
       ref={canvasRef}
@@ -1053,7 +1071,7 @@ function TvMenuBoardInner() {
         }
       `}</style>
 
-      {!isNightMode && tvScreen !== '3' && (
+      {!isNightMode && layoutStyle !== 'carousel' && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-sky-300/25 blur-3xl" />
           <div className="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full bg-blue-400/15 blur-3xl" />
@@ -1162,7 +1180,7 @@ function TvMenuBoardInner() {
         />
       )}
 
-      {showHeader && (
+      {showHeader && layoutStyle !== 'carousel' && (
         <header
           className={`relative z-10 border-b px-4 xl:px-7 py-0.5 shadow-xs shrink-0 ${
             isNightMode
@@ -1201,7 +1219,7 @@ function TvMenuBoardInner() {
                     isNightMode ? 'text-amber-300' : 'text-[#1e6091]'
                   }`}
                 >
-                  {tvScreen === '2' ? copy.tagline2 : copy.tagline1}
+                  {activeTagline}
                 </p>
               </div>
             </div>
@@ -1229,7 +1247,7 @@ function TvMenuBoardInner() {
         </header>
       )}
 
-      {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && (
+      {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && layoutStyle !== 'carousel' && (
         <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 shrink-0">
           <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-[#081d33] border-2 border-amber-500 rounded-xl px-4 py-1.5 shadow-md flex items-center justify-center gap-2 text-center">
             <span className="text-base leading-none">⚡</span>
@@ -1243,7 +1261,9 @@ function TvMenuBoardInner() {
       <main
         style={{ fontSize: `${computedAutoScale}rem` }}
         className={`relative z-10 flex-1 min-h-0 overflow-hidden ${
-          tvScreen === '3' ? 'w-full p-0' : 'max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-2'
+          layoutStyle === 'carousel'
+            ? 'w-full p-0'
+            : 'max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-2'
         }`}
       >
         {isLoading ? (
@@ -1254,7 +1274,7 @@ function TvMenuBoardInner() {
           >
             {copy.loading}
           </div>
-        ) : tvScreen === '3' ? (
+        ) : layoutStyle === 'carousel' ? (
           <TvCarouselView
             slides={carouselSlides}
             activeIndex={carouselIdx}
@@ -1447,14 +1467,13 @@ function TvMenuBoardInner() {
               )}
             </div>
 
-            {tvScreen === '1' && bottomStripMode === 'vertical_loop' && (
+            {bottomStripMode === 'vertical_loop' && (
               <TvBottomVerticalLoop photos={showcasePhotos} isNightMode={isNightMode} />
             )}
           </div>
         )}
 
-        {tvScreen !== '3' &&
-          layoutStyle === 'list' &&
+        {layoutStyle === 'list' &&
           bottomStripMode === 'cards' &&
           showcasePhotos.map((photo) => (
             <TvShowcaseCard
@@ -1477,7 +1496,7 @@ function TvMenuBoardInner() {
           ))}
       </main>
 
-      {showBottomBar && (
+      {showBottomBar && layoutStyle !== 'carousel' && (
         <footer
           className={`relative z-30 shrink-0 border-t px-4 xl:px-7 py-1.5 shadow-[0_-4px_16px_rgba(13,59,102,0.18)] ${
             isNightMode
