@@ -8,6 +8,7 @@ import TvEditorPanel from './TvEditorPanel';
 import TvShowcaseCard from './TvShowcaseCard';
 import TvStoreSidebar from './TvStoreSidebar';
 import TvCarouselView, { TvCarouselSlide } from './TvCarouselView';
+import TvBottomVerticalLoop from './TvBottomVerticalLoop';
 import { useTvWeatherAndWakeLock } from './useTvWeatherAndWakeLock';
 import {
   SUPABASE_IMAGE_URL,
@@ -21,6 +22,7 @@ import {
   LangKey,
   TvBadgeType,
   TvThemeMode,
+  TvBottomStripMode,
   TvShowcasePhoto,
   TvItemOverride,
   TvCustomCategoryItem,
@@ -150,6 +152,9 @@ function TvMenuBoardInner() {
   const [fontScalePercent, setFontScalePercent] = useState<number>(DEFAULT_TV_LAYOUTS[initialTv].fontScalePercent);
   const [autoFit, setAutoFit] = useState<boolean>(false);
   const [themeMode, setThemeMode] = useState<TvThemeMode>(DEFAULT_TV_LAYOUTS[initialTv].themeMode || 'day');
+  const [bottomStripMode, setBottomStripMode] = useState<TvBottomStripMode>(
+    DEFAULT_TV_LAYOUTS[initialTv].bottomStripMode || 'cards'
+  );
   const [carouselIntervalSec, setCarouselIntervalSec] = useState<number>(DEFAULT_TV_LAYOUTS[initialTv].carouselIntervalSec || 6);
   const [columnsCount, setColumnsCount] = useState<1 | 2 | 3>(DEFAULT_TV_LAYOUTS[initialTv].columnsCount);
   const [showHeader, setShowHeader] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showHeader);
@@ -218,6 +223,13 @@ function TvMenuBoardInner() {
           ? parsed.themeMode
           : f.themeMode || 'day'
       );
+      setBottomStripMode(
+        parsed?.bottomStripMode === 'cards' ||
+          parsed?.bottomStripMode === 'vertical_loop' ||
+          parsed?.bottomStripMode === 'off'
+          ? parsed.bottomStripMode
+          : f.bottomStripMode || 'cards'
+      );
       setCarouselIntervalSec(
         typeof parsed?.carouselIntervalSec === 'number' && parsed.carouselIntervalSec >= 2
           ? parsed.carouselIntervalSec
@@ -260,6 +272,7 @@ function TvMenuBoardInner() {
       fontScalePercent,
       autoFit,
       themeMode,
+      bottomStripMode,
       carouselIntervalSec,
       columnsCount,
       showHeader,
@@ -282,6 +295,7 @@ function TvMenuBoardInner() {
       fontScalePercent,
       autoFit,
       themeMode,
+      bottomStripMode,
       carouselIntervalSec,
       columnsCount,
       showHeader,
@@ -343,6 +357,7 @@ function TvMenuBoardInner() {
       if (typeof patch.fontScalePercent === 'number') setFontScalePercent(patch.fontScalePercent);
       if (typeof patch.autoFit === 'boolean') setAutoFit(patch.autoFit);
       if (patch.themeMode) setThemeMode(patch.themeMode);
+      if (patch.bottomStripMode) setBottomStripMode(patch.bottomStripMode);
       if (typeof patch.carouselIntervalSec === 'number') setCarouselIntervalSec(patch.carouselIntervalSec);
       if (patch.columnsCount) setColumnsCount(patch.columnsCount);
       if (typeof patch.showHeader === 'boolean') setShowHeader(patch.showHeader);
@@ -699,13 +714,22 @@ function TvMenuBoardInner() {
       size: 'lg',
       showCaption: true,
     };
-    if (tvScreen !== '3') setDragModeEnabled(true);
+    if (tvScreen !== '3' && bottomStripMode === 'cards') setDragModeEnabled(true);
     updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
     notify(
       tvScreen === '3'
         ? 'Προστέθηκε στο Carousel!'
-        : 'Προστέθηκε κάρτα — σύρε τη ή τράβα τη γωνία ↘'
+        : 'Προστέθηκε κάρτα!'
     );
+  };
+
+  const addStandalonePhoto = (photo: Omit<TvShowcasePhoto, 'id'>) => {
+    const newCard: TvShowcasePhoto = {
+      id: `photo_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ...photo,
+    };
+    updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] }, true);
+    notify('Προστέθηκε εικόνα στην TV!');
   };
 
   const updateShowcasePhoto = (photoId: string, patch: Partial<TvShowcasePhoto>) => {
@@ -1068,6 +1092,7 @@ function TvMenuBoardInner() {
           productsWithImages={productsWithImages}
           showcasePhotos={showcasePhotos}
           onAddPhotoFromProduct={addShowcasePhotoFromProduct}
+          onAddStandalonePhoto={addStandalonePhoto}
           onUpdatePhoto={updateShowcasePhoto}
           onRemovePhoto={removeShowcasePhoto}
           layoutSettings={{
@@ -1075,6 +1100,7 @@ function TvMenuBoardInner() {
             fontScalePercent,
             autoFit,
             themeMode,
+            bottomStripMode,
             carouselIntervalSec,
             columnsCount,
             showHeader,
@@ -1201,175 +1227,179 @@ function TvMenuBoardInner() {
             </p>
           </div>
         ) : (
-          <div
-            ref={menuGridRef}
-            className={showStoreCard ? 'grid grid-cols-12 gap-2.5 xl:gap-3 items-start' : ''}
-          >
-            <div
-              className={
-                showStoreCard
-                  ? `col-span-9 ${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
-                  : `${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
-              }
-            >
-              {visibleSections.map((group) => {
-                const combinedRows = [
-                  ...group.items.map((item) => {
-                    const f = getItemFields(item);
-                    return {
-                      id: String(item.id),
-                      title: f.title,
-                      desc: f.desc,
-                      price: f.price,
-                      strikePrice: f.strikePrice,
-                      badge: f.badge,
-                      isAvailable: f.isAvailable,
-                    };
-                  }),
-                  ...group.customRows,
-                ];
+          <div ref={menuGridRef} className="flex flex-col justify-between h-full">
+            <div className={showStoreCard ? 'grid grid-cols-12 gap-2.5 xl:gap-3 items-start' : ''}>
+              <div
+                className={
+                  showStoreCard
+                    ? `col-span-9 ${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
+                    : `${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
+                }
+              >
+                {visibleSections.map((group) => {
+                  const combinedRows = [
+                    ...group.items.map((item) => {
+                      const f = getItemFields(item);
+                      return {
+                        id: String(item.id),
+                        title: f.title,
+                        desc: f.desc,
+                        price: f.price,
+                        strikePrice: f.strikePrice,
+                        badge: f.badge,
+                        isAvailable: f.isAvailable,
+                      };
+                    }),
+                    ...group.customRows,
+                  ];
 
-                return (
-                  <section
-                    key={group.key}
-                    className={`break-inside-avoid rounded-xl border overflow-hidden ${
-                      isNightMode
-                        ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
-                        : group.isExtraCharge
-                        ? 'bg-[#f8fcff] backdrop-blur-xs border-[#1976d2]/60 shadow-[0_4px_14px_rgba(21,101,192,0.09)]'
-                        : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.06)]'
-                    }`}
-                  >
-                    {showCategoryTitles && (
-                      <div
-                        className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 ${
-                          isNightMode
-                            ? 'bg-[#102b4f] border-amber-300/30'
-                            : group.isExtraCharge
-                            ? 'bg-[#e3f2fd] border-[#1565c0]'
-                            : 'bg-[#f0f8ff] border-[#1e88e5]/70'
-                        }`}
-                      >
-                        <h2
-                          className={`text-[0.76em] font-black uppercase tracking-wider ${
-                            isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
-                          }`}
-                        >
-                          {group.title}
-                        </h2>
-                        {group.isExtraCharge && (
-                          <span
-                            className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded ${
-                              isNightMode
-                                ? 'bg-amber-300 text-[#07192c]'
-                                : 'bg-[#1565c0] text-white'
-                            }`}
-                          >
-                            + ADD-ON
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <div
-                      className={`divide-y ${
-                        isNightMode ? 'divide-white/10' : 'divide-[#eaf4fc]'
+                  return (
+                    <section
+                      key={group.key}
+                      className={`break-inside-avoid rounded-xl border overflow-hidden ${
+                        isNightMode
+                          ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
+                          : group.isExtraCharge
+                          ? 'bg-[#f8fcff] backdrop-blur-xs border-[#1976d2]/60 shadow-[0_4px_14px_rgba(21,101,192,0.09)]'
+                          : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.06)]'
                       }`}
                     >
-                      {combinedRows.length === 0 ? (
-                        <div className="py-1.5 px-2.5 text-[0.72em] opacity-60">
-                          Πρόσθεσε στοιχεία από το panel (E → Προϊόντα & Badge).
-                        </div>
-                      ) : (
-                        combinedRows.map((row, rowIdx) => {
-                          const zebraClass = isNightMode
-                            ? rowIdx % 2 === 1
-                              ? 'bg-white/[0.04]'
-                              : ''
-                            : '';
-                          const hoverClass = isNightMode
-                            ? 'hover:bg-white/[0.08]'
-                            : 'hover:bg-[#f4faff]';
-
-                          const formattedPrice =
-                            group.isExtraCharge && row.price > 0
-                              ? `+${row.price} DKK`
-                              : `${row.price} DKK`;
-
-                          return (
-                            <div
-                              key={row.id}
-                              className={`py-0.5 px-2 flex items-center justify-between gap-2 transition-colors ${zebraClass} ${
-                                !row.isAvailable ? 'opacity-45' : hoverClass
+                      {showCategoryTitles && (
+                        <div
+                          className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 ${
+                            isNightMode
+                              ? 'bg-[#102b4f] border-amber-300/30'
+                              : group.isExtraCharge
+                              ? 'bg-[#e3f2fd] border-[#1565c0]'
+                              : 'bg-[#f0f8ff] border-[#1e88e5]/70'
+                          }`}
+                        >
+                          <h2
+                            className={`text-[0.76em] font-black uppercase tracking-wider ${
+                              isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
+                            }`}
+                          >
+                            {group.title}
+                          </h2>
+                          {group.isExtraCharge && (
+                            <span
+                              className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded ${
+                                isNightMode
+                                  ? 'bg-amber-300 text-[#07192c]'
+                                  : 'bg-[#1565c0] text-white'
                               }`}
                             >
-                              <div className="min-w-0 flex-1">
-                                {row.badge !== 'NONE' && (
-                                  <div className="leading-none">
-                                    {renderTopBadgeTag(row.badge, isNightMode)}
+                              + ADD-ON
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div
+                        className={`divide-y ${
+                          isNightMode ? 'divide-white/10' : 'divide-[#eaf4fc]'
+                        }`}
+                      >
+                        {combinedRows.length === 0 ? (
+                          <div className="py-1.5 px-2.5 text-[0.72em] opacity-60">
+                            Πρόσθεσε στοιχεία από το panel (E → Προϊόντα & Badge).
+                          </div>
+                        ) : (
+                          combinedRows.map((row, rowIdx) => {
+                            const zebraClass = isNightMode
+                              ? rowIdx % 2 === 1
+                                ? 'bg-white/[0.04]'
+                                : ''
+                              : '';
+                            const hoverClass = isNightMode
+                              ? 'hover:bg-white/[0.08]'
+                              : 'hover:bg-[#f4faff]';
+
+                            const formattedPrice =
+                              group.isExtraCharge && row.price > 0
+                                ? `+${row.price} DKK`
+                                : `${row.price} DKK`;
+
+                            return (
+                              <div
+                                key={row.id}
+                                className={`py-0.5 px-2 flex items-center justify-between gap-2 transition-colors ${zebraClass} ${
+                                  !row.isAvailable ? 'opacity-45' : hoverClass
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  {row.badge !== 'NONE' && (
+                                    <div className="leading-none">
+                                      {renderTopBadgeTag(row.badge, isNightMode)}
+                                    </div>
+                                  )}
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <h3
+                                      className={`text-[0.92em] font-black leading-[1.15] ${
+                                        isNightMode ? 'text-white' : 'text-[#0c2d48]'
+                                      }`}
+                                    >
+                                      {row.title}
+                                    </h3>
+                                    {!row.isAvailable && (
+                                      <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200">
+                                        {copy.soldOutLabel}
+                                      </span>
+                                    )}
                                   </div>
-                                )}
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <h3
-                                    className={`text-[0.92em] font-black leading-[1.15] ${
-                                      isNightMode ? 'text-white' : 'text-[#0c2d48]'
-                                    }`}
-                                  >
-                                    {row.title}
-                                  </h3>
-                                  {!row.isAvailable && (
-                                    <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200">
-                                      {copy.soldOutLabel}
-                                    </span>
+                                  {showDescriptions && row.desc && (
+                                    <p
+                                      className={`text-[0.66em] font-bold leading-[1.12] mt-0.5 ${
+                                        isNightMode ? 'text-sky-100/80' : 'text-[#133b5c]'
+                                      }`}
+                                    >
+                                      {row.desc}
+                                    </p>
                                   )}
                                 </div>
-                                {showDescriptions && row.desc && (
-                                  <p
-                                    className={`text-[0.66em] font-bold leading-[1.12] mt-0.5 ${
-                                      isNightMode ? 'text-sky-100/80' : 'text-[#133b5c]'
+                                <div className="shrink-0 text-right flex items-center gap-1.5">
+                                  {row.strikePrice !== null && (
+                                    <span className="text-[0.78em] font-bold line-through whitespace-nowrap text-slate-400">
+                                      {row.strikePrice} DKK
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`text-[0.92em] font-black whitespace-nowrap ${
+                                      isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
                                     }`}
                                   >
-                                    {row.desc}
-                                  </p>
-                                )}
-                              </div>
-                              <div className="shrink-0 text-right flex items-center gap-1.5">
-                                {row.strikePrice !== null && (
-                                  <span className="text-[0.78em] font-bold line-through whitespace-nowrap text-slate-400">
-                                    {row.strikePrice} DKK
+                                    {formattedPrice}
                                   </span>
-                                )}
-                                <span
-                                  className={`text-[0.92em] font-black whitespace-nowrap ${
-                                    isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
-                                  }`}
-                                >
-                                  {formattedPrice}
-                                </span>
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </section>
-                );
-              })}
+                            );
+                          })
+                        )}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+
+              {showStoreCard && (
+                <TvStoreSidebar
+                  hoursCardTitle={copy.hoursCardTitle}
+                  formattedHoursRows={formattedHoursRows}
+                  qrTitle={copy.qrTitle}
+                  qrSubtitle={copy.qrSubtitle}
+                  qrImageUrl={qrImageUrl}
+                  isNightMode={isNightMode}
+                />
+              )}
             </div>
 
-            {showStoreCard && (
-              <TvStoreSidebar
-                hoursCardTitle={copy.hoursCardTitle}
-                formattedHoursRows={formattedHoursRows}
-                qrTitle={copy.qrTitle}
-                qrSubtitle={copy.qrSubtitle}
-                qrImageUrl={qrImageUrl}
-                isNightMode={isNightMode}
-              />
+            {tvScreen === '1' && bottomStripMode === 'vertical_loop' && (
+              <TvBottomVerticalLoop photos={showcasePhotos} isNightMode={isNightMode} />
             )}
           </div>
         )}
 
         {tvScreen !== '3' &&
+          bottomStripMode === 'cards' &&
           showcasePhotos.map((photo) => (
             <TvShowcaseCard
               key={photo.id}
