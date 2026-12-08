@@ -3,7 +3,8 @@ import Script from 'next/script';
 import './globals.css';
 import CookieBanner from '@/components/CookieBanner';
 
-const GA_MEASUREMENT_ID = 'G-QX0S5XEP3Y';
+const GOOGLE_ADS_TAG_ID = 'G-XM1BVGHM2R';
+const GA_ANALYTICS_ID = 'G-QX0S5XEP3Y';
 
 export const viewport: Viewport = {
   themeColor: '#0B1120',
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Hellas Aalborg | Smagen af Grækenland',
     description: 'Autentisk græsk mad i hjertet af Aalborg. Bestil Takeaway eller via Wolt.',
-    url: 'https://helasaalborg.dk',
+    url: 'https://hellasaalborg.dk',
     siteName: 'Hellas Aalborg',
     images: [{ url: '/foto1.jpg', width: 1200, height: 630, alt: 'Hellas Aalborg Authentic Greek Food' }],
     locale: 'da_DK',
@@ -46,7 +47,7 @@ export default function RootLayout({
     <html lang="da" className="scroll-smooth" suppressHydrationWarning>
       <body className="bg-[#0B1120] text-gray-200 antialiased selection:bg-[#38BDF8] selection:text-[#0B1120]" suppressHydrationWarning>
         <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+          src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_TAG_ID}`}
           strategy="afterInteractive"
         />
         <Script
@@ -57,7 +58,10 @@ export default function RootLayout({
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', '${GA_MEASUREMENT_ID}', {
+              gtag('config', '${GOOGLE_ADS_TAG_ID}', {
+                page_path: window.location.pathname,
+              });
+              gtag('config', '${GA_ANALYTICS_ID}', {
                 page_path: window.location.pathname,
               });
             `,
