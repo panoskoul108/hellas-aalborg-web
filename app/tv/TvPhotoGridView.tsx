@@ -26,7 +26,7 @@ function renderBadgePill(badge: TvBadgeType) {
 
   if (badge === 'BESTSELLER') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-600 text-white text-[10px] lg:text-[11px] font-black uppercase tracking-wider shadow-xs">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-red-600 text-white text-[11px] lg:text-xs font-black uppercase tracking-wider shadow-md">
         <span>⭐</span>
         <span>BESTSELLER</span>
       </span>
@@ -35,7 +35,7 @@ function renderBadgePill(badge: TvBadgeType) {
 
   if (badge === 'NEW') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] lg:text-[11px] font-black uppercase tracking-wider shadow-xs">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] lg:text-xs font-black uppercase tracking-wider shadow-md">
         <span>✨</span>
         <span>NYHED</span>
       </span>
@@ -43,7 +43,7 @@ function renderBadgePill(badge: TvBadgeType) {
   }
 
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500 text-[#081d33] text-[10px] lg:text-[11px] font-black uppercase tracking-wider shadow-xs">
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-400 text-[#081d33] text-[11px] lg:text-xs font-black uppercase tracking-wider shadow-md">
       <span>🔥</span>
       <span>POPULÆR</span>
     </span>
@@ -56,69 +56,71 @@ export default function TvPhotoGridView({
   showDescriptions,
   soldOutLabel,
 }: TvPhotoGridViewProps) {
-  const photoItems = items.filter((it) => Boolean(it.imageUrl));
-  const textItems = items.filter((it) => !it.imageUrl);
+  const allPhotoItems = items.filter((it) => Boolean(it.imageUrl));
+  const noPhotoItems = items.filter((it) => !it.imageUrl);
 
-  const photoColsClass =
-    photoItems.length <= 2
-      ? 'grid-cols-2'
-      : photoItems.length === 4
-      ? 'grid-cols-2 lg:grid-cols-4'
-      : 'grid-cols-3';
+  // Κρατάμε αυστηρά έως 6 μεγάλες κάρτες (πλέγμα 3x2) ώστε να έχουν μεγάλο ύψος και καθαρή εικόνα
+  const featuredCards = allPhotoItems.slice(0, 6);
+  const overflowItems = [...allPhotoItems.slice(6), ...noPhotoItems];
 
-  const textColsClass =
-    textItems.length <= 2
-      ? 'grid-cols-2'
-      : textItems.length === 4
-      ? 'grid-cols-2'
-      : 'grid-cols-2 lg:grid-cols-3';
+  const gridLayoutClass =
+    featuredCards.length <= 2
+      ? 'grid-cols-2 grid-rows-1'
+      : featuredCards.length <= 4
+      ? 'grid-cols-2 grid-rows-2'
+      : 'grid-cols-3 grid-rows-2';
 
   return (
     <div className="h-full flex flex-col justify-between gap-2.5 py-0.5">
-      {/* Πάνω ζώνη: Μεγάλες κάρτες με τις πραγματικές φωτογραφίες προϊόντων */}
-      {photoItems.length > 0 && (
-        <div
-          className={`grid ${photoColsClass} gap-3 flex-1 min-h-0`}
-        >
-          {photoItems.map((item) => (
+      {/* Κύριο πλέγμα μεγάλων καρτών (3x2) */}
+      {featuredCards.length > 0 && (
+        <div className={`grid ${gridLayoutClass} gap-3 flex-1 min-h-0`}>
+          {featuredCards.map((item) => (
             <article
               key={item.id}
-              className={`rounded-2xl border overflow-hidden flex flex-col min-h-0 transition-transform ${
+              className={`rounded-2xl border overflow-hidden flex flex-col min-h-0 ${
                 !item.isAvailable ? 'opacity-50' : ''
               } ${
                 isNightMode
-                  ? 'bg-[#0b1f3a]/95 border-amber-300/30 shadow-[0_10px_28px_rgba(0,0,0,0.45)]'
-                  : 'bg-white/95 border-[#90caf9] shadow-[0_8px_24px_rgba(13,59,102,0.12)]'
+                  ? 'bg-[#0b1f3a] border-amber-300/35 shadow-[0_12px_30px_rgba(0,0,0,0.5)]'
+                  : 'bg-white border-[#90caf9] shadow-[0_10px_26px_rgba(13,59,102,0.14)]'
               }`}
             >
-              {/* Περιοχή Φωτογραφίας */}
+              {/* Φωτογραφία που γεμίζει πλήρως όλο το επάνω πεδίο της κάρτας */}
               <div
-                className={`relative flex-1 min-h-0 w-full overflow-hidden flex items-center justify-center ${
+                className={`relative flex-1 min-h-0 w-full overflow-hidden ${
                   isNightMode
-                    ? 'bg-gradient-to-b from-[#132f54] to-[#08162b]'
-                    : 'bg-gradient-to-b from-[#eef7ff] to-[#dceeff]'
+                    ? 'bg-gradient-to-br from-[#132f54] via-[#0d2240] to-[#08162b]'
+                    : 'bg-gradient-to-br from-[#f8fcff] via-[#eef7ff] to-[#dceeff]'
                 }`}
               >
                 <img
                   src={item.imageUrl!}
                   alt={item.title}
-                  className="w-full h-full object-contain p-2 drop-shadow-[0_10px_18px_rgba(0,0,0,0.28)]"
+                  className="w-full h-full object-cover object-center scale-[1.12] transition-transform duration-500"
+                />
+
+                {/* Διακριτικό gradient στο κάτω μέρος της φωτο για ομαλή μετάβαση */}
+                <div
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t ${
+                    isNightMode ? 'from-[#081529]/85 to-transparent' : 'from-white/75 to-transparent'
+                  }`}
                 />
 
                 {item.badge !== 'NONE' && (
-                  <div className="absolute top-2.5 left-2.5">
+                  <div className="absolute top-2.5 left-2.5 z-10">
                     {renderBadgePill(item.badge)}
                   </div>
                 )}
 
                 {!item.isAvailable && (
-                  <div className="absolute top-2.5 right-2.5 bg-red-600 text-white text-[11px] font-black uppercase px-2.5 py-0.5 rounded">
+                  <div className="absolute top-2.5 right-2.5 z-10 bg-red-600 text-white text-xs font-black uppercase px-2.5 py-0.5 rounded shadow">
                     {soldOutLabel}
                   </div>
                 )}
               </div>
 
-              {/* Πληροφορίες & Τιμή */}
+              {/* Κάτω ζώνη κειμένου κάρτας */}
               <div
                 className={`px-3.5 py-2.5 border-t shrink-0 ${
                   isNightMode
@@ -126,18 +128,18 @@ export default function TvPhotoGridView({
                     : 'bg-white border-[#e3f2fd] text-[#0c2d48]'
                 }`}
               >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-[1.02em] font-black uppercase tracking-tight leading-tight truncate">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-[0.98em] font-black uppercase tracking-tight leading-[1.15] line-clamp-2">
                     {item.title}
                   </h3>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                     {item.strikePrice !== null && (
-                      <span className="text-[0.8em] font-bold line-through text-slate-400">
+                      <span className="text-[0.78em] font-bold line-through text-slate-400">
                         {item.strikePrice} DKK
                       </span>
                     )}
                     <span
-                      className={`text-[1.08em] font-black whitespace-nowrap ${
+                      className={`text-[1.06em] font-black whitespace-nowrap ${
                         isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
                       }`}
                     >
@@ -148,7 +150,7 @@ export default function TvPhotoGridView({
 
                 {showDescriptions && item.desc && (
                   <p
-                    className={`text-[0.72em] font-semibold leading-snug mt-1 line-clamp-2 ${
+                    className={`text-[0.7em] font-semibold leading-[1.2] mt-1 line-clamp-2 ${
                       isNightMode ? 'text-sky-100/85' : 'text-[#1e4e79]'
                     }`}
                   >
@@ -161,58 +163,31 @@ export default function TvPhotoGridView({
         </div>
       )}
 
-      {/* Κάτω ζώνη: Τα υπόλοιπα προϊόντα της TV 1 σε καθαρές κάρτες */}
-      {textItems.length > 0 && (
-        <div className={`grid ${textColsClass} gap-2.5 shrink-0`}>
-          {textItems.map((item) => (
+      {/* Κάτω μπάρα για τα υπόλοιπα πιάτα (7ο, 8ο κ.λπ.) όπως στη μακέτα */}
+      {overflowItems.length > 0 && (
+        <div
+          className={`rounded-xl border px-4 py-2 shrink-0 flex flex-wrap items-center justify-around gap-x-6 gap-y-1 ${
+            isNightMode
+              ? 'bg-[#081529]/95 border-amber-300/25 text-white shadow-md'
+              : 'bg-white/95 border-[#90caf9] text-[#0c2d48] shadow-xs'
+          }`}
+        >
+          {overflowItems.map((item) => (
             <div
               key={item.id}
-              className={`rounded-xl border px-3.5 py-2 flex flex-col justify-between gap-1 ${
-                !item.isAvailable ? 'opacity-50' : ''
-              } ${
-                isNightMode
-                  ? 'bg-[#0b1f3a]/95 border-sky-400/25 text-white shadow-[0_6px_18px_rgba(0,0,0,0.35)]'
-                  : 'bg-white/95 border-[#90caf9]/80 text-[#0c2d48] shadow-[0_4px_14px_rgba(13,59,102,0.07)]'
-              }`}
+              className={`flex items-center gap-2 ${!item.isAvailable ? 'opacity-50' : ''}`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <h3 className="text-[0.95em] font-black uppercase leading-tight truncate">
-                    {item.title}
-                  </h3>
-                  {renderBadgePill(item.badge)}
-                  {!item.isAvailable && (
-                    <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-red-100 text-red-700">
-                      {soldOutLabel}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {item.strikePrice !== null && (
-                    <span className="text-[0.78em] font-bold line-through text-slate-400">
-                      {item.strikePrice} DKK
-                    </span>
-                  )}
-                  <span
-                    className={`text-[0.98em] font-black whitespace-nowrap ${
-                      isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
-                    }`}
-                  >
-                    {item.price} DKK
-                  </span>
-                </div>
-              </div>
-
-              {showDescriptions && item.desc && (
-                <p
-                  className={`text-[0.68em] font-semibold leading-tight line-clamp-2 ${
-                    isNightMode ? 'text-sky-100/80' : 'text-[#133b5c]'
-                  }`}
-                >
-                  {item.desc}
-                </p>
-              )}
+              <span className="text-[0.92em] font-black uppercase tracking-wide">
+                {item.title}
+              </span>
+              {renderBadgePill(item.badge)}
+              <span
+                className={`text-[0.95em] font-black ${
+                  isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                }`}
+              >
+                {item.price} DKK
+              </span>
             </div>
           ))}
         </div>
