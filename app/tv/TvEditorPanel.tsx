@@ -152,6 +152,8 @@ export default function TvEditorPanel({
     ? itemOverrides[String(activeProduct.id)] || {}
     : {};
 
+  const currentLayoutStyle: TvLayoutStyle = layoutSettings.layoutStyle || 'list';
+
   const handleAddTvOnly = () => {
     const trimmed = newTvCategoryName.trim();
     if (!trimmed) return;
@@ -217,7 +219,7 @@ export default function TvEditorPanel({
                     tvScreen === k ? 'bg-sky-400 text-[#07192c]' : 'text-white hover:bg-white/10'
                   }`}
                 >
-                  {k === '3' ? 'TV 3 (Carousel)' : `TV ${k}`}
+                  TV {k}
                 </button>
               ))}
             </div>
@@ -486,6 +488,7 @@ export default function TvEditorPanel({
                   <option value="POPULAR">POPULAR</option>
                   <option value="BESTSELLER">BESTSELLER</option>
                   <option value="NEW">NEW</option>
+                  <option value="VEGETARIAN">VEGETARIAN</option>
                 </select>
               </div>
               <div className="md:col-span-2 flex justify-end">
@@ -541,7 +544,13 @@ export default function TvEditorPanel({
                         {f.title}
                       </button>
                       {f.badge !== 'NONE' && (
-                        <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-sky-400 text-[#07192c]">
+                        <span
+                          className={`text-[9px] font-black uppercase px-1.5 py-0.2 rounded ${
+                            f.badge === 'VEGETARIAN'
+                              ? 'bg-lime-400 text-[#07192c]'
+                              : 'bg-sky-400 text-[#07192c]'
+                          }`}
+                        >
                           {f.badge}
                         </span>
                       )}
@@ -606,9 +615,10 @@ export default function TvEditorPanel({
                     className="w-full bg-[#07192c] border border-sky-400/35 rounded-lg px-2 py-1.5 text-white outline-none"
                   >
                     <option value="NONE">Χωρίς badge</option>
-                    <option value="POPULAR">POPULAR</option>
-                    <option value="BESTSELLER">BESTSELLER</option>
-                    <option value="NEW">NEW</option>
+                    <option value="POPULAR">🔥 POPULAR</option>
+                    <option value="BESTSELLER">⭐ BESTSELLER</option>
+                    <option value="NEW">✨ NEW</option>
+                    <option value="VEGETARIAN">🌱 VEGETARIAN</option>
                   </select>
                 </div>
                 <div className="md:col-span-1">
@@ -803,32 +813,31 @@ export default function TvEditorPanel({
         {editorTab === 'display' && (
           <div className="flex flex-col gap-3 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center gap-4">
-              {tvScreen !== '3' && (
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-sky-200">Προβολή:</span>
-                  {(
-                    [
-                      { id: 'list', label: '📋 Λίστα Κατηγοριών' },
-                      { id: 'photo_grid', label: '📸 Photo Grid (Ζωντανό)' },
-                    ] as const
-                  ).map((ls) => (
-                    <button
-                      key={ls.id}
-                      type="button"
-                      onClick={() =>
-                        onUpdateLayoutPatch({ layoutStyle: ls.id as TvLayoutStyle })
-                      }
-                      className={`px-2.5 py-1 rounded font-bold border ${
-                        (layoutSettings.layoutStyle || 'list') === ls.id
-                          ? 'bg-emerald-400 text-[#07192c] border-emerald-300'
-                          : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
-                      }`}
-                    >
-                      {ls.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sky-200">Προβολή:</span>
+                {(
+                  [
+                    { id: 'list', label: '📋 Λίστα Κατηγοριών' },
+                    { id: 'photo_grid', label: '📸 Photo Grid (4×2)' },
+                    { id: 'carousel', label: '🎞️ Full Carousel' },
+                  ] as const
+                ).map((ls) => (
+                  <button
+                    key={ls.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdateLayoutPatch({ layoutStyle: ls.id as TvLayoutStyle })
+                    }
+                    className={`px-2.5 py-1 rounded font-bold border ${
+                      currentLayoutStyle === ls.id
+                        ? 'bg-emerald-400 text-[#07192c] border-emerald-300'
+                        : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                    }`}
+                  >
+                    {ls.label}
+                  </button>
+                ))}
+              </div>
 
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sky-200">Στυλ:</span>
@@ -854,7 +863,7 @@ export default function TvEditorPanel({
                 ))}
               </div>
 
-              {(layoutSettings.layoutStyle || 'list') === 'list' && tvScreen !== '3' && (
+              {currentLayoutStyle === 'list' && (
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-sky-200">Κάτω Ζώνη:</span>
                   {(
@@ -882,7 +891,7 @@ export default function TvEditorPanel({
                 </div>
               )}
 
-              {tvScreen === '3' && (
+              {currentLayoutStyle === 'carousel' && (
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-amber-200">Carousel (δ):</span>
                   {[4, 6, 8, 10].map((sec) => (
@@ -902,7 +911,7 @@ export default function TvEditorPanel({
                 </div>
               )}
 
-              {(layoutSettings.layoutStyle || 'list') === 'list' && (
+              {currentLayoutStyle === 'list' && (
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-sky-200">Στήλες:</span>
                   {([1, 2, 3] as const).map((cols) => (
