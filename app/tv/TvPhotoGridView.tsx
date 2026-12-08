@@ -42,6 +42,15 @@ function renderBadgePill(badge: TvBadgeType) {
     );
   }
 
+  if (badge === 'VEGETARIAN') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-lime-600 text-white text-[10px] lg:text-[11px] font-black uppercase tracking-wider shadow-md">
+        <span>🌱</span>
+        <span>VEGETARIAN</span>
+      </span>
+    );
+  }
+
   return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-400 text-[#081d33] text-[10px] lg:text-[11px] font-black uppercase tracking-wider shadow-md">
       <span>🔥</span>
@@ -59,7 +68,6 @@ export default function TvPhotoGridView({
   const allPhotoItems = items.filter((it) => Boolean(it.imageUrl));
   const noPhotoItems = items.filter((it) => !it.imageUrl);
 
-  // Έως 8 κάρτες (πλέγμα 4x2 για 7-8 προϊόντα, 3x2 για 5-6, 2x2 για 3-4)
   const featuredCards = allPhotoItems.slice(0, 8);
   const overflowItems = [...allPhotoItems.slice(8), ...noPhotoItems];
 
@@ -74,7 +82,6 @@ export default function TvPhotoGridView({
 
   return (
     <div className="h-full w-full flex flex-col justify-between gap-2 overflow-hidden">
-      {/* Κύριο πλέγμα καρτών (έως 4x2 = 8 κάρτες) */}
       {featuredCards.length > 0 && (
         <div className={`grid ${gridLayoutClass} gap-2.5 flex-1 min-h-0`}>
           {featuredCards.map((item) => (
@@ -88,7 +95,6 @@ export default function TvPhotoGridView({
                   : 'bg-white border-[#90caf9] shadow-[0_6px_18px_rgba(13,59,102,0.11)]'
               }`}
             >
-              {/* Φωτογραφία που γεμίζει ομοιόμορφα το επάνω μέρος της κάρτας */}
               <div
                 className={`relative flex-1 min-h-0 w-full overflow-hidden ${
                   isNightMode
@@ -121,7 +127,6 @@ export default function TvPhotoGridView({
                 )}
               </div>
 
-              {/* Σταθερό ύψος ζώνης κειμένου με αρκετό χώρο για τίτλο 2 γραμμών + περιγραφή */}
               <div
                 className={`px-2.5 py-1.5 border-t shrink-0 flex flex-col justify-center ${
                   showDescriptions ? 'h-[86px] xl:h-[92px]' : 'h-[48px]'
@@ -166,7 +171,6 @@ export default function TvPhotoGridView({
         </div>
       )}
 
-      {/* Κάτω μπάρα για τυχόν προϊόντα χωρίς φωτογραφία ή πέραν των 8 */}
       {overflowItems.length > 0 && (
         <div
           className={`rounded-xl border px-4 py-1.5 shrink-0 flex flex-wrap items-center justify-around gap-x-6 gap-y-0.5 ${
