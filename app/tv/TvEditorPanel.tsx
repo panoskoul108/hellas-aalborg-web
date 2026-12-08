@@ -7,6 +7,7 @@ import {
   CardScaleSize,
   TvBadgeType,
   TvThemeMode,
+  TvLayoutStyle,
   TvBottomStripMode,
   TvShowcasePhoto,
   TvItemOverride,
@@ -72,6 +73,7 @@ interface TvEditorPanelProps {
     | 'fontScalePercent'
     | 'autoFit'
     | 'themeMode'
+    | 'layoutStyle'
     | 'bottomStripMode'
     | 'carouselIntervalSec'
     | 'columnsCount'
@@ -150,6 +152,8 @@ export default function TvEditorPanel({
     ? itemOverrides[String(activeProduct.id)] || {}
     : {};
 
+  const currentLayoutStyle: TvLayoutStyle = layoutSettings.layoutStyle || 'list';
+
   const handleAddTvOnly = () => {
     const trimmed = newTvCategoryName.trim();
     if (!trimmed) return;
@@ -215,7 +219,7 @@ export default function TvEditorPanel({
                     tvScreen === k ? 'bg-sky-400 text-[#07192c]' : 'text-white hover:bg-white/10'
                   }`}
                 >
-                  {k === '3' ? 'TV 3 (Carousel)' : `TV ${k}`}
+                  TV {k}
                 </button>
               ))}
             </div>
@@ -484,6 +488,7 @@ export default function TvEditorPanel({
                   <option value="POPULAR">POPULAR</option>
                   <option value="BESTSELLER">BESTSELLER</option>
                   <option value="NEW">NEW</option>
+                  <option value="VEGETARIAN">VEGETARIAN</option>
                 </select>
               </div>
               <div className="md:col-span-2 flex justify-end">
@@ -539,7 +544,13 @@ export default function TvEditorPanel({
                         {f.title}
                       </button>
                       {f.badge !== 'NONE' && (
-                        <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-sky-400 text-[#07192c]">
+                        <span
+                          className={`text-[9px] font-black uppercase px-1.5 py-0.2 rounded ${
+                            f.badge === 'VEGETARIAN'
+                              ? 'bg-lime-400 text-[#07192c]'
+                              : 'bg-sky-400 text-[#07192c]'
+                          }`}
+                        >
                           {f.badge}
                         </span>
                       )}
@@ -604,9 +615,10 @@ export default function TvEditorPanel({
                     className="w-full bg-[#07192c] border border-sky-400/35 rounded-lg px-2 py-1.5 text-white outline-none"
                   >
                     <option value="NONE">Χωρίς badge</option>
-                    <option value="POPULAR">POPULAR</option>
-                    <option value="BESTSELLER">BESTSELLER</option>
-                    <option value="NEW">NEW</option>
+                    <option value="POPULAR">🔥 POPULAR</option>
+                    <option value="BESTSELLER">⭐ BESTSELLER</option>
+                    <option value="NEW">✨ NEW</option>
+                    <option value="VEGETARIAN">🌱 VEGETARIAN</option>
                   </select>
                 </div>
                 <div className="md:col-span-1">
@@ -802,6 +814,32 @@ export default function TvEditorPanel({
           <div className="flex flex-col gap-3 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sky-200">Προβολή:</span>
+                {(
+                  [
+                    { id: 'list', label: '📋 Λίστα Κατηγοριών' },
+                    { id: 'photo_grid', label: '📸 Photo Grid (4×2)' },
+                    { id: 'carousel', label: '🎞️ Full Carousel' },
+                  ] as const
+                ).map((ls) => (
+                  <button
+                    key={ls.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdateLayoutPatch({ layoutStyle: ls.id as TvLayoutStyle })
+                    }
+                    className={`px-2.5 py-1 rounded font-bold border ${
+                      currentLayoutStyle === ls.id
+                        ? 'bg-emerald-400 text-[#07192c] border-emerald-300'
+                        : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                    }`}
+                  >
+                    {ls.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sky-200">Στυλ:</span>
                 {(
                   [
@@ -825,33 +863,35 @@ export default function TvEditorPanel({
                 ))}
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-sky-200">Κάτω Ζώνη:</span>
-                {(
-                  [
-                    { id: 'cards', label: 'Κάρτες' },
-                    { id: 'vertical_loop', label: '↻ Λούπα Κάθετων' },
-                    { id: 'off', label: 'Κλειστή' },
-                  ] as const
-                ).map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() =>
-                      onUpdateLayoutPatch({ bottomStripMode: st.id as TvBottomStripMode })
-                    }
-                    className={`px-2 py-1 rounded font-bold border ${
-                      (layoutSettings.bottomStripMode || 'cards') === st.id
-                        ? 'bg-sky-400 text-[#07192c] border-sky-300'
-                        : 'bg-white/10 text-sky-100 border-white/15 hover:bg-white/20'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
+              {currentLayoutStyle === 'list' && (
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-sky-200">Κάτω Ζώνη:</span>
+                  {(
+                    [
+                      { id: 'cards', label: 'Κάρτες' },
+                      { id: 'vertical_loop', label: '↻ Λούπα Κάθετων' },
+                      { id: 'off', label: 'Κλειστή' },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateLayoutPatch({ bottomStripMode: st.id as TvBottomStripMode })
+                      }
+                      className={`px-2 py-1 rounded font-bold border ${
+                        (layoutSettings.bottomStripMode || 'cards') === st.id
+                          ? 'bg-sky-400 text-[#07192c] border-sky-300'
+                          : 'bg-white/10 text-sky-100 border-white/15 hover:bg-white/20'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
-              {tvScreen === '3' && (
+              {currentLayoutStyle === 'carousel' && (
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-amber-200">Carousel (δ):</span>
                   {[4, 6, 8, 10].map((sec) => (
@@ -871,23 +911,25 @@ export default function TvEditorPanel({
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-sky-200">Στήλες:</span>
-                {([1, 2, 3] as const).map((cols) => (
-                  <button
-                    key={cols}
-                    type="button"
-                    onClick={() => onUpdateLayoutPatch({ columnsCount: cols })}
-                    className={`px-2.5 py-1 rounded font-bold ${
-                      layoutSettings.columnsCount === cols
-                        ? 'bg-sky-400 text-[#07192c]'
-                        : 'bg-white/10 text-white hover:bg-white/20'
-                    }`}
-                  >
-                    {cols}
-                  </button>
-                ))}
-              </div>
+              {currentLayoutStyle === 'list' && (
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-sky-200">Στήλες:</span>
+                  {([1, 2, 3] as const).map((cols) => (
+                    <button
+                      key={cols}
+                      type="button"
+                      onClick={() => onUpdateLayoutPatch({ columnsCount: cols })}
+                      className={`px-2.5 py-1 rounded font-bold ${
+                        layoutSettings.columnsCount === cols
+                          ? 'bg-sky-400 text-[#07192c]'
+                          : 'bg-white/10 text-white hover:bg-white/20'
+                      }`}
+                    >
+                      {cols}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sky-200">Μέγεθος:</span>
