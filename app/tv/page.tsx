@@ -9,6 +9,7 @@ import TvShowcaseCard from './TvShowcaseCard';
 import TvStoreSidebar from './TvStoreSidebar';
 import TvCarouselView, { TvCarouselSlide } from './TvCarouselView';
 import TvBottomVerticalLoop from './TvBottomVerticalLoop';
+import TvPhotoGridView, { TvPhotoGridItem, resolveItemImageUrl } from './TvPhotoGridView';
 import { useTvWeatherAndWakeLock } from './useTvWeatherAndWakeLock';
 import {
   SUPABASE_IMAGE_URL,
@@ -22,6 +23,7 @@ import {
   LangKey,
   TvBadgeType,
   TvThemeMode,
+  TvLayoutStyle,
   TvBottomStripMode,
   TvShowcasePhoto,
   TvItemOverride,
@@ -152,6 +154,9 @@ function TvMenuBoardInner() {
   const [fontScalePercent, setFontScalePercent] = useState<number>(DEFAULT_TV_LAYOUTS[initialTv].fontScalePercent);
   const [autoFit, setAutoFit] = useState<boolean>(false);
   const [themeMode, setThemeMode] = useState<TvThemeMode>(DEFAULT_TV_LAYOUTS[initialTv].themeMode || 'day');
+  const [layoutStyle, setLayoutStyle] = useState<TvLayoutStyle>(
+    DEFAULT_TV_LAYOUTS[initialTv].layoutStyle || 'list'
+  );
   const [bottomStripMode, setBottomStripMode] = useState<TvBottomStripMode>(
     DEFAULT_TV_LAYOUTS[initialTv].bottomStripMode || 'cards'
   );
@@ -223,6 +228,11 @@ function TvMenuBoardInner() {
           ? parsed.themeMode
           : f.themeMode || 'day'
       );
+      setLayoutStyle(
+        parsed?.layoutStyle === 'list' || parsed?.layoutStyle === 'photo_grid'
+          ? parsed.layoutStyle
+          : f.layoutStyle || 'list'
+      );
       setBottomStripMode(
         parsed?.bottomStripMode === 'cards' ||
           parsed?.bottomStripMode === 'vertical_loop' ||
@@ -272,6 +282,7 @@ function TvMenuBoardInner() {
       fontScalePercent,
       autoFit,
       themeMode,
+      layoutStyle,
       bottomStripMode,
       carouselIntervalSec,
       columnsCount,
@@ -295,6 +306,7 @@ function TvMenuBoardInner() {
       fontScalePercent,
       autoFit,
       themeMode,
+      layoutStyle,
       bottomStripMode,
       carouselIntervalSec,
       columnsCount,
@@ -357,6 +369,7 @@ function TvMenuBoardInner() {
       if (typeof patch.fontScalePercent === 'number') setFontScalePercent(patch.fontScalePercent);
       if (typeof patch.autoFit === 'boolean') setAutoFit(patch.autoFit);
       if (patch.themeMode) setThemeMode(patch.themeMode);
+      if (patch.layoutStyle) setLayoutStyle(patch.layoutStyle);
       if (patch.bottomStripMode) setBottomStripMode(patch.bottomStripMode);
       if (typeof patch.carouselIntervalSec === 'number') setCarouselIntervalSec(patch.carouselIntervalSec);
       if (patch.columnsCount) setColumnsCount(patch.columnsCount);
@@ -714,7 +727,9 @@ function TvMenuBoardInner() {
       size: 'lg',
       showCaption: true,
     };
-    if (tvScreen !== '3' && bottomStripMode === 'cards') setDragModeEnabled(true);
+    if (tvScreen !== '3' && layoutStyle === 'list' && bottomStripMode === 'cards') {
+      setDragModeEnabled(true);
+    }
     updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
     notify(
       tvScreen === '3'
@@ -839,6 +854,7 @@ function TvMenuBoardInner() {
           strikePrice: cRow.strikePrice ?? null,
           badge: cRow.badge || ('NONE' as TvBadgeType),
           isAvailable: true,
+          image_path: null,
         }));
 
         return {
@@ -852,6 +868,34 @@ function TvMenuBoardInner() {
       })
       .filter((sec) => sec.items.length > 0 || sec.customRows.length > 0 || sec.isTvOnly);
   }, [activeCategories, tvOnlyCategories, tvCustomItems, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
+
+  const photoGridItems: TvPhotoGridItem[] = useMemo(() => {
+    return visibleSections.flatMap((group) => [
+      ...group.items.map((item) => {
+        const f = getItemFields(item);
+        return {
+          id: String(item.id),
+          title: f.title,
+          desc: f.desc,
+          price: f.price,
+          strikePrice: f.strikePrice,
+          badge: f.badge,
+          isAvailable: f.isAvailable,
+          imageUrl: resolveItemImageUrl(item),
+        };
+      }),
+      ...group.customRows.map((cRow) => ({
+        id: String(cRow.id),
+        title: cRow.title,
+        desc: cRow.desc,
+        price: cRow.price,
+        strikePrice: cRow.strikePrice,
+        badge: cRow.badge,
+        isAvailable: cRow.isAvailable,
+        imageUrl: null,
+      })),
+    ]);
+  }, [visibleSections, getItemFields]);
 
   const carouselSlides: TvCarouselSlide[] = useMemo(() => {
     if (showcasePhotos.length > 0) {
@@ -940,6 +984,7 @@ function TvMenuBoardInner() {
     showAlertBanner,
     showCategoryTitles,
     showDescriptions,
+    layoutStyle,
   ]);
 
   const formattedHoursRows = useMemo(() => {
@@ -1100,6 +1145,7 @@ function TvMenuBoardInner() {
             fontScalePercent,
             autoFit,
             themeMode,
+            layoutStyle,
             bottomStripMode,
             carouselIntervalSec,
             columnsCount,
@@ -1225,6 +1271,15 @@ function TvMenuBoardInner() {
             <p className="text-xs">
               Πάτησε <strong>E</strong> για να ανοίξεις το panel.
             </p>
+          </div>
+        ) : layoutStyle === 'photo_grid' ? (
+          <div ref={menuGridRef} className="h-full">
+            <TvPhotoGridView
+              items={photoGridItems}
+              isNightMode={isNightMode}
+              showDescriptions={showDescriptions}
+              soldOutLabel={copy.soldOutLabel}
+            />
           </div>
         ) : (
           <div ref={menuGridRef} className="flex flex-col justify-between h-full">
@@ -1399,6 +1454,7 @@ function TvMenuBoardInner() {
         )}
 
         {tvScreen !== '3' &&
+          layoutStyle === 'list' &&
           bottomStripMode === 'cards' &&
           showcasePhotos.map((photo) => (
             <TvShowcaseCard
