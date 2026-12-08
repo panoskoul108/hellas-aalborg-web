@@ -408,14 +408,12 @@ function TvMenuBoardInner() {
     [getCurrentPayload, tvScreen, setDirtyFlag, persistToSupabaseNow]
   );
 
+  // Η Supabase (cloudLayout) υπερισχύει πάντα του localDraft όταν υπάρχει στη βάση
   const loadLayoutForTv = useCallback(
     async (tv: TvKey, overrideLang?: LangKey) => {
       if (hasUnsavedRef.current) return;
 
       const localDraft = readLocalTvDraft(tv);
-      if (localDraft && Array.isArray(localDraft.categories) && localDraft.categories.length > 0) {
-        applyLayoutObject(tv, localDraft, overrideLang);
-      }
 
       try {
         const { data, error } = await supabase
@@ -423,36 +421,35 @@ function TvMenuBoardInner() {
           .select('tv_layouts')
           .eq('id', 1)
           .maybeSingle();
+
         if (!error && data?.tv_layouts && data.tv_layouts[tv]) {
           const cloudLayout = data.tv_layouts[tv] as Partial<TvSavedLayout>;
-          const merged = {
+          const merged: TvSavedLayout = {
             ...DEFAULT_TV_LAYOUTS[tv],
             ...cloudLayout,
-            ...(localDraft || {}),
             categories:
-              Array.isArray(localDraft?.categories) && localDraft.categories.length > 0
-                ? localDraft.categories
-                : Array.isArray(cloudLayout.categories) && cloudLayout.categories.length > 0
+              Array.isArray(cloudLayout.categories) && cloudLayout.categories.length > 0
                 ? cloudLayout.categories
                 : DEFAULT_TV_LAYOUTS[tv].categories,
             showBottomBar:
-              typeof (localDraft?.showBottomBar ?? cloudLayout.showBottomBar) === 'boolean'
-                ? Boolean(localDraft?.showBottomBar ?? cloudLayout.showBottomBar)
+              typeof cloudLayout.showBottomBar === 'boolean'
+                ? cloudLayout.showBottomBar
                 : DEFAULT_TV_LAYOUTS[tv].showBottomBar,
             showWeatherCycle:
-              tv === '2'
-                ? true
-                : Boolean(localDraft?.showWeatherCycle ?? cloudLayout.showWeatherCycle),
+              tv === '2' ? true : Boolean(cloudLayout.showWeatherCycle),
           };
+          writeLocalTvDraft(tv, merged);
           applyLayoutObject(tv, merged, overrideLang);
           setDirtyFlag(false);
           return;
         }
       } catch {
-        // Fallback
+        // Fallback στο τοπικό draft αν δεν υπάρχει σύνδεση με τη Supabase
       }
 
-      if (!localDraft) {
+      if (localDraft) {
+        applyLayoutObject(tv, localDraft, overrideLang);
+      } else {
         applyLayoutObject(tv, null, overrideLang);
       }
       setDirtyFlag(false);
