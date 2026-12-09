@@ -525,7 +525,7 @@ export default function OrderPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-300 mb-8">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-300">
             <a
               href="https://www.findsmiley.dk/app/1579343"
               target="_blank"
@@ -554,16 +554,6 @@ export default function OrderPage() {
               </button>
             )}
           </div>
-
-          <button
-            onClick={() => {
-              setIsCartOpen(true);
-              setCheckoutStep('cart');
-            }}
-            className="w-full bg-slate-800 hover:bg-slate-700 text-white py-4 rounded-xl font-bold text-sm uppercase tracking-wide flex justify-center items-center gap-2 transition-colors border border-white/5"
-          >
-            <Icons.Clock /> {t.schedule}
-          </button>
         </div>
 
         {/* 3. ΜΠΑΡΑ ΑΝΑΖΗΤΗΣΗΣ */}
