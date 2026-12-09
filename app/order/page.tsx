@@ -70,6 +70,8 @@ export default function OrderPage() {
   // UI States
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('');
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
 
   // Ωράριο & προσωρινή παύση
   const [nextOpenTimeStr, setNextOpenTimeStr] = useState<string>('17:00');
@@ -396,14 +398,6 @@ export default function OrderPage() {
     );
   };
 
-  const scrollToCategory = (cat: string) => {
-    const element = document.getElementById(`category-${normalizeCategoryKey(cat)}`);
-    if (element) {
-      const y = element.getBoundingClientRect().top + window.scrollY - 90;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  };
-
   const hasRecommended = menuItems.some((p) => p.popular);
   const rawCategories = [
     ...new Set(menuItems.map((p) => normalizeCategoryKey(p.category)).filter(Boolean)),
@@ -420,10 +414,56 @@ export default function OrderPage() {
   const displayCategories = hasRecommended ? ['POPULAR', ...uniqueCategories] : uniqueCategories;
   const displayedItems = getItemsForDisplay();
 
+  useEffect(() => {
+    if (displayCategories.length > 0 && !activeCategory) {
+      setActiveCategory(displayCategories[0]);
+    }
+  }, [displayCategories, activeCategory]);
+
+  // Εντοπισμός ποια κατηγορία βρίσκεται στο οπτικό πεδίο καθώς ο χρήστης σκρολάρει
+  useEffect(() => {
+    if (searchQuery || isLoading || displayCategories.length === 0) return;
+
+    const handleScroll = () => {
+      const headerOffset = 220;
+      let currentCat = displayCategories[0];
+
+      for (const cat of displayCategories) {
+        const el = document.getElementById(`category-${cat}`);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= headerOffset) {
+          currentCat = cat;
+        } else {
+          break;
+        }
+      }
+
+      setActiveCategory(currentCat);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [searchQuery, isLoading, displayCategories]);
+
+  const scrollToCategory = (cat: string) => {
+    setActiveCategory(cat);
+    setIsCategoryDropdownOpen(false);
+    const element = document.getElementById(`category-${normalizeCategoryKey(cat)}`);
+    if (element) {
+      const y = element.getBoundingClientRect().top + window.scrollY - 205;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+  };
+
+  const categoryLabelText =
+    lang === 'da' ? 'Kategori' : lang === 'en' ? 'Category' : 'Κατηγορία';
+
   return (
-    <div className="min-h-screen font-sans bg-[#0B1120] text-gray-200 selection:bg-[#38BDF8] selection:text-[#0B1120] pb-28 md:pb-12 relative overflow-hidden">
+    <div className="min-h-screen font-sans bg-[#0B1120] text-gray-200 selection:bg-[#38BDF8] selection:text-[#0B1120] pb-28 md:pb-12 relative overflow-x-clip">
       {/* 1. ΣΤΑΘΕΡΟ HEADER */}
-      <header className="bg-[#0B1120]/80 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-white/5 shadow-sm transition-all duration-300">
+      <header className="bg-[#0B1120]/85 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-white/5 shadow-sm transition-all duration-300">
         <div className="flex items-center gap-3">
           <Link href="/">
             <Image
@@ -556,45 +596,86 @@ export default function OrderPage() {
           </div>
         </div>
 
-        {/* 3. ΜΠΑΡΑ ΑΝΑΖΗΤΗΣΗΣ */}
-        <div className="mb-6 sticky top-[72px] md:top-[88px] z-40 bg-[#0B1120]/90 backdrop-blur-xl py-3 -mx-4 px-4 md:mx-0 md:px-0 border-b border-white/5 transition-all">
-          <div className="relative group">
-            <span className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-[#38BDF8] transition-colors">
-              <Icons.Search />
-            </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.search}
-              className="w-full bg-slate-800/50 border border-white/5 text-white rounded-xl py-3.5 pl-14 pr-6 font-medium text-sm outline-none focus:border-[#38BDF8]/50 focus:bg-slate-800 transition-all placeholder:text-gray-500"
-            />
+        {/* 3. ΜΠΑΡΑ ΑΝΑΖΗΤΗΣΗΣ + COMPACT STICKY CATEGORY DROPDOWN */}
+        <div className="mb-6 sticky top-[70px] md:top-[74px] z-40 bg-[#0B1120]/95 backdrop-blur-xl py-2.5 -mx-4 px-4 md:mx-0 md:px-0 border-b border-white/10 shadow-md transition-all">
+          <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+            <div className="relative group flex-1">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-[#38BDF8] transition-colors">
+                <Icons.Search />
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.search}
+                className="w-full bg-slate-800/70 border border-white/10 text-white rounded-xl py-2.5 pl-12 pr-4 font-medium text-sm outline-none focus:border-[#38BDF8]/60 focus:bg-slate-800 transition-all placeholder:text-gray-500"
+              />
+            </div>
+
+            {!searchQuery && !isLoading && displayCategories.length > 0 && (
+              <div className="relative shrink-0 sm:min-w-[230px]">
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryDropdownOpen((prev) => !prev)}
+                  className="w-full bg-slate-800 hover:bg-slate-700/90 border border-[#38BDF8]/30 text-white rounded-xl px-4 py-2.5 text-sm font-bold flex items-center justify-between gap-3 transition-all"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-[#38BDF8] shrink-0" />
+                    <span className="text-[11px] uppercase tracking-wider text-gray-400 shrink-0">
+                      {categoryLabelText}:
+                    </span>
+                    <span className="text-[#38BDF8] truncate">
+                      {translateCategory(activeCategory || displayCategories[0], lang, categoryMap)}
+                    </span>
+                  </span>
+                  <span
+                    className={`text-xs text-gray-300 transition-transform duration-200 ${
+                      isCategoryDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                  >
+                    ▼
+                  </span>
+                </button>
+
+                {isCategoryDropdownOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setIsCategoryDropdownOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-full sm:w-64 max-h-72 overflow-y-auto rounded-xl bg-[#0F172A] border border-white/15 shadow-2xl py-1.5 z-50">
+                      {displayCategories.map((cat) => {
+                        const isCurrent = (activeCategory || displayCategories[0]) === cat;
+                        const count = getItemsForCategory(cat).length;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => scrollToCategory(cat)}
+                            className={`w-full px-4 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                              isCurrent
+                                ? 'bg-[#38BDF8]/15 text-[#38BDF8] font-extrabold'
+                                : 'text-gray-200 hover:bg-slate-800 font-semibold'
+                            }`}
+                          >
+                            <span className="truncate">
+                              {translateCategory(cat, lang, categoryMap)}
+                            </span>
+                            <span className="text-xs text-gray-400 shrink-0">
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* 4. ΚΑΤΗΓΟΡΙΕΣ */}
-        {!searchQuery && !isLoading && (
-          <div className="mb-6 flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-3 -mx-4 px-4 md:mx-0 md:px-0">
-            {displayCategories.map((cat) => {
-              const isPopular = cat === 'POPULAR';
-              return (
-                <button
-                  key={cat}
-                  onClick={() => scrollToCategory(cat)}
-                  className={`shrink-0 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors whitespace-nowrap ${
-                    isPopular
-                      ? 'bg-slate-800/80 text-white border border-white/10'
-                      : 'bg-transparent text-gray-400 hover:text-white hover:bg-slate-800/50'
-                  }`}
-                >
-                  {translateCategory(cat, lang, categoryMap)}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* 5. ΛΙΣΤΑ ΠΡΟΪΟΝΤΩΝ */}
+        {/* 4. ΛΙΣΤΑ ΠΡΟΪΟΝΤΩΝ */}
         <div>
           {isLoading ? (
             <div className="flex flex-col items-center justify-center my-24 opacity-60">
@@ -675,7 +756,7 @@ export default function OrderPage() {
                 if (items.length === 0) return null;
 
                 return (
-                  <div key={cat} id={`category-${cat}`} className="scroll-mt-40">
+                  <div key={cat} id={`category-${cat}`} className="scroll-mt-44">
                     <h3 className="text-2xl font-bold text-white mb-5 tracking-tight">
                       {translateCategory(cat, lang, categoryMap)}
                     </h3>
@@ -749,7 +830,7 @@ export default function OrderPage() {
         </div>
       </main>
 
-      {/* 6. FLOATING PILL CART (ΚΙΝΗΤΑ) */}
+      {/* 5. FLOATING PILL CART (ΚΙΝΗΤΑ) */}
       {cart.length > 0 && !isCartOpen && (
         <div className="fixed bottom-6 left-4 right-4 z-40 md:hidden animate-fade-in-up">
           <button
