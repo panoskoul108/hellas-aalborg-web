@@ -207,6 +207,62 @@ function TvMenuBoardInner() {
     setTimeout(() => setStatusMessage((curr) => (curr === msg ? '' : curr)), 3500);
   }, []);
 
+  const currentPayload = useMemo<TvSavedLayout>(
+    () => ({
+      categories: activeCategories,
+      tvOnlyCategories,
+      tvCustomItems,
+      categoryOrderByCat,
+      itemOverrides,
+      showcasePhotos,
+      lang,
+      fontScalePercent,
+      autoFit,
+      themeMode,
+      layoutStyle,
+      bottomStripMode,
+      carouselIntervalSec,
+      columnsCount,
+      showHeader,
+      showCategoryTitles,
+      showDescriptions,
+      showStoreCard,
+      showBottomBar,
+      showWeatherCycle,
+      alertBannerText,
+      showAlertBanner,
+    }),
+    [
+      activeCategories,
+      tvOnlyCategories,
+      tvCustomItems,
+      categoryOrderByCat,
+      itemOverrides,
+      showcasePhotos,
+      lang,
+      fontScalePercent,
+      autoFit,
+      themeMode,
+      layoutStyle,
+      bottomStripMode,
+      carouselIntervalSec,
+      columnsCount,
+      showHeader,
+      showCategoryTitles,
+      showDescriptions,
+      showStoreCard,
+      showBottomBar,
+      showWeatherCycle,
+      alertBannerText,
+      showAlertBanner,
+    ]
+  );
+
+  const latestPayloadRef = useRef<TvSavedLayout>(currentPayload);
+  useEffect(() => {
+    latestPayloadRef.current = currentPayload;
+  }, [currentPayload]);
+
   const applyLayoutObject = useCallback(
     (tv: TvKey, parsed?: Partial<TvSavedLayout> | null, overrideLang?: LangKey) => {
       const f = DEFAULT_TV_LAYOUTS[tv];
@@ -286,57 +342,6 @@ function TvMenuBoardInner() {
     []
   );
 
-  const getCurrentPayload = useCallback(
-    (): TvSavedLayout => ({
-      categories: activeCategories,
-      tvOnlyCategories,
-      tvCustomItems,
-      categoryOrderByCat,
-      itemOverrides,
-      showcasePhotos,
-      lang,
-      fontScalePercent,
-      autoFit,
-      themeMode,
-      layoutStyle,
-      bottomStripMode,
-      carouselIntervalSec,
-      columnsCount,
-      showHeader,
-      showCategoryTitles,
-      showDescriptions,
-      showStoreCard,
-      showBottomBar,
-      showWeatherCycle,
-      alertBannerText,
-      showAlertBanner,
-    }),
-    [
-      activeCategories,
-      tvOnlyCategories,
-      tvCustomItems,
-      categoryOrderByCat,
-      itemOverrides,
-      showcasePhotos,
-      lang,
-      fontScalePercent,
-      autoFit,
-      themeMode,
-      layoutStyle,
-      bottomStripMode,
-      carouselIntervalSec,
-      columnsCount,
-      showHeader,
-      showCategoryTitles,
-      showDescriptions,
-      showStoreCard,
-      showBottomBar,
-      showWeatherCycle,
-      alertBannerText,
-      showAlertBanner,
-    ]
-  );
-
   const persistToSupabaseNow = useCallback(
     async (payloadToSave: TvSavedLayout, tvToSave: TvKey, successNote?: string) => {
       writeLocalTvDraft(tvToSave, payloadToSave);
@@ -409,7 +414,8 @@ function TvMenuBoardInner() {
       if (typeof patch.alertBannerText === 'string') setAlertBannerText(patch.alertBannerText);
       if (typeof patch.showAlertBanner === 'boolean') setShowAlertBanner(patch.showAlertBanner);
 
-      const fullPayload: TvSavedLayout = { ...getCurrentPayload(), ...patch };
+      const fullPayload: TvSavedLayout = { ...latestPayloadRef.current, ...patch };
+      latestPayloadRef.current = fullPayload;
       writeLocalTvDraft(tvScreen, fullPayload);
       setDirtyFlag(true);
 
@@ -417,7 +423,7 @@ function TvMenuBoardInner() {
         void persistToSupabaseNow(fullPayload, tvScreen);
       }
     },
-    [getCurrentPayload, tvScreen, setDirtyFlag, persistToSupabaseNow]
+    [tvScreen, setDirtyFlag, persistToSupabaseNow]
   );
 
   const loadLayoutForTv = useCallback(
@@ -469,14 +475,14 @@ function TvMenuBoardInner() {
   );
 
   const saveLayoutToSupabase = async () => {
-    await persistToSupabaseNow(getCurrentPayload(), tvScreen);
+    await persistToSupabaseNow(latestPayloadRef.current, tvScreen);
   };
 
   const handleSwitchTvInEditor = async (nextTv: TvKey) => {
     if (nextTv === tvScreen) return;
     if (hasUnsavedRef.current) {
       await persistToSupabaseNow(
-        getCurrentPayload(),
+        latestPayloadRef.current,
         tvScreen,
         `Αποθηκεύτηκε η TV ${tvScreen} πριν την αλλαγή σε TV ${nextTv}`
       );
@@ -764,12 +770,11 @@ function TvMenuBoardInner() {
 
   const updateSingleItemOverride = (itemId: string | number, patch: TvItemOverride) => {
     const key = String(itemId);
-    updateLayoutPatch(
-      {
-        itemOverrides: { ...itemOverrides, [key]: { ...(itemOverrides[key] || {}), ...patch } },
-      },
-      false
-    );
+    const nextOverrides = {
+      ...itemOverrides,
+      [key]: { ...(itemOverrides[key] || {}), ...patch },
+    };
+    updateLayoutPatch({ itemOverrides: nextOverrides }, false);
   };
 
   const clearSingleItemOverride = (itemId: string | number) => {
@@ -852,7 +857,9 @@ function TvMenuBoardInner() {
         const updated = prev.map((p) =>
           p.id === interaction.photoId ? { ...p, xPercent: clampedX, yPercent: clampedY } : p
         );
-        writeLocalTvDraft(tvScreen, { ...getCurrentPayload(), showcasePhotos: updated });
+        const nextPayload = { ...latestPayloadRef.current, showcasePhotos: updated };
+        latestPayloadRef.current = nextPayload;
+        writeLocalTvDraft(tvScreen, nextPayload);
         return updated;
       });
       setDirtyFlag(true);
@@ -871,7 +878,9 @@ function TvMenuBoardInner() {
         const updated = prev.map((p) =>
           p.id === interaction.photoId ? { ...p, widthPx: nextWidth, heightPx: nextHeight } : p
         );
-        writeLocalTvDraft(tvScreen, { ...getCurrentPayload(), showcasePhotos: updated });
+        const nextPayload = { ...latestPayloadRef.current, showcasePhotos: updated };
+        latestPayloadRef.current = nextPayload;
+        writeLocalTvDraft(tvScreen, nextPayload);
         return updated;
       });
       setDirtyFlag(true);
