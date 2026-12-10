@@ -12,6 +12,7 @@ export interface TvPhotoGridItem {
   badge: TvBadgeType;
   isAvailable: boolean;
   imageUrl: string | null;
+  comboNumber?: number | null;
 }
 
 interface TvPhotoGridViewProps {
@@ -84,90 +85,99 @@ export default function TvPhotoGridView({
     <div className="h-full w-full flex flex-col justify-between gap-2 overflow-hidden">
       {featuredCards.length > 0 && (
         <div className={`grid ${gridLayoutClass} gap-2.5 flex-1 min-h-0`}>
-          {featuredCards.map((item) => (
-            <article
-              key={item.id}
-              className={`rounded-xl border overflow-hidden flex flex-col min-h-0 ${
-                !item.isAvailable ? 'opacity-50' : ''
-              } ${
-                isNightMode
-                  ? 'bg-[#0b1f3a] border-amber-300/35 shadow-[0_8px_22px_rgba(0,0,0,0.45)]'
-                  : 'bg-white border-[#90caf9] shadow-[0_6px_18px_rgba(13,59,102,0.11)]'
-              }`}
-            >
-              <div
-                className={`relative flex-1 min-h-0 w-full overflow-hidden ${
-                  isNightMode
-                    ? 'bg-gradient-to-br from-[#132f54] via-[#0d2240] to-[#08162b]'
-                    : 'bg-gradient-to-br from-[#f8fcff] via-[#eef7ff] to-[#dceeff]'
-                }`}
-              >
-                <img
-                  src={item.imageUrl!}
-                  alt={item.title}
-                  className="w-full h-full object-cover object-center scale-[1.12]"
-                />
-
-                <div
-                  className={`pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t ${
-                    isNightMode ? 'from-[#081529]/80 to-transparent' : 'from-white/70 to-transparent'
-                  }`}
-                />
-
-                {item.badge !== 'NONE' && (
-                  <div className="absolute top-2 left-2 z-10">
-                    {renderBadgePill(item.badge)}
-                  </div>
-                )}
-
-                {!item.isAvailable && (
-                  <div className="absolute top-2 right-2 z-10 bg-red-600 text-white text-[11px] font-black uppercase px-2 py-0.5 rounded shadow">
-                    {soldOutLabel}
-                  </div>
-                )}
-              </div>
-
-              <div
-                className={`px-2.5 py-1.5 border-t shrink-0 flex flex-col justify-center ${
-                  showDescriptions ? 'h-[86px] xl:h-[92px]' : 'h-[48px]'
+          {featuredCards.map((item) => {
+            const prefix =
+              typeof item.comboNumber === 'number' && item.comboNumber > 0
+                ? `${item.comboNumber}. `
+                : '';
+            return (
+              <article
+                key={item.id}
+                className={`rounded-xl border overflow-hidden flex flex-col min-h-0 ${
+                  !item.isAvailable ? 'opacity-50' : ''
                 } ${
                   isNightMode
-                    ? 'bg-[#081529] border-white/10 text-white'
-                    : 'bg-white border-[#e3f2fd] text-[#0c2d48]'
+                    ? 'bg-[#0b1f3a] border-amber-300/35 shadow-[0_8px_22px_rgba(0,0,0,0.45)]'
+                    : 'bg-white border-[#90caf9] shadow-[0_6px_18px_rgba(13,59,102,0.11)]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-1.5">
-                  <h3 className="text-[0.68em] font-black uppercase tracking-tight leading-[1.12] line-clamp-2">
-                    {item.title}
-                  </h3>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {item.strikePrice !== null && (
-                      <span className="text-[0.62em] font-bold line-through text-slate-400">
-                        {item.strikePrice} DKK
-                      </span>
-                    )}
-                    <span
-                      className={`text-[0.76em] font-black whitespace-nowrap ${
-                        isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
-                      }`}
-                    >
-                      {item.price} DKK
-                    </span>
-                  </div>
+                <div
+                  className={`relative flex-1 min-h-0 w-full overflow-hidden ${
+                    isNightMode
+                      ? 'bg-gradient-to-br from-[#132f54] via-[#0d2240] to-[#08162b]'
+                      : 'bg-gradient-to-br from-[#f8fcff] via-[#eef7ff] to-[#dceeff]'
+                  }`}
+                >
+                  <img
+                    src={item.imageUrl!}
+                    alt={item.title}
+                    className="w-full h-full object-cover object-center scale-[1.12]"
+                  />
+
+                  <div
+                    className={`pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t ${
+                      isNightMode
+                        ? 'from-[#081529]/80 to-transparent'
+                        : 'from-white/70 to-transparent'
+                    }`}
+                  />
+
+                  {item.badge !== 'NONE' && (
+                    <div className="absolute top-2 left-2 z-10">
+                      {renderBadgePill(item.badge)}
+                    </div>
+                  )}
+
+                  {!item.isAvailable && (
+                    <div className="absolute top-2 right-2 z-10 bg-red-600 text-white text-[11px] font-black uppercase px-2 py-0.5 rounded shadow">
+                      {soldOutLabel}
+                    </div>
+                  )}
                 </div>
 
-                {showDescriptions && item.desc && (
-                  <p
-                    className={`text-[0.44em] font-medium leading-[1.1] mt-1 line-clamp-3 ${
-                      isNightMode ? 'text-sky-100/80' : 'text-[#1e4e79]/90'
-                    }`}
-                  >
-                    {item.desc}
-                  </p>
-                )}
-              </div>
-            </article>
-          ))}
+                <div
+                  className={`px-2.5 py-1.5 border-t shrink-0 flex flex-col justify-center ${
+                    showDescriptions ? 'h-[86px] xl:h-[92px]' : 'h-[48px]'
+                  } ${
+                    isNightMode
+                      ? 'bg-[#081529] border-white/10 text-white'
+                      : 'bg-white border-[#e3f2fd] text-[#0c2d48]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-1.5">
+                    <h3 className="text-[0.68em] font-black uppercase tracking-tight leading-[1.12] line-clamp-2">
+                      {prefix}
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {item.strikePrice !== null && (
+                        <span className="text-[0.62em] font-bold line-through text-slate-400">
+                          {item.strikePrice} DKK
+                        </span>
+                      )}
+                      <span
+                        className={`text-[0.76em] font-black whitespace-nowrap ${
+                          isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                        }`}
+                      >
+                        {item.price} DKK
+                      </span>
+                    </div>
+                  </div>
+
+                  {showDescriptions && item.desc && (
+                    <p
+                      className={`text-[0.44em] font-medium leading-[1.1] mt-1 line-clamp-3 ${
+                        isNightMode ? 'text-sky-100/80' : 'text-[#1e4e79]/90'
+                      }`}
+                    >
+                      {item.desc}
+                    </p>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
@@ -179,24 +189,31 @@ export default function TvPhotoGridView({
               : 'bg-white/95 border-[#90caf9] text-[#0c2d48] shadow-xs'
           }`}
         >
-          {overflowItems.map((item) => (
-            <div
-              key={item.id}
-              className={`flex items-center gap-2 ${!item.isAvailable ? 'opacity-50' : ''}`}
-            >
-              <span className="text-[0.80em] font-black uppercase tracking-wide">
-                {item.title}
-              </span>
-              {renderBadgePill(item.badge)}
-              <span
-                className={`text-[0.84em] font-black ${
-                  isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
-                }`}
+          {overflowItems.map((item) => {
+            const prefix =
+              typeof item.comboNumber === 'number' && item.comboNumber > 0
+                ? `${item.comboNumber}. `
+                : '';
+            return (
+              <div
+                key={item.id}
+                className={`flex items-center gap-2 ${!item.isAvailable ? 'opacity-50' : ''}`}
               >
-                {item.price} DKK
-              </span>
-            </div>
-          ))}
+                <span className="text-[0.80em] font-black uppercase tracking-wide">
+                  {prefix}
+                  {item.title}
+                </span>
+                {renderBadgePill(item.badge)}
+                <span
+                  className={`text-[0.84em] font-black ${
+                    isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                  }`}
+                >
+                  {item.price} DKK
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
