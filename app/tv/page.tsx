@@ -135,7 +135,6 @@ function TvMenuBoardInner() {
   const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
   const [storeHours, setStoreHours] = useState<any[]>([]);
   const [todayHoursText, setTodayHoursText] = useState<string>('');
-  const [tickerIndex, setTickerIndex] = useState<number>(0);
   const [carouselIdx, setCarouselIdx] = useState<number>(0);
   const [logoError, setLogoError] = useState<boolean>(false);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
@@ -529,11 +528,6 @@ function TvMenuBoardInner() {
   }, [fetchMenu, loadLayoutForTv, tvScreen]);
 
   useEffect(() => {
-    const tickerInterval = setInterval(() => setTickerIndex((prev) => prev + 1), 8000);
-    return () => clearInterval(tickerInterval);
-  }, []);
-
-  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -841,8 +835,6 @@ function TvMenuBoardInner() {
   };
 
   const copy = COPY[lang];
-  const currentTickerMessage =
-    copy.tickerMessages[tickerIndex % copy.tickerMessages.length] || copy.tickerMessages[0];
   const displayTodayHours =
     todayHoursText === 'CLOSED' ? copy.closedToday : todayHoursText || '16:00 - 22:00';
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=14&ecc=M&data=${encodeURIComponent(
@@ -1537,8 +1529,8 @@ function TvMenuBoardInner() {
           <div className="max-w-[1880px] mx-auto flex flex-row items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="inline-block w-2 h-2 rounded-full bg-sky-200 shrink-0" />
-              <p className="font-semibold text-sky-50 truncate transition-all duration-500">
-                {currentTickerMessage}
+              <p className="font-semibold text-sky-50 truncate">
+                {copy.allergiesNotice}
               </p>
             </div>
 
