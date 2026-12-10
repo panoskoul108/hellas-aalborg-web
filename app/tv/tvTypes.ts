@@ -34,6 +34,7 @@ export interface TvItemOverride {
   strikePrice?: number | null;
   hidden?: boolean;
   badge?: TvBadgeType;
+  comboNumber?: number | null;
 }
 
 export interface TvCustomCategoryItem {
@@ -43,6 +44,7 @@ export interface TvCustomCategoryItem {
   price: number;
   strikePrice?: number | null;
   badge?: TvBadgeType;
+  comboNumber?: number | null;
 }
 
 export interface TvSavedLayout {
@@ -280,6 +282,11 @@ export function resolveIsNightMode(themeMode?: TvThemeMode, now: Date = new Date
   return false;
 }
 
+export function isKomboCategoryKey(categoryKey?: string | null): boolean {
+  const upper = (categoryKey || '').toUpperCase().trim();
+  return upper.includes('KOMBO') || upper.includes('COMBO');
+}
+
 export function getTvStorageKey(tv: TvKey) {
   return `hellas_tv_live_layout_v11_${tv}`;
 }
@@ -331,6 +338,10 @@ export function getItemDisplayFields(
     typeof ov?.strikePrice === 'number' && ov.strikePrice > 0 ? ov.strikePrice : null;
   const badge: TvBadgeType = ov?.badge || 'NONE';
   const isAvailable = item.is_available !== false;
+  const comboNumber =
+    typeof ov?.comboNumber === 'number' && !Number.isNaN(ov.comboNumber) && ov.comboNumber > 0
+      ? ov.comboNumber
+      : null;
 
   return {
     title,
@@ -340,6 +351,7 @@ export function getItemDisplayFields(
     hidden: Boolean(ov?.hidden),
     badge,
     isAvailable,
+    comboNumber,
   };
 }
 
