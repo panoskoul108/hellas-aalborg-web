@@ -35,6 +35,7 @@ import {
   clearLocalTvDraft,
   getItemDisplayFields,
   resolveIsNightMode,
+  isKomboCategoryKey,
 } from './tvTypes';
 
 type ActivePointerInteraction =
@@ -682,6 +683,21 @@ function TvMenuBoardInner() {
     updateLayoutPatch({ tvCustomItems: nextMap }, true);
   };
 
+  const updateCustomItemInCategory = (
+    cat: string,
+    itemId: string,
+    patch: Partial<TvCustomCategoryItem>
+  ) => {
+    const normalized = cat.toUpperCase().trim();
+    const nextMap = {
+      ...tvCustomItems,
+      [normalized]: (tvCustomItems[normalized] || []).map((it) =>
+        it.id === itemId ? { ...it, ...patch } : it
+      ),
+    };
+    updateLayoutPatch({ tvCustomItems: nextMap });
+  };
+
   const removeCustomItemFromCategory = (cat: string, itemId: string) => {
     const normalized = cat.toUpperCase().trim();
     const nextMap = {
@@ -842,6 +858,7 @@ function TvMenuBoardInner() {
         const isTvOnly = tvOnlyCategories.some(
           (tc) => tc.toUpperCase().trim() === normalized
         );
+        const isKombo = isKomboCategoryKey(normalized);
         const filtered = menuItems.filter((item) => {
           if ((item.category || '').toUpperCase().trim() !== normalized) return false;
           return !itemOverrides[String(item.id)]?.hidden;
@@ -867,6 +884,10 @@ function TvMenuBoardInner() {
           badge: cRow.badge || ('NONE' as TvBadgeType),
           isAvailable: true,
           image_path: null,
+          comboNumber:
+            isKombo && typeof cRow.comboNumber === 'number' && cRow.comboNumber > 0
+              ? cRow.comboNumber
+              : null,
         }));
 
         return {
@@ -875,6 +896,7 @@ function TvMenuBoardInner() {
           items: sortedItems,
           customRows,
           isTvOnly,
+          isKombo,
           isExtraCharge: isExtraChargeCategoryKey(normalized),
         };
       })
@@ -894,6 +916,7 @@ function TvMenuBoardInner() {
           badge: f.badge,
           isAvailable: f.isAvailable,
           imageUrl: resolveItemImageUrl(item),
+          comboNumber: group.isKombo ? f.comboNumber : null,
         };
       }),
       ...group.customRows.map((cRow) => ({
@@ -905,6 +928,7 @@ function TvMenuBoardInner() {
         badge: cRow.badge,
         isAvailable: cRow.isAvailable,
         imageUrl: null,
+        comboNumber: group.isKombo ? cRow.comboNumber : null,
       })),
     ]);
   }, [visibleSections, getItemFields]);
@@ -924,9 +948,13 @@ function TvMenuBoardInner() {
         .filter((it) => Boolean(it.image_path) && !itemOverrides[String(it.id)]?.hidden)
         .map((it) => {
           const f = getItemFields(it);
+          const displayTitle =
+            sec.isKombo && typeof f.comboNumber === 'number'
+              ? `${f.comboNumber}. ${f.title}`
+              : f.title;
           return {
             id: String(it.id),
-            title: f.title,
+            title: displayTitle,
             price: f.price > 0 ? f.price : null,
             imageUrl: `${SUPABASE_IMAGE_URL}${it.image_path}`,
           };
@@ -1141,6 +1169,7 @@ function TvMenuBoardInner() {
           itemsInSelectedCategory={itemsInSelectedCategory}
           customItemsInSelectedCategory={customItemsInSelectedCategory}
           onAddCustomItemToCategory={addCustomItemToCategory}
+          onUpdateCustomItemInCategory={updateCustomItemInCategory}
           onRemoveCustomItemFromCategory={removeCustomItemFromCategory}
           selectedProductIdForEdit={selectedProductIdForEdit}
           onSelectProductIdForEdit={setSelectedProductIdForEdit}
@@ -1320,9 +1349,13 @@ function TvMenuBoardInner() {
                         strikePrice: f.strikePrice,
                         badge: f.badge,
                         isAvailable: f.isAvailable,
+                        comboNumber: group.isKombo ? f.comboNumber : null,
                       };
                     }),
-                    ...group.customRows,
+                    ...group.customRows.map((cRow) => ({
+                      ...cRow,
+                      comboNumber: group.isKombo ? cRow.comboNumber : null,
+                    })),
                   ];
 
                   return (
@@ -1405,6 +1438,17 @@ function TvMenuBoardInner() {
                                     </div>
                                   )}
                                   <div className="flex flex-wrap items-center gap-1.5">
+                                    {typeof row.comboNumber === 'number' && (
+                                      <span
+                                        className={`inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.2 rounded text-[0.78em] font-black leading-tight ${
+                                          isNightMode
+                                            ? 'bg-amber-400 text-[#081d33]'
+                                            : 'bg-[#0d3b66] text-white'
+                                        }`}
+                                      >
+                                        {row.comboNumber}.
+                                      </span>
+                                    )}
                                     <h3
                                       className={`text-[0.92em] font-black leading-[1.15] ${
                                         isNightMode ? 'text-white' : 'text-[#0c2d48]'
