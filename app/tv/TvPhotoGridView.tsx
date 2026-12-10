@@ -12,7 +12,6 @@ export interface TvPhotoGridItem {
   badge: TvBadgeType;
   isAvailable: boolean;
   imageUrl: string | null;
-  comboNumber?: number | null;
 }
 
 interface TvPhotoGridViewProps {
@@ -115,20 +114,11 @@ export default function TvPhotoGridView({
                   }`}
                 />
 
-                <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5">
-                  {typeof item.comboNumber === 'number' && (
-                    <span
-                      className={`inline-flex items-center justify-center min-w-[26px] h-[24px] px-1.5 rounded-md text-xs font-black shadow-md border ${
-                        isNightMode
-                          ? 'bg-amber-400 text-[#081d33] border-amber-200'
-                          : 'bg-[#0d3b66] text-white border-sky-200'
-                      }`}
-                    >
-                      #{item.comboNumber}
-                    </span>
-                  )}
-                  {renderBadgePill(item.badge)}
-                </div>
+                {item.badge !== 'NONE' && (
+                  <div className="absolute top-2 left-2 z-10">
+                    {renderBadgePill(item.badge)}
+                  </div>
+                )}
 
                 {!item.isAvailable && (
                   <div className="absolute top-2 right-2 z-10 bg-red-600 text-white text-[11px] font-black uppercase px-2 py-0.5 rounded shadow">
@@ -148,7 +138,7 @@ export default function TvPhotoGridView({
               >
                 <div className="flex items-start justify-between gap-1.5">
                   <h3 className="text-[0.68em] font-black uppercase tracking-tight leading-[1.12] line-clamp-2">
-                    {typeof item.comboNumber === 'number' ? `${item.comboNumber}. ${item.title}` : item.title}
+                    {item.title}
                   </h3>
                   <div className="flex items-center gap-1 shrink-0">
                     {item.strikePrice !== null && (
@@ -195,7 +185,7 @@ export default function TvPhotoGridView({
               className={`flex items-center gap-2 ${!item.isAvailable ? 'opacity-50' : ''}`}
             >
               <span className="text-[0.80em] font-black uppercase tracking-wide">
-                {typeof item.comboNumber === 'number' ? `${item.comboNumber}. ${item.title}` : item.title}
+                {item.title}
               </span>
               {renderBadgePill(item.badge)}
               <span
