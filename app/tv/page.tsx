@@ -408,7 +408,6 @@ function TvMenuBoardInner() {
     [getCurrentPayload, tvScreen, setDirtyFlag, persistToSupabaseNow]
   );
 
-  // Η Supabase (cloudLayout) υπερισχύει πάντα του localDraft όταν υπάρχει στη βάση
   const loadLayoutForTv = useCallback(
     async (tv: TvKey, overrideLang?: LangKey) => {
       if (hasUnsavedRef.current) return;
@@ -682,6 +681,21 @@ function TvMenuBoardInner() {
     updateLayoutPatch({ tvCustomItems: nextMap }, true);
   };
 
+  const updateCustomItemInCategory = (
+    cat: string,
+    itemId: string,
+    patch: Partial<TvCustomCategoryItem>
+  ) => {
+    const normalized = cat.toUpperCase().trim();
+    const nextMap = {
+      ...tvCustomItems,
+      [normalized]: (tvCustomItems[normalized] || []).map((it) =>
+        it.id === itemId ? { ...it, ...patch } : it
+      ),
+    };
+    updateLayoutPatch({ tvCustomItems: nextMap }, false);
+  };
+
   const removeCustomItemFromCategory = (cat: string, itemId: string) => {
     const normalized = cat.toUpperCase().trim();
     const nextMap = {
@@ -867,6 +881,10 @@ function TvMenuBoardInner() {
           badge: cRow.badge || ('NONE' as TvBadgeType),
           isAvailable: true,
           image_path: null,
+          comboNumber:
+            typeof cRow.comboNumber === 'number' && cRow.comboNumber > 0
+              ? cRow.comboNumber
+              : null,
         }));
 
         return {
@@ -894,6 +912,7 @@ function TvMenuBoardInner() {
           badge: f.badge,
           isAvailable: f.isAvailable,
           imageUrl: resolveItemImageUrl(item),
+          comboNumber: f.comboNumber,
         };
       }),
       ...group.customRows.map((cRow) => ({
@@ -905,6 +924,7 @@ function TvMenuBoardInner() {
         badge: cRow.badge,
         isAvailable: cRow.isAvailable,
         imageUrl: null,
+        comboNumber: cRow.comboNumber,
       })),
     ]);
   }, [visibleSections, getItemFields]);
@@ -924,9 +944,11 @@ function TvMenuBoardInner() {
         .filter((it) => Boolean(it.image_path) && !itemOverrides[String(it.id)]?.hidden)
         .map((it) => {
           const f = getItemFields(it);
+          const displayTitle =
+            typeof f.comboNumber === 'number' ? `${f.comboNumber}. ${f.title}` : f.title;
           return {
             id: String(it.id),
-            title: f.title,
+            title: displayTitle,
             price: f.price > 0 ? f.price : null,
             imageUrl: `${SUPABASE_IMAGE_URL}${it.image_path}`,
           };
@@ -1141,6 +1163,7 @@ function TvMenuBoardInner() {
           itemsInSelectedCategory={itemsInSelectedCategory}
           customItemsInSelectedCategory={customItemsInSelectedCategory}
           onAddCustomItemToCategory={addCustomItemToCategory}
+          onUpdateCustomItemInCategory={updateCustomItemInCategory}
           onRemoveCustomItemFromCategory={removeCustomItemFromCategory}
           selectedProductIdForEdit={selectedProductIdForEdit}
           onSelectProductIdForEdit={setSelectedProductIdForEdit}
@@ -1320,6 +1343,7 @@ function TvMenuBoardInner() {
                         strikePrice: f.strikePrice,
                         badge: f.badge,
                         isAvailable: f.isAvailable,
+                        comboNumber: f.comboNumber,
                       };
                     }),
                     ...group.customRows,
@@ -1410,6 +1434,15 @@ function TvMenuBoardInner() {
                                         isNightMode ? 'text-white' : 'text-[#0c2d48]'
                                       }`}
                                     >
+                                      {typeof row.comboNumber === 'number' && (
+                                        <span
+                                          className={`mr-1.5 font-black ${
+                                            isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                                          }`}
+                                        >
+                                          {row.comboNumber}.
+                                        </span>
+                                      )}
                                       {row.title}
                                     </h3>
                                     {!row.isAvailable && (
