@@ -578,7 +578,7 @@ export default function TvEditorPanel({
                             });
                           }
                         }}
-                        className="w-11 bg-[#07192c] border border-amber-300/50 rounded px-1.5 py-0.5 text-amber-200 font-black text-center outline-none"
+                        className="w-12 bg-[#07192c] border border-amber-300/50 rounded px-1.5 py-0.5 text-amber-200 font-black text-center outline-none"
                       />
                     )}
                     <span className="font-bold">{cItem.title}</span>
