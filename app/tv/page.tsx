@@ -35,7 +35,6 @@ import {
   clearLocalTvDraft,
   getItemDisplayFields,
   resolveIsNightMode,
-  isKomboCategoryKey,
 } from './tvTypes';
 
 type ActivePointerInteraction =
@@ -915,7 +914,6 @@ function TvMenuBoardInner() {
         const isTvOnly = tvOnlyCategories.some(
           (tc) => tc.toUpperCase().trim() === normalized
         );
-        const isKombo = isKomboCategoryKey(normalized);
         const filtered = menuItems.filter((item) => {
           if ((item.category || '').toUpperCase().trim() !== normalized) return false;
           return !itemOverrides[String(item.id)]?.hidden;
@@ -942,7 +940,7 @@ function TvMenuBoardInner() {
           isAvailable: true,
           image_path: null,
           comboNumber:
-            isKombo && typeof cRow.comboNumber === 'number' && cRow.comboNumber > 0
+            typeof cRow.comboNumber === 'number' && cRow.comboNumber > 0
               ? cRow.comboNumber
               : null,
         }));
@@ -953,7 +951,6 @@ function TvMenuBoardInner() {
           items: sortedItems,
           customRows,
           isTvOnly,
-          isKombo,
           isExtraCharge: isExtraChargeCategoryKey(normalized),
         };
       })
@@ -973,7 +970,7 @@ function TvMenuBoardInner() {
           badge: f.badge,
           isAvailable: f.isAvailable,
           imageUrl: resolveItemImageUrl(item),
-          comboNumber: group.isKombo ? f.comboNumber : null,
+          comboNumber: f.comboNumber,
         };
       }),
       ...group.customRows.map((cRow) => ({
@@ -985,7 +982,7 @@ function TvMenuBoardInner() {
         badge: cRow.badge,
         isAvailable: cRow.isAvailable,
         imageUrl: null,
-        comboNumber: group.isKombo ? cRow.comboNumber : null,
+        comboNumber: cRow.comboNumber,
       })),
     ]);
   }, [visibleSections, getItemFields]);
@@ -1006,9 +1003,7 @@ function TvMenuBoardInner() {
         .map((it) => {
           const f = getItemFields(it);
           const displayTitle =
-            sec.isKombo && typeof f.comboNumber === 'number'
-              ? `${f.comboNumber}. ${f.title}`
-              : f.title;
+            typeof f.comboNumber === 'number' ? `${f.comboNumber}. ${f.title}` : f.title;
           return {
             id: String(it.id),
             title: displayTitle,
@@ -1409,13 +1404,10 @@ function TvMenuBoardInner() {
                         strikePrice: f.strikePrice,
                         badge: f.badge,
                         isAvailable: f.isAvailable,
-                        comboNumber: group.isKombo ? f.comboNumber : null,
+                        comboNumber: f.comboNumber,
                       };
                     }),
-                    ...group.customRows.map((cRow) => ({
-                      ...cRow,
-                      comboNumber: group.isKombo ? cRow.comboNumber : null,
-                    })),
+                    ...group.customRows,
                   ];
 
                   return (
