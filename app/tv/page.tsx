@@ -409,7 +409,6 @@ function TvMenuBoardInner() {
     [getCurrentPayload, tvScreen, setDirtyFlag, persistToSupabaseNow]
   );
 
-  // Η Supabase (cloudLayout) υπερισχύει πάντα του localDraft όταν υπάρχει στη βάση
   const loadLayoutForTv = useCallback(
     async (tv: TvKey, overrideLang?: LangKey) => {
       if (hasUnsavedRef.current) return;
@@ -686,7 +685,8 @@ function TvMenuBoardInner() {
   const updateCustomItemInCategory = (
     cat: string,
     itemId: string,
-    patch: Partial<TvCustomCategoryItem>
+    patch: Partial<TvCustomCategoryItem>,
+    saveImmediately = false
   ) => {
     const normalized = cat.toUpperCase().trim();
     const nextMap = {
@@ -695,7 +695,7 @@ function TvMenuBoardInner() {
         it.id === itemId ? { ...it, ...patch } : it
       ),
     };
-    updateLayoutPatch({ tvCustomItems: nextMap });
+    updateLayoutPatch({ tvCustomItems: nextMap }, saveImmediately);
   };
 
   const removeCustomItemFromCategory = (cat: string, itemId: string) => {
@@ -723,18 +723,25 @@ function TvMenuBoardInner() {
     );
   };
 
-  const updateSingleItemOverride = (itemId: string | number, patch: TvItemOverride) => {
+  const updateSingleItemOverride = (
+    itemId: string | number,
+    patch: TvItemOverride,
+    saveImmediately = false
+  ) => {
     const key = String(itemId);
-    updateLayoutPatch({
-      itemOverrides: { ...itemOverrides, [key]: { ...(itemOverrides[key] || {}), ...patch } },
-    });
+    updateLayoutPatch(
+      {
+        itemOverrides: { ...itemOverrides, [key]: { ...(itemOverrides[key] || {}), ...patch } },
+      },
+      saveImmediately
+    );
   };
 
   const clearSingleItemOverride = (itemId: string | number) => {
     const key = String(itemId);
     const next = { ...itemOverrides };
     delete next[key];
-    updateLayoutPatch({ itemOverrides: next });
+    updateLayoutPatch({ itemOverrides: next }, true);
     notify('Επαναφορά προϊόντος στις αρχικές τιμές της TV');
   };
 
@@ -1438,22 +1445,20 @@ function TvMenuBoardInner() {
                                     </div>
                                   )}
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    {typeof row.comboNumber === 'number' && (
-                                      <span
-                                        className={`inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.2 rounded text-[0.78em] font-black leading-tight ${
-                                          isNightMode
-                                            ? 'bg-amber-400 text-[#081d33]'
-                                            : 'bg-[#0d3b66] text-white'
-                                        }`}
-                                      >
-                                        {row.comboNumber}.
-                                      </span>
-                                    )}
                                     <h3
                                       className={`text-[0.92em] font-black leading-[1.15] ${
                                         isNightMode ? 'text-white' : 'text-[#0c2d48]'
                                       }`}
                                     >
+                                      {typeof row.comboNumber === 'number' && (
+                                        <span
+                                          className={`mr-1.5 font-black ${
+                                            isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                                          }`}
+                                        >
+                                          {row.comboNumber}.
+                                        </span>
+                                      )}
                                       {row.title}
                                     </h3>
                                     {!row.isAvailable && (
