@@ -14,7 +14,7 @@ export interface TvPhotoGridItem {
   imageUrl: string | null;
   comboNumber?: number | null;
 }
-
+ 
 interface TvPhotoGridViewProps {
   items: TvPhotoGridItem[];
   isNightMode: boolean;
