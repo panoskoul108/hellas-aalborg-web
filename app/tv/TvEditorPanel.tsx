@@ -49,19 +49,14 @@ interface TvEditorPanelProps {
   onUpdateCustomItemInCategory: (
     cat: string,
     itemId: string,
-    patch: Partial<TvCustomCategoryItem>,
-    saveImmediately?: boolean
+    patch: Partial<TvCustomCategoryItem>
   ) => void;
   onRemoveCustomItemFromCategory: (cat: string, itemId: string) => void;
   selectedProductIdForEdit: string;
   onSelectProductIdForEdit: (id: string) => void;
   onMoveItemInCategory: (index: number, dir: -1 | 1) => void;
   itemOverrides: Record<string, TvItemOverride>;
-  onUpdateItemOverride: (
-    itemId: string | number,
-    patch: TvItemOverride,
-    saveImmediately?: boolean
-  ) => void;
+  onUpdateItemOverride: (itemId: string | number, patch: TvItemOverride) => void;
   onClearItemOverride: (itemId: string | number) => void;
   getItemFields: (item: any) => {
     title: string;
@@ -223,6 +218,13 @@ export default function TvEditorPanel({
     setStandalonePrice('');
   };
 
+  const currentComboInputValue =
+    activeOverride.comboNumber !== undefined && activeOverride.comboNumber !== null
+      ? String(activeOverride.comboNumber)
+      : activeFields?.comboNumber !== undefined && activeFields?.comboNumber !== null
+      ? String(activeFields.comboNumber)
+      : '';
+
   return (
     <div className="relative bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl shrink-0">
       <div className="max-w-[1880px] mx-auto flex flex-col gap-3">
@@ -295,7 +297,7 @@ export default function TvEditorPanel({
               disabled={isSavingCloud}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-colors shadow-md ${
                 hasUnsavedChanges
-                  ? 'bg-emerald-500 hover:bg-emerald-400 text-[#07192c]'
+                  ? 'bg-emerald-400 hover:bg-emerald-300 text-[#07192c] ring-2 ring-emerald-200'
                   : 'bg-emerald-600/80 hover:bg-emerald-500 text-white'
               }`}
             >
@@ -303,7 +305,7 @@ export default function TvEditorPanel({
                 ? 'Αποθήκευση...'
                 : hasUnsavedChanges
                 ? '💾 Αποθήκευση Μόνιμα*'
-                : '💾 Αποθηκευμένο'}
+                : '💾 Αποθήκευση Μόνιμα'}
             </button>
 
             <button
@@ -336,7 +338,7 @@ export default function TvEditorPanel({
           <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-sky-200">
-                Κατηγορίες στην TV {tvScreen} (αποθηκεύονται αυτόματα):
+                Κατηγορίες στην TV {tvScreen} (πάτα «Αποθήκευση Μόνιμα» για οριστική αποθήκευση):
               </span>
               <select
                 defaultValue=""
@@ -451,7 +453,7 @@ export default function TvEditorPanel({
 
               {isSelectedKomboCat && (
                 <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 rounded-lg">
-                  # Ενεργή αρίθμηση Kombo (σώζεται αυτόματα)
+                  # Ενεργή αρίθμηση Kombo (χειροκίνητη αποθήκευση)
                 </span>
               )}
 
@@ -565,14 +567,9 @@ export default function TvEditorPanel({
                         value={cItem.comboNumber ?? ''}
                         onChange={(e) => {
                           const val = e.target.value.trim();
-                          onUpdateCustomItemInCategory(
-                            selectedCategoryForItems,
-                            cItem.id,
-                            {
-                              comboNumber: val === '' ? null : Number(val),
-                            },
-                            true
-                          );
+                          onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
+                            comboNumber: val === '' ? null : Number(val),
+                          });
                         }}
                         className="w-11 bg-[#07192c] border border-amber-300/50 rounded px-1.5 py-0.5 text-amber-200 font-black text-center outline-none"
                       />
@@ -645,9 +642,7 @@ export default function TvEditorPanel({
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          onUpdateItemOverride(item.id, { hidden: !f.hidden }, true)
-                        }
+                        onClick={() => onUpdateItemOverride(item.id, { hidden: !f.hidden })}
                         className="px-1.5 rounded bg-white/10 hover:bg-white/20 text-amber-200 font-bold"
                       >
                         {f.hidden ? '👁' : '✕'}
@@ -667,21 +662,17 @@ export default function TvEditorPanel({
                       type="number"
                       min={1}
                       placeholder="-"
-                      value={
-                        activeOverride.comboNumber !== undefined &&
-                        activeOverride.comboNumber !== null
-                          ? activeOverride.comboNumber
-                          : ''
-                      }
+                      value={currentComboInputValue}
                       onChange={(e) => {
                         const val = e.target.value.trim();
-                        onUpdateItemOverride(
-                          activeProduct.id,
-                          {
-                            comboNumber: val === '' ? null : Number(val),
-                          },
-                          true
-                        );
+                        if (val === '') {
+                          onUpdateItemOverride(activeProduct.id, { comboNumber: null });
+                        } else {
+                          const num = Number(val);
+                          onUpdateItemOverride(activeProduct.id, {
+                            comboNumber: !Number.isNaN(num) && num > 0 ? num : null,
+                          });
+                        }
                       }}
                       className="w-full bg-[#07192c] border border-amber-400/45 rounded-lg px-2 py-1.5 text-amber-200 font-black outline-none focus:border-amber-400"
                     />
@@ -710,13 +701,9 @@ export default function TvEditorPanel({
                   <select
                     value={activeOverride.badge || 'NONE'}
                     onChange={(e) =>
-                      onUpdateItemOverride(
-                        activeProduct.id,
-                        {
-                          badge: e.target.value as TvBadgeType,
-                        },
-                        true
-                      )
+                      onUpdateItemOverride(activeProduct.id, {
+                        badge: e.target.value as TvBadgeType,
+                      })
                     }
                     className="w-full bg-[#07192c] border border-sky-400/35 rounded-lg px-2 py-1.5 text-white outline-none"
                   >
@@ -843,7 +830,7 @@ export default function TvEditorPanel({
                   placeholder="π.χ. gyros-infographic.jpg ή https://..."
                   value={standalonePathOrUrl}
                   onChange={(e) => setStandalonePathOrUrl(e.target.value)}
-                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
                 />
               </div>
               <div className="md:col-span-2">
