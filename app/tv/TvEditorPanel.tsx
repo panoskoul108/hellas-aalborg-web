@@ -14,7 +14,6 @@ import {
   TvCustomCategoryItem,
   TvSavedLayout,
   SUPABASE_IMAGE_URL,
-  isKomboCategoryKey,
 } from './tvTypes';
 
 interface TvEditorPanelProps {
@@ -154,8 +153,6 @@ export default function TvEditorPanel({
   const [newItemPrice, setNewItemPrice] = useState<string>('');
   const [newItemBadge, setNewItemBadge] = useState<TvBadgeType>('NONE');
 
-  const isSelectedKomboCat = isKomboCategoryKey(selectedCategoryForItems);
-
   const activeProduct =
     itemsInSelectedCategory.find((it) => String(it.id) === String(selectedProductIdForEdit)) || null;
   const activeFields = activeProduct ? getItemFields(activeProduct) : null;
@@ -177,8 +174,7 @@ export default function TvEditorPanel({
     const priceNum = Number(newItemPrice);
     if (!titleTrim || !selectedCategoryForItems || Number.isNaN(priceNum) || priceNum < 0) return;
 
-    const parsedCombo =
-      isSelectedKomboCat && newItemComboNo.trim() !== '' ? Number(newItemComboNo) : null;
+    const parsedCombo = newItemComboNo.trim() !== '' ? Number(newItemComboNo) : null;
 
     onAddCustomItemToCategory(selectedCategoryForItems, {
       title: titleTrim,
@@ -451,11 +447,9 @@ export default function TvEditorPanel({
                 ))}
               </select>
 
-              {isSelectedKomboCat && (
-                <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 rounded-lg">
-                  # Ενεργή αρίθμηση Kombo (άλλαξε/πρόσθεσε/σβήσε νούμερο & πάτα «Αποθήκευση Μόνιμα»)
-                </span>
-              )}
+              <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 rounded-lg">
+                # Αριθμός διαθέσιμος σε όλα τα προϊόντα (κενό = χωρίς αριθμό)
+              </span>
 
               {itemsInSelectedCategory.length > 0 && (
                 <>
@@ -467,8 +461,7 @@ export default function TvEditorPanel({
                   >
                     {itemsInSelectedCategory.map((item) => {
                       const f = getItemFields(item);
-                      const prefix =
-                        isSelectedKomboCat && f.comboNumber ? `${f.comboNumber}. ` : '';
+                      const prefix = f.comboNumber ? `${f.comboNumber}. ` : '';
                       return (
                         <option key={item.id} value={String(item.id)}>
                           {prefix}
@@ -482,20 +475,18 @@ export default function TvEditorPanel({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-[#0b2540] p-2.5 rounded-xl border border-amber-300/30 items-end">
-              {isSelectedKomboCat && (
-                <div className="md:col-span-1">
-                  <span className="block text-[10px] font-bold text-amber-300 mb-1">Kombo #</span>
-                  <input
-                    type="number"
-                    min={1}
-                    placeholder="1"
-                    value={newItemComboNo}
-                    onChange={(e) => setNewItemComboNo(e.target.value)}
-                    className="w-full bg-[#07192c] border border-amber-400/40 rounded-lg px-2 py-1.5 text-amber-200 font-bold outline-none focus:border-amber-400"
-                  />
-                </div>
-              )}
-              <div className={isSelectedKomboCat ? 'md:col-span-3' : 'md:col-span-3'}>
+              <div className="md:col-span-1">
+                <span className="block text-[10px] font-bold text-amber-300 mb-1">Αριθμός #</span>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="-"
+                  value={newItemComboNo}
+                  onChange={(e) => setNewItemComboNo(e.target.value)}
+                  className="w-full bg-[#07192c] border border-amber-400/40 rounded-lg px-2 py-1.5 text-amber-200 font-bold outline-none focus:border-amber-400"
+                />
+              </div>
+              <div className="md:col-span-3">
                 <span className="block text-[10px] font-bold text-amber-200 mb-1">
                   Νέο στοιχείο σε «{selectedCategoryForItems || 'Κατηγορία'}» (TV Only)
                 </span>
@@ -507,7 +498,7 @@ export default function TvEditorPanel({
                   className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
                 />
               </div>
-              <div className={isSelectedKomboCat ? 'md:col-span-3' : 'md:col-span-4'}>
+              <div className="md:col-span-3">
                 <span className="block text-[10px] font-bold text-sky-200 mb-1">Περιγραφή (προαιρετικό)</span>
                 <input
                   type="text"
@@ -559,28 +550,28 @@ export default function TvEditorPanel({
                     key={cItem.id}
                     className="flex items-center gap-1.5 bg-amber-500/15 border border-amber-300/40 rounded-lg px-2.5 py-1 text-white"
                   >
-                    {isSelectedKomboCat && (
-                      <input
-                        type="number"
-                        min={1}
-                        placeholder="#"
-                        value={cItem.comboNumber ?? ''}
-                        onChange={(e) => {
-                          const val = e.target.value.trim();
-                          if (val === '') {
+                    <input
+                      type="number"
+                      min={1}
+                      placeholder="#"
+                      value={cItem.comboNumber ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value.trim();
+                        if (val === '') {
+                          onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
+                            comboNumber: null,
+                          });
+                        } else {
+                          const num = Number(val);
+                          if (!Number.isNaN(num) && num > 0) {
                             onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
-                              comboNumber: null,
-                            });
-                          } else {
-                            const num = Number(val);
-                            onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
-                              comboNumber: !Number.isNaN(num) && num > 0 ? num : null,
+                              comboNumber: num,
                             });
                           }
-                        }}
-                        className="w-12 bg-[#07192c] border border-amber-300/50 rounded px-1.5 py-0.5 text-amber-200 font-black text-center outline-none"
-                      />
-                    )}
+                        }
+                      }}
+                      className="w-12 bg-[#07192c] border border-amber-300/50 rounded px-1.5 py-0.5 text-amber-200 font-black text-center outline-none"
+                    />
                     <span className="font-bold">{cItem.title}</span>
                     <span className="text-amber-200 font-extrabold">{cItem.price} DKK</span>
                     <button
@@ -608,7 +599,7 @@ export default function TvEditorPanel({
                           : 'bg-[#0e2d4d] text-white border-sky-400/30'
                       }`}
                     >
-                      {isSelectedKomboCat && f.comboNumber !== null && (
+                      {f.comboNumber !== null && (
                         <span className="text-[10px] font-black px-1.5 py-0.2 rounded bg-amber-400 text-[#07192c]">
                           {f.comboNumber}.
                         </span>
@@ -662,30 +653,28 @@ export default function TvEditorPanel({
 
             {activeProduct && activeFields && (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 bg-[#0b2540] p-2.5 rounded-xl border border-sky-400/25 items-end">
-                {isSelectedKomboCat && (
-                  <div className="md:col-span-1">
-                    <span className="block text-[10px] font-bold text-amber-300 mb-1">Kombo #</span>
-                    <input
-                      type="number"
-                      min={1}
-                      placeholder="-"
-                      value={currentComboInputValue}
-                      onChange={(e) => {
-                        const raw = e.target.value.trim();
-                        if (raw === '') {
-                          onUpdateItemOverride(activeProduct.id, { comboNumber: null });
-                        } else {
-                          const num = Number(raw);
-                          if (!Number.isNaN(num) && num > 0) {
-                            onUpdateItemOverride(activeProduct.id, { comboNumber: num });
-                          }
+                <div className="md:col-span-1">
+                  <span className="block text-[10px] font-bold text-amber-300 mb-1">Αριθμός #</span>
+                  <input
+                    type="number"
+                    min={1}
+                    placeholder="-"
+                    value={currentComboInputValue}
+                    onChange={(e) => {
+                      const raw = e.target.value.trim();
+                      if (raw === '') {
+                        onUpdateItemOverride(activeProduct.id, { comboNumber: null });
+                      } else {
+                        const num = Number(raw);
+                        if (!Number.isNaN(num) && num > 0) {
+                          onUpdateItemOverride(activeProduct.id, { comboNumber: num });
                         }
-                      }}
-                      className="w-full bg-[#07192c] border border-amber-400/45 rounded-lg px-2 py-1.5 text-amber-200 font-black outline-none focus:border-amber-400"
-                    />
-                  </div>
-                )}
-                <div className={isSelectedKomboCat ? 'md:col-span-2' : 'md:col-span-3'}>
+                      }
+                    }}
+                    className="w-full bg-[#07192c] border border-amber-400/45 rounded-lg px-2 py-1.5 text-amber-200 font-black outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div className="md:col-span-2">
                   <span className="block text-[10px] font-bold text-sky-200 mb-1">Τίτλος (TV)</span>
                   <input
                     type="text"
