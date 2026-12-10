@@ -472,7 +472,6 @@ function TvMenuBoardInner() {
     await persistToSupabaseNow(getCurrentPayload(), tvScreen);
   };
 
-  // Όταν αλλάζεις TV μέσα από το panel, σώζει πρώτα τυχόν εκκρεμείς αλλαγές στην τρέχουσα TV
   const handleSwitchTvInEditor = async (nextTv: TvKey) => {
     if (nextTv === tvScreen) return;
     if (hasUnsavedRef.current) {
@@ -565,7 +564,6 @@ function TvMenuBoardInner() {
     return () => clearInterval(tickerInterval);
   }, []);
 
-  // Υποστηρίζει Αγγλικό E/e, Ελληνικό Ε/ε και фізическое πλήκτρο KeyE ανεξαρτήτως γλώσσας πληκτρολογίου
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -1146,7 +1144,6 @@ function TvMenuBoardInner() {
         }
       `}</style>
 
-      {/* Διακριτικό αόρατο hotspot πάνω αριστερά (triple-click) για άνοιγμα Editor ακόμα κι όταν το Header είναι κρυφό (π.χ. TV 2) */}
       <div
         onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)}
         title="Triple-click για Live TV Editor"
