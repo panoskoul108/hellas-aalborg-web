@@ -206,62 +206,6 @@ function TvMenuBoardInner() {
     setTimeout(() => setStatusMessage((curr) => (curr === msg ? '' : curr)), 3500);
   }, []);
 
-  const currentPayload = useMemo<TvSavedLayout>(
-    () => ({
-      categories: activeCategories,
-      tvOnlyCategories,
-      tvCustomItems,
-      categoryOrderByCat,
-      itemOverrides,
-      showcasePhotos,
-      lang,
-      fontScalePercent,
-      autoFit,
-      themeMode,
-      layoutStyle,
-      bottomStripMode,
-      carouselIntervalSec,
-      columnsCount,
-      showHeader,
-      showCategoryTitles,
-      showDescriptions,
-      showStoreCard,
-      showBottomBar,
-      showWeatherCycle,
-      alertBannerText,
-      showAlertBanner,
-    }),
-    [
-      activeCategories,
-      tvOnlyCategories,
-      tvCustomItems,
-      categoryOrderByCat,
-      itemOverrides,
-      showcasePhotos,
-      lang,
-      fontScalePercent,
-      autoFit,
-      themeMode,
-      layoutStyle,
-      bottomStripMode,
-      carouselIntervalSec,
-      columnsCount,
-      showHeader,
-      showCategoryTitles,
-      showDescriptions,
-      showStoreCard,
-      showBottomBar,
-      showWeatherCycle,
-      alertBannerText,
-      showAlertBanner,
-    ]
-  );
-
-  const latestPayloadRef = useRef<TvSavedLayout>(currentPayload);
-  useEffect(() => {
-    latestPayloadRef.current = currentPayload;
-  }, [currentPayload]);
-
   const applyLayoutObject = useCallback(
     (tv: TvKey, parsed?: Partial<TvSavedLayout> | null, overrideLang?: LangKey) => {
       const f = DEFAULT_TV_LAYOUTS[tv];
@@ -341,29 +285,71 @@ function TvMenuBoardInner() {
     []
   );
 
+  const getCurrentPayload = useCallback(
+    (): TvSavedLayout => ({
+      categories: activeCategories,
+      tvOnlyCategories,
+      tvCustomItems,
+      categoryOrderByCat,
+      itemOverrides,
+      showcasePhotos,
+      lang,
+      fontScalePercent,
+      autoFit,
+      themeMode,
+      layoutStyle,
+      bottomStripMode,
+      carouselIntervalSec,
+      columnsCount,
+      showHeader,
+      showCategoryTitles,
+      showDescriptions,
+      showStoreCard,
+      showBottomBar,
+      showWeatherCycle,
+      alertBannerText,
+      showAlertBanner,
+    }),
+    [
+      activeCategories,
+      tvOnlyCategories,
+      tvCustomItems,
+      categoryOrderByCat,
+      itemOverrides,
+      showcasePhotos,
+      lang,
+      fontScalePercent,
+      autoFit,
+      themeMode,
+      layoutStyle,
+      bottomStripMode,
+      carouselIntervalSec,
+      columnsCount,
+      showHeader,
+      showCategoryTitles,
+      showDescriptions,
+      showStoreCard,
+      showBottomBar,
+      showWeatherCycle,
+      alertBannerText,
+      showAlertBanner,
+    ]
+  );
+
   const persistToSupabaseNow = useCallback(
     async (payloadToSave: TvSavedLayout, tvToSave: TvKey, successNote?: string) => {
       writeLocalTvDraft(tvToSave, payloadToSave);
       setIsSavingCloud(true);
       try {
-        const { data: existingRow, error: fetchErr } = await supabase
+        const { data: existingRow } = await supabase
           .from('store_settings')
           .select('tv_layouts')
           .eq('id', 1)
           .maybeSingle();
-
-        if (fetchErr) {
-          alert('⚠️ Σφάλμα ανάγνωσης Supabase: ' + fetchErr.message);
-          return;
-        }
-
-        const existingLayouts =
-          existingRow?.tv_layouts && typeof existingRow.tv_layouts === 'object'
-            ? existingRow.tv_layouts
-            : {};
-
         const mergedLayouts = {
-          ...existingLayouts,
+          ...(existingRow?.tv_layouts && typeof existingRow.tv_layouts === 'object'
+            ? existingRow.tv_layouts
+            : {}),
           [tvToSave]: payloadToSave,
         };
 
@@ -371,12 +357,10 @@ function TvMenuBoardInner() {
           .from('store_settings')
           .update({ tv_layouts: mergedLayouts })
           .eq('id', 1);
-
         if (error) {
           alert('⚠️ Δεν αποθηκεύτηκε στη Supabase: ' + error.message);
           return;
         }
-
         setDirtyFlag(false);
         notify(successNote || `Αποθηκεύτηκε μόνιμα για TV ${tvToSave}!`);
       } catch (err: any) {
@@ -413,8 +397,7 @@ function TvMenuBoardInner() {
       if (typeof patch.alertBannerText === 'string') setAlertBannerText(patch.alertBannerText);
       if (typeof patch.showAlertBanner === 'boolean') setShowAlertBanner(patch.showAlertBanner);
 
-      const fullPayload: TvSavedLayout = { ...latestPayloadRef.current, ...patch };
-      latestPayloadRef.current = fullPayload;
+      const fullPayload: TvSavedLayout = { ...getCurrentPayload(), ...patch };
       writeLocalTvDraft(tvScreen, fullPayload);
       setDirtyFlag(true);
 
@@ -422,9 +405,10 @@ function TvMenuBoardInner() {
         void persistToSupabaseNow(fullPayload, tvScreen);
       }
     },
-    [tvScreen, setDirtyFlag, persistToSupabaseNow]
+    [getCurrentPayload, tvScreen, setDirtyFlag, persistToSupabaseNow]
   );
 
+  // Η Supabase (cloudLayout) υπερισχύει πάντα του localDraft όταν υπάρχει στη βάση
   const loadLayoutForTv = useCallback(
     async (tv: TvKey, overrideLang?: LangKey) => {
       if (hasUnsavedRef.current) return;
@@ -474,24 +458,7 @@ function TvMenuBoardInner() {
   );
 
   const saveLayoutToSupabase = async () => {
-    await persistToSupabaseNow(latestPayloadRef.current, tvScreen);
-  };
-
-  const handleSwitchTvInEditor = async (nextTv: TvKey) => {
-    if (nextTv === tvScreen) return;
-    if (hasUnsavedRef.current) {
-      await persistToSupabaseNow(
-        latestPayloadRef.current,
-        tvScreen,
-        `Αποθηκεύτηκε η TV ${tvScreen} πριν την αλλαγή σε TV ${nextTv}`
-      );
-    }
-    loadedTvRef.current = nextTv;
-    setTvScreen(nextTv);
-    setSelectedCategoryForItems('');
-    setSelectedProductIdForEdit('');
-    setDirtyFlag(false);
-    await loadLayoutForTv(nextTv);
+    await persistToSupabaseNow(getCurrentPayload(), tvScreen);
   };
 
   useEffect(() => {
@@ -557,12 +524,10 @@ function TvMenuBoardInner() {
     fetchMenu();
     const interval = setInterval(() => {
       fetchMenu();
-      if (!hasUnsavedRef.current && !editorOpen) {
-        void loadLayoutForTv(tvScreen);
-      }
+      if (!hasUnsavedRef.current) void loadLayoutForTv(tvScreen);
     }, 30000);
     return () => clearInterval(interval);
-  }, [fetchMenu, loadLayoutForTv, tvScreen, editorOpen]);
+  }, [fetchMenu, loadLayoutForTv, tvScreen]);
 
   useEffect(() => {
     const tickerInterval = setInterval(() => setTickerIndex((prev) => prev + 1), 8000);
@@ -575,22 +540,12 @@ function TvMenuBoardInner() {
       if (
         target &&
         (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')
-      ) {
+      )
         return;
-      }
-      if (
-        e.code === 'KeyE' ||
-        e.key === 'e' ||
-        e.key === 'E' ||
-        e.key === 'ε' ||
-        e.key === 'Ε'
-      ) {
-        e.preventDefault();
-        setEditorOpen((prev) => !prev);
-      }
+      if (e.key === 'e' || e.key === 'E') setEditorOpen((prev) => !prev);
     };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const allDbCategories = useMemo(() => {
@@ -661,7 +616,7 @@ function TvMenuBoardInner() {
     const next = [...activeCategories];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
-    updateLayoutPatch({ categories: next }, false);
+    updateLayoutPatch({ categories: next }, true);
   };
 
   const addCategoryToScreen = (catUpper: string) => {
@@ -672,7 +627,7 @@ function TvMenuBoardInner() {
       return;
     }
     setSelectedCategoryForItems(normalized);
-    updateLayoutPatch({ categories: [...activeCategories, normalized] }, false);
+    updateLayoutPatch({ categories: [...activeCategories, normalized] }, true);
   };
 
   const createTvOnlyCategory = (rawName: string) => {
@@ -696,7 +651,7 @@ function TvMenuBoardInner() {
         tvOnlyCategories: nextTvOnly,
         categories: nextActive,
       },
-      false
+      true
     );
   };
 
@@ -706,7 +661,7 @@ function TvMenuBoardInner() {
       {
         categories: activeCategories.filter((c) => c.toUpperCase().trim() !== normalized),
       },
-      false
+      true
     );
   };
 
@@ -724,22 +679,7 @@ function TvMenuBoardInner() {
       ...tvCustomItems,
       [normalized]: [...(tvCustomItems[normalized] || []), created],
     };
-    updateLayoutPatch({ tvCustomItems: nextMap }, false);
-  };
-
-  const updateCustomItemInCategory = (
-    cat: string,
-    itemId: string,
-    patch: Partial<TvCustomCategoryItem>
-  ) => {
-    const normalized = cat.toUpperCase().trim();
-    const nextMap = {
-      ...tvCustomItems,
-      [normalized]: (tvCustomItems[normalized] || []).map((it) =>
-        it.id === itemId ? { ...it, ...patch } : it
-      ),
-    };
-    updateLayoutPatch({ tvCustomItems: nextMap }, false);
+    updateLayoutPatch({ tvCustomItems: nextMap }, true);
   };
 
   const removeCustomItemFromCategory = (cat: string, itemId: string) => {
@@ -748,7 +688,7 @@ function TvMenuBoardInner() {
       ...tvCustomItems,
       [normalized]: (tvCustomItems[normalized] || []).filter((it) => it.id !== itemId),
     };
-    updateLayoutPatch({ tvCustomItems: nextMap }, false);
+    updateLayoutPatch({ tvCustomItems: nextMap }, true);
   };
 
   const moveItemInCategory = (itemIndex: number, dir: -1 | 1) => {
@@ -763,24 +703,22 @@ function TvMenuBoardInner() {
       {
         categoryOrderByCat: { ...categoryOrderByCat, [normalized]: copy.map((it) => it.id) },
       },
-      false
+      true
     );
   };
 
   const updateSingleItemOverride = (itemId: string | number, patch: TvItemOverride) => {
     const key = String(itemId);
-    const nextOverrides = {
-      ...itemOverrides,
-      [key]: { ...(itemOverrides[key] || {}), ...patch },
-    };
-    updateLayoutPatch({ itemOverrides: nextOverrides }, false);
+    updateLayoutPatch({
+      itemOverrides: { ...itemOverrides, [key]: { ...(itemOverrides[key] || {}), ...patch } },
+    });
   };
 
   const clearSingleItemOverride = (itemId: string | number) => {
     const key = String(itemId);
     const next = { ...itemOverrides };
     delete next[key];
-    updateLayoutPatch({ itemOverrides: next }, false);
+    updateLayoutPatch({ itemOverrides: next });
     notify('Επαναφορά προϊόντος στις αρχικές τιμές της TV');
   };
 
@@ -804,7 +742,7 @@ function TvMenuBoardInner() {
     if (layoutStyle === 'list' && bottomStripMode === 'cards') {
       setDragModeEnabled(true);
     }
-    updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] }, false);
+    updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
     notify(
       layoutStyle === 'carousel'
         ? 'Προστέθηκε στο Carousel!'
@@ -817,24 +755,18 @@ function TvMenuBoardInner() {
       id: `photo_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       ...photo,
     };
-    updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] }, false);
+    updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] }, true);
     notify('Προστέθηκε εικόνα στην TV!');
   };
 
   const updateShowcasePhoto = (photoId: string, patch: Partial<TvShowcasePhoto>) => {
-    updateLayoutPatch(
-      {
-        showcasePhotos: showcasePhotos.map((p) => (p.id === photoId ? { ...p, ...patch } : p)),
-      },
-      false
-    );
+    updateLayoutPatch({
+      showcasePhotos: showcasePhotos.map((p) => (p.id === photoId ? { ...p, ...patch } : p)),
+    });
   };
 
   const removeShowcasePhoto = (photoId: string) => {
-    updateLayoutPatch(
-      { showcasePhotos: showcasePhotos.filter((p) => p.id !== photoId) },
-      false
-    );
+    updateLayoutPatch({ showcasePhotos: showcasePhotos.filter((p) => p.id !== photoId) });
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -856,9 +788,7 @@ function TvMenuBoardInner() {
         const updated = prev.map((p) =>
           p.id === interaction.photoId ? { ...p, xPercent: clampedX, yPercent: clampedY } : p
         );
-        const nextPayload = { ...latestPayloadRef.current, showcasePhotos: updated };
-        latestPayloadRef.current = nextPayload;
-        writeLocalTvDraft(tvScreen, nextPayload);
+        writeLocalTvDraft(tvScreen, { ...getCurrentPayload(), showcasePhotos: updated });
         return updated;
       });
       setDirtyFlag(true);
@@ -877,9 +807,7 @@ function TvMenuBoardInner() {
         const updated = prev.map((p) =>
           p.id === interaction.photoId ? { ...p, widthPx: nextWidth, heightPx: nextHeight } : p
         );
-        const nextPayload = { ...latestPayloadRef.current, showcasePhotos: updated };
-        latestPayloadRef.current = nextPayload;
-        writeLocalTvDraft(tvScreen, nextPayload);
+        writeLocalTvDraft(tvScreen, { ...getCurrentPayload(), showcasePhotos: updated });
         return updated;
       });
       setDirtyFlag(true);
@@ -894,8 +822,8 @@ function TvMenuBoardInner() {
     const fallback = DEFAULT_TV_LAYOUTS[tvScreen];
     clearLocalTvDraft(tvScreen);
     applyLayoutObject(tvScreen, fallback);
-    updateLayoutPatch(fallback, false);
-    notify('Επαναφορά προεπιλογών (πάτα Αποθήκευση Μόνιμα)');
+    updateLayoutPatch(fallback, true);
+    notify('Επαναφορά προεπιλογών');
   };
 
   const copy = COPY[lang];
@@ -939,10 +867,6 @@ function TvMenuBoardInner() {
           badge: cRow.badge || ('NONE' as TvBadgeType),
           isAvailable: true,
           image_path: null,
-          comboNumber:
-            typeof cRow.comboNumber === 'number' && cRow.comboNumber > 0
-              ? cRow.comboNumber
-              : null,
         }));
 
         return {
@@ -970,7 +894,6 @@ function TvMenuBoardInner() {
           badge: f.badge,
           isAvailable: f.isAvailable,
           imageUrl: resolveItemImageUrl(item),
-          comboNumber: f.comboNumber,
         };
       }),
       ...group.customRows.map((cRow) => ({
@@ -982,7 +905,6 @@ function TvMenuBoardInner() {
         badge: cRow.badge,
         isAvailable: cRow.isAvailable,
         imageUrl: null,
-        comboNumber: cRow.comboNumber,
       })),
     ]);
   }, [visibleSections, getItemFields]);
@@ -1002,11 +924,9 @@ function TvMenuBoardInner() {
         .filter((it) => Boolean(it.image_path) && !itemOverrides[String(it.id)]?.hidden)
         .map((it) => {
           const f = getItemFields(it);
-          const displayTitle =
-            typeof f.comboNumber === 'number' ? `${f.comboNumber}. ${f.title}` : f.title;
           return {
             id: String(it.id),
-            title: displayTitle,
+            title: f.title,
             price: f.price > 0 ? f.price : null,
             imageUrl: `${SUPABASE_IMAGE_URL}${it.image_path}`,
           };
@@ -1148,12 +1068,6 @@ function TvMenuBoardInner() {
         }
       `}</style>
 
-      <div
-        onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)}
-        title="Triple-click για Live TV Editor"
-        className="fixed top-0 left-0 w-16 h-12 z-40 cursor-default"
-      />
-
       {!isNightMode && layoutStyle !== 'carousel' && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-sky-300/25 blur-3xl" />
@@ -1195,7 +1109,10 @@ function TvMenuBoardInner() {
         <TvEditorPanel
           tvScreen={tvScreen}
           onSelectTv={(k) => {
-            void handleSwitchTvInEditor(k);
+            loadedTvRef.current = k;
+            setTvScreen(k);
+            setDirtyFlag(false);
+            void loadLayoutForTv(k);
           }}
           onClose={() => setEditorOpen(false)}
           statusMessage={statusMessage}
@@ -1224,7 +1141,6 @@ function TvMenuBoardInner() {
           itemsInSelectedCategory={itemsInSelectedCategory}
           customItemsInSelectedCategory={customItemsInSelectedCategory}
           onAddCustomItemToCategory={addCustomItemToCategory}
-          onUpdateCustomItemInCategory={updateCustomItemInCategory}
           onRemoveCustomItemFromCategory={removeCustomItemFromCategory}
           selectedProductIdForEdit={selectedProductIdForEdit}
           onSelectProductIdForEdit={setSelectedProductIdForEdit}
@@ -1404,7 +1320,6 @@ function TvMenuBoardInner() {
                         strikePrice: f.strikePrice,
                         badge: f.badge,
                         isAvailable: f.isAvailable,
-                        comboNumber: f.comboNumber,
                       };
                     }),
                     ...group.customRows,
@@ -1495,15 +1410,6 @@ function TvMenuBoardInner() {
                                         isNightMode ? 'text-white' : 'text-[#0c2d48]'
                                       }`}
                                     >
-                                      {typeof row.comboNumber === 'number' && (
-                                        <span
-                                          className={`mr-1.5 font-black ${
-                                            isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
-                                          }`}
-                                        >
-                                          {row.comboNumber}.
-                                        </span>
-                                      )}
                                       {row.title}
                                     </h3>
                                     {!row.isAvailable && (
@@ -1589,7 +1495,6 @@ function TvMenuBoardInner() {
 
       {showBottomBar && layoutStyle !== 'carousel' && (
         <footer
-          onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)}
           className={`relative z-30 shrink-0 border-t px-4 xl:px-7 py-1.5 shadow-[0_-4px_16px_rgba(13,59,102,0.18)] ${
             isNightMode
               ? 'bg-gradient-to-r from-[#061121] via-[#0b1f3a] to-[#061121] text-white border-amber-300/25'
