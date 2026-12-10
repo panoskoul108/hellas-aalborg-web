@@ -45,11 +45,6 @@ interface TvEditorPanelProps {
     cat: string,
     item: Omit<TvCustomCategoryItem, 'id'>
   ) => void;
-  onUpdateCustomItemInCategory: (
-    cat: string,
-    itemId: string,
-    patch: Partial<TvCustomCategoryItem>
-  ) => void;
   onRemoveCustomItemFromCategory: (cat: string, itemId: string) => void;
   selectedProductIdForEdit: string;
   onSelectProductIdForEdit: (id: string) => void;
@@ -65,7 +60,6 @@ interface TvEditorPanelProps {
     hidden: boolean;
     badge: TvBadgeType;
     isAvailable: boolean;
-    comboNumber: number | null;
   };
   productsWithImages: any[];
   showcasePhotos: TvShowcasePhoto[];
@@ -121,7 +115,6 @@ export default function TvEditorPanel({
   itemsInSelectedCategory,
   customItemsInSelectedCategory,
   onAddCustomItemToCategory,
-  onUpdateCustomItemInCategory,
   onRemoveCustomItemFromCategory,
   selectedProductIdForEdit,
   onSelectProductIdForEdit,
@@ -147,7 +140,6 @@ export default function TvEditorPanel({
   const [standalonePathOrUrl, setStandalonePathOrUrl] = useState<string>('');
   const [standalonePrice, setStandalonePrice] = useState<string>('');
 
-  const [newItemComboNo, setNewItemComboNo] = useState<string>('');
   const [newItemTitle, setNewItemTitle] = useState<string>('');
   const [newItemDesc, setNewItemDesc] = useState<string>('');
   const [newItemPrice, setNewItemPrice] = useState<string>('');
@@ -173,18 +165,12 @@ export default function TvEditorPanel({
     const titleTrim = newItemTitle.trim();
     const priceNum = Number(newItemPrice);
     if (!titleTrim || !selectedCategoryForItems || Number.isNaN(priceNum) || priceNum < 0) return;
-
-    const parsedCombo = newItemComboNo.trim() !== '' ? Number(newItemComboNo) : null;
-
     onAddCustomItemToCategory(selectedCategoryForItems, {
       title: titleTrim,
       desc: newItemDesc.trim(),
       price: priceNum,
       badge: newItemBadge,
-      comboNumber:
-        parsedCombo && !Number.isNaN(parsedCombo) && parsedCombo > 0 ? parsedCombo : null,
     });
-    setNewItemComboNo('');
     setNewItemTitle('');
     setNewItemDesc('');
     setNewItemPrice('');
@@ -213,13 +199,6 @@ export default function TvEditorPanel({
     setStandalonePathOrUrl('');
     setStandalonePrice('');
   };
-
-  const currentComboInputValue =
-    activeOverride.comboNumber !== undefined && activeOverride.comboNumber !== null
-      ? String(activeOverride.comboNumber)
-      : activeFields?.comboNumber !== undefined && activeFields?.comboNumber !== null
-      ? String(activeFields.comboNumber)
-      : '';
 
   return (
     <div className="relative bg-[#081d33] text-white border-b-2 border-sky-400 px-4 py-3 z-50 shadow-2xl shrink-0">
@@ -293,7 +272,7 @@ export default function TvEditorPanel({
               disabled={isSavingCloud}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-colors shadow-md ${
                 hasUnsavedChanges
-                  ? 'bg-emerald-400 hover:bg-emerald-300 text-[#07192c] ring-2 ring-emerald-200'
+                  ? 'bg-emerald-500 hover:bg-emerald-400 text-[#07192c]'
                   : 'bg-emerald-600/80 hover:bg-emerald-500 text-white'
               }`}
             >
@@ -301,7 +280,7 @@ export default function TvEditorPanel({
                 ? 'Αποθήκευση...'
                 : hasUnsavedChanges
                 ? '💾 Αποθήκευση Μόνιμα*'
-                : '💾 Αποθήκευση Μόνιμα'}
+                : '💾 Αποθηκευμένο'}
             </button>
 
             <button
@@ -334,7 +313,7 @@ export default function TvEditorPanel({
           <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-sky-200">
-                Κατηγορίες στην TV {tvScreen} (πάτα «Αποθήκευση Μόνιμα» για οριστική αποθήκευση):
+                Κατηγορίες στην TV {tvScreen} (αποθηκεύονται αυτόματα):
               </span>
               <select
                 defaultValue=""
@@ -447,10 +426,6 @@ export default function TvEditorPanel({
                 ))}
               </select>
 
-              <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 rounded-lg">
-                # Αριθμός διαθέσιμος σε όλα τα προϊόντα (κενό = χωρίς αριθμό)
-              </span>
-
               {itemsInSelectedCategory.length > 0 && (
                 <>
                   <label className="font-bold text-sky-200 ml-2">Υπάρχον προϊόν (TV):</label>
@@ -459,46 +434,30 @@ export default function TvEditorPanel({
                     onChange={(e) => onSelectProductIdForEdit(e.target.value)}
                     className="bg-[#0d2b4a] text-white border border-sky-400/40 rounded-lg px-2.5 py-1 font-semibold outline-none max-w-xs"
                   >
-                    {itemsInSelectedCategory.map((item) => {
-                      const f = getItemFields(item);
-                      const prefix = f.comboNumber ? `${f.comboNumber}. ` : '';
-                      return (
-                        <option key={item.id} value={String(item.id)}>
-                          {prefix}
-                          {f.title}
-                        </option>
-                      );
-                    })}
+                    {itemsInSelectedCategory.map((item) => (
+                      <option key={item.id} value={String(item.id)}>
+                        {getItemFields(item).title}
+                      </option>
+                    ))}
                   </select>
                 </>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-[#0b2540] p-2.5 rounded-xl border border-amber-300/30 items-end">
-              <div className="md:col-span-1">
-                <span className="block text-[10px] font-bold text-amber-300 mb-1">Αριθμός #</span>
-                <input
-                  type="number"
-                  min={1}
-                  placeholder="-"
-                  value={newItemComboNo}
-                  onChange={(e) => setNewItemComboNo(e.target.value)}
-                  className="w-full bg-[#07192c] border border-amber-400/40 rounded-lg px-2 py-1.5 text-amber-200 font-bold outline-none focus:border-amber-400"
-                />
-              </div>
               <div className="md:col-span-3">
                 <span className="block text-[10px] font-bold text-amber-200 mb-1">
                   Νέο στοιχείο σε «{selectedCategoryForItems || 'Κατηγορία'}» (TV Only)
                 </span>
                 <input
                   type="text"
-                  placeholder="π.χ. Family Kombo ή Ekstra Feta"
+                  placeholder="π.χ. Ekstra Feta ή Hvidløgsolie"
                   value={newItemTitle}
                   onChange={(e) => setNewItemTitle(e.target.value)}
                   className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
                 />
               </div>
-              <div className="md:col-span-3">
+              <div className="md:col-span-4">
                 <span className="block text-[10px] font-bold text-sky-200 mb-1">Περιγραφή (προαιρετικό)</span>
                 <input
                   type="text"
@@ -512,7 +471,7 @@ export default function TvEditorPanel({
                 <span className="block text-[10px] font-bold text-sky-200 mb-1">Τιμή (DKK)</span>
                 <input
                   type="number"
-                  placeholder="150"
+                  placeholder="15"
                   value={newItemPrice}
                   onChange={(e) => setNewItemPrice(e.target.value)}
                   className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
@@ -550,28 +509,6 @@ export default function TvEditorPanel({
                     key={cItem.id}
                     className="flex items-center gap-1.5 bg-amber-500/15 border border-amber-300/40 rounded-lg px-2.5 py-1 text-white"
                   >
-                    <input
-                      type="number"
-                      min={1}
-                      placeholder="#"
-                      value={cItem.comboNumber ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value.trim();
-                        if (val === '') {
-                          onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
-                            comboNumber: null,
-                          });
-                        } else {
-                          const num = Number(val);
-                          if (!Number.isNaN(num) && num > 0) {
-                            onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
-                              comboNumber: num,
-                            });
-                          }
-                        }
-                      }}
-                      className="w-12 bg-[#07192c] border border-amber-300/50 rounded px-1.5 py-0.5 text-amber-200 font-black text-center outline-none"
-                    />
                     <span className="font-bold">{cItem.title}</span>
                     <span className="text-amber-200 font-extrabold">{cItem.price} DKK</span>
                     <button
@@ -593,17 +530,12 @@ export default function TvEditorPanel({
                   return (
                     <div
                       key={item.id}
-                      className={`flex items-center gap-1.5 rounded-lg px-2 py-1 border ${
+                      className={`flex items-center gap-1 rounded-lg px-2 py-1 border ${
                         f.hidden
                           ? 'bg-slate-800/80 text-slate-400 border-slate-600'
                           : 'bg-[#0e2d4d] text-white border-sky-400/30'
                       }`}
                     >
-                      {f.comboNumber !== null && (
-                        <span className="text-[10px] font-black px-1.5 py-0.2 rounded bg-amber-400 text-[#07192c]">
-                          {f.comboNumber}.
-                        </span>
-                      )}
                       <button
                         type="button"
                         onClick={() => onSelectProductIdForEdit(String(item.id))}
@@ -653,28 +585,7 @@ export default function TvEditorPanel({
 
             {activeProduct && activeFields && (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 bg-[#0b2540] p-2.5 rounded-xl border border-sky-400/25 items-end">
-                <div className="md:col-span-1">
-                  <span className="block text-[10px] font-bold text-amber-300 mb-1">Αριθμός #</span>
-                  <input
-                    type="number"
-                    min={1}
-                    placeholder="-"
-                    value={currentComboInputValue}
-                    onChange={(e) => {
-                      const raw = e.target.value.trim();
-                      if (raw === '') {
-                        onUpdateItemOverride(activeProduct.id, { comboNumber: null });
-                      } else {
-                        const num = Number(raw);
-                        if (!Number.isNaN(num) && num > 0) {
-                          onUpdateItemOverride(activeProduct.id, { comboNumber: num });
-                        }
-                      }
-                    }}
-                    className="w-full bg-[#07192c] border border-amber-400/45 rounded-lg px-2 py-1.5 text-amber-200 font-black outline-none focus:border-amber-400"
-                  />
-                </div>
-                <div className="md:col-span-2">
+                <div className="md:col-span-3">
                   <span className="block text-[10px] font-bold text-sky-200 mb-1">Τίτλος (TV)</span>
                   <input
                     type="text"
