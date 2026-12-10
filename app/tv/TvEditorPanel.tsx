@@ -49,14 +49,19 @@ interface TvEditorPanelProps {
   onUpdateCustomItemInCategory: (
     cat: string,
     itemId: string,
-    patch: Partial<TvCustomCategoryItem>
+    patch: Partial<TvCustomCategoryItem>,
+    saveImmediately?: boolean
   ) => void;
   onRemoveCustomItemFromCategory: (cat: string, itemId: string) => void;
   selectedProductIdForEdit: string;
   onSelectProductIdForEdit: (id: string) => void;
   onMoveItemInCategory: (index: number, dir: -1 | 1) => void;
   itemOverrides: Record<string, TvItemOverride>;
-  onUpdateItemOverride: (itemId: string | number, patch: TvItemOverride) => void;
+  onUpdateItemOverride: (
+    itemId: string | number,
+    patch: TvItemOverride,
+    saveImmediately?: boolean
+  ) => void;
   onClearItemOverride: (itemId: string | number) => void;
   getItemFields: (item: any) => {
     title: string;
@@ -446,7 +451,7 @@ export default function TvEditorPanel({
 
               {isSelectedKomboCat && (
                 <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 rounded-lg">
-                  # Ενεργή αρίθμηση Kombo (όρισε νούμερο σε κάθε προσφορά)
+                  # Ενεργή αρίθμηση Kombo (σώζεται αυτόματα)
                 </span>
               )}
 
@@ -461,7 +466,7 @@ export default function TvEditorPanel({
                     {itemsInSelectedCategory.map((item) => {
                       const f = getItemFields(item);
                       const prefix =
-                        isSelectedKomboCat && f.comboNumber ? `#${f.comboNumber} • ` : '';
+                        isSelectedKomboCat && f.comboNumber ? `${f.comboNumber}. ` : '';
                       return (
                         <option key={item.id} value={String(item.id)}>
                           {prefix}
@@ -560,9 +565,14 @@ export default function TvEditorPanel({
                         value={cItem.comboNumber ?? ''}
                         onChange={(e) => {
                           const val = e.target.value.trim();
-                          onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
-                            comboNumber: val === '' ? null : Number(val),
-                          });
+                          onUpdateCustomItemInCategory(
+                            selectedCategoryForItems,
+                            cItem.id,
+                            {
+                              comboNumber: val === '' ? null : Number(val),
+                            },
+                            true
+                          );
                         }}
                         className="w-11 bg-[#07192c] border border-amber-300/50 rounded px-1.5 py-0.5 text-amber-200 font-black text-center outline-none"
                       />
@@ -596,7 +606,7 @@ export default function TvEditorPanel({
                     >
                       {isSelectedKomboCat && f.comboNumber !== null && (
                         <span className="text-[10px] font-black px-1.5 py-0.2 rounded bg-amber-400 text-[#07192c]">
-                          #{f.comboNumber}
+                          {f.comboNumber}.
                         </span>
                       )}
                       <button
@@ -635,7 +645,9 @@ export default function TvEditorPanel({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onUpdateItemOverride(item.id, { hidden: !f.hidden })}
+                        onClick={() =>
+                          onUpdateItemOverride(item.id, { hidden: !f.hidden }, true)
+                        }
                         className="px-1.5 rounded bg-white/10 hover:bg-white/20 text-amber-200 font-bold"
                       >
                         {f.hidden ? '👁' : '✕'}
@@ -663,9 +675,13 @@ export default function TvEditorPanel({
                       }
                       onChange={(e) => {
                         const val = e.target.value.trim();
-                        onUpdateItemOverride(activeProduct.id, {
-                          comboNumber: val === '' ? null : Number(val),
-                        });
+                        onUpdateItemOverride(
+                          activeProduct.id,
+                          {
+                            comboNumber: val === '' ? null : Number(val),
+                          },
+                          true
+                        );
                       }}
                       className="w-full bg-[#07192c] border border-amber-400/45 rounded-lg px-2 py-1.5 text-amber-200 font-black outline-none focus:border-amber-400"
                     />
@@ -694,9 +710,13 @@ export default function TvEditorPanel({
                   <select
                     value={activeOverride.badge || 'NONE'}
                     onChange={(e) =>
-                      onUpdateItemOverride(activeProduct.id, {
-                        badge: e.target.value as TvBadgeType,
-                      })
+                      onUpdateItemOverride(
+                        activeProduct.id,
+                        {
+                          badge: e.target.value as TvBadgeType,
+                        },
+                        true
+                      )
                     }
                     className="w-full bg-[#07192c] border border-sky-400/35 rounded-lg px-2 py-1.5 text-white outline-none"
                   >
