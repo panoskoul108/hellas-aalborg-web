@@ -189,6 +189,7 @@ export const COPY: Record<
     hoursLabel: string;
     closedToday: string;
     nowWord: string;
+    allergiesNotice: string;
     cities: {
       aalborg: string;
       lesvos: string;
@@ -211,6 +212,7 @@ export const COPY: Record<
     hoursLabel: 'I dag',
     closedToday: 'Lukket i dag',
     nowWord: 'nu',
+    allergiesNotice: 'Allergier eller særlige behov? Spørg vores personale!',
     cities: {
       aalborg: 'Aalborg',
       lesvos: 'Lesvos',
@@ -219,6 +221,7 @@ export const COPY: Record<
       'Velkommen til Hellas Aalborg • Ægte græsk gyros i hjertet af Aalborg',
       `Bestil Takeaway nemt på ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tlf. ${STORE_CONTACT.phone}`,
       'Friskskåret kød, hjemmelavet tzatziki & sprøde pommes frites hver dag',
+      'Allergier eller særlige behov? Spørg vores personale!',
     ],
   },
   en: {
@@ -236,6 +239,7 @@ export const COPY: Record<
     hoursLabel: 'Today',
     closedToday: 'Closed today',
     nowWord: 'now',
+    allergiesNotice: 'Allergies or dietary needs? Please ask our staff!',
     cities: {
       aalborg: 'Aalborg',
       lesvos: 'Lesvos',
@@ -244,6 +248,7 @@ export const COPY: Record<
       'Welcome to Hellas Aalborg • Authentic Greek gyros in the heart of Aalborg',
       `Order Takeaway easily at ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Tel. ${STORE_CONTACT.phone}`,
       'Freshly carved meat, homemade tzatziki & crispy fries every day',
+      'Allergies or dietary needs? Please ask our staff!',
     ],
   },
   el: {
@@ -261,6 +266,7 @@ export const COPY: Record<
     hoursLabel: 'Σήμερα',
     closedToday: 'Κλειστά σήμερα',
     nowWord: 'τώρα',
+    allergiesNotice: 'Έχετε αλλεργίες; Ρωτήστε το προσωπικό μας!',
     cities: {
       aalborg: 'Aalborg',
       lesvos: 'Lesvos',
@@ -269,6 +275,7 @@ export const COPY: Record<
       'Καλώς ήρθατε στο Hellas Aalborg • Αυθεντικός ελληνικός γύρος στο Aalborg',
       `Παραγγελίες Takeaway στο ${STORE_CONTACT.orderUrl} • Ved Stranden 21 • Τηλ. ${STORE_CONTACT.phone}`,
       'Φρέσκος γύρος, χειροποίητο τζατζίκι & τραγανές πατάτες κάθε μέρα',
+      'Έχετε αλλεργίες; Ρωτήστε το προσωπικό μας!',
     ],
   },
 };
