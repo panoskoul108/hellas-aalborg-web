@@ -453,7 +453,7 @@ export default function TvEditorPanel({
 
               {isSelectedKomboCat && (
                 <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 rounded-lg">
-                  # Ενεργή αρίθμηση Kombo (χειροκίνητη αποθήκευση)
+                  # Ενεργή αρίθμηση Kombo (άλλαξε/πρόσθεσε/σβήσε νούμερο & πάτα «Αποθήκευση Μόνιμα»)
                 </span>
               )}
 
@@ -567,9 +567,16 @@ export default function TvEditorPanel({
                         value={cItem.comboNumber ?? ''}
                         onChange={(e) => {
                           const val = e.target.value.trim();
-                          onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
-                            comboNumber: val === '' ? null : Number(val),
-                          });
+                          if (val === '') {
+                            onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
+                              comboNumber: null,
+                            });
+                          } else {
+                            const num = Number(val);
+                            onUpdateCustomItemInCategory(selectedCategoryForItems, cItem.id, {
+                              comboNumber: !Number.isNaN(num) && num > 0 ? num : null,
+                            });
+                          }
                         }}
                         className="w-11 bg-[#07192c] border border-amber-300/50 rounded px-1.5 py-0.5 text-amber-200 font-black text-center outline-none"
                       />
@@ -664,14 +671,14 @@ export default function TvEditorPanel({
                       placeholder="-"
                       value={currentComboInputValue}
                       onChange={(e) => {
-                        const val = e.target.value.trim();
-                        if (val === '') {
+                        const raw = e.target.value.trim();
+                        if (raw === '') {
                           onUpdateItemOverride(activeProduct.id, { comboNumber: null });
                         } else {
-                          const num = Number(val);
-                          onUpdateItemOverride(activeProduct.id, {
-                            comboNumber: !Number.isNaN(num) && num > 0 ? num : null,
-                          });
+                          const num = Number(raw);
+                          if (!Number.isNaN(num) && num > 0) {
+                            onUpdateItemOverride(activeProduct.id, { comboNumber: num });
+                          }
                         }
                       }}
                       className="w-full bg-[#07192c] border border-amber-400/45 rounded-lg px-2 py-1.5 text-amber-200 font-black outline-none focus:border-amber-400"
@@ -830,7 +837,7 @@ export default function TvEditorPanel({
                   placeholder="π.χ. gyros-infographic.jpg ή https://..."
                   value={standalonePathOrUrl}
                   onChange={(e) => setStandalonePathOrUrl(e.target.value)}
-                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-amber-400"
+                  className="w-full bg-[#07192c] border border-white/15 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-sky-400"
                 />
               </div>
               <div className="md:col-span-2">
