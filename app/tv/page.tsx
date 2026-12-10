@@ -342,15 +342,24 @@ function TvMenuBoardInner() {
       writeLocalTvDraft(tvToSave, payloadToSave);
       setIsSavingCloud(true);
       try {
-        const { data: existingRow } = await supabase
+        const { data: existingRow, error: fetchErr } = await supabase
           .from('store_settings')
           .select('tv_layouts')
           .eq('id', 1)
           .maybeSingle();
-        const mergedLayouts = {
-          ...(existingRow?.tv_layouts && typeof existingRow.tv_layouts === 'object'
+
+        if (fetchErr) {
+          alert('⚠️ Σφάλμα ανάγνωσης Supabase: ' + fetchErr.message);
+          return;
+        }
+
+        const existingLayouts =
+          existingRow?.tv_layouts && typeof existingRow.tv_layouts === 'object'
             ? existingRow.tv_layouts
-            : {}),
+            : {};
+
+        const mergedLayouts = {
+          ...existingLayouts,
           [tvToSave]: payloadToSave,
         };
 
@@ -358,10 +367,12 @@ function TvMenuBoardInner() {
           .from('store_settings')
           .update({ tv_layouts: mergedLayouts })
           .eq('id', 1);
+
         if (error) {
           alert('⚠️ Δεν αποθηκεύτηκε στη Supabase: ' + error.message);
           return;
         }
+
         setDirtyFlag(false);
         notify(successNote || `Αποθηκεύτηκε μόνιμα για TV ${tvToSave}!`);
       } catch (err: any) {
@@ -373,7 +384,6 @@ function TvMenuBoardInner() {
     [notify, setDirtyFlag]
   );
 
-  // Χειροκίνητη αποθήκευση: ενημερώνει την κατάσταση και το τοπικό draft, και γράφει στη Supabase ΜΟΝΟ όταν saveImmediately = true (από το κουμπί Αποθήκευση Μόνιμα)
   const updateLayoutPatch = useCallback(
     (patch: Partial<TvSavedLayout>, saveImmediately = false) => {
       if (patch.categories) setActiveCategories(patch.categories);
@@ -462,6 +472,24 @@ function TvMenuBoardInner() {
     await persistToSupabaseNow(getCurrentPayload(), tvScreen);
   };
 
+  // Όταν αλλάζεις TV μέσα από το panel, σώζει πρώτα τυχόν εκκρεμείς αλλαγές στην τρέχουσα TV
+  const handleSwitchTvInEditor = async (nextTv: TvKey) => {
+    if (nextTv === tvScreen) return;
+    if (hasUnsavedRef.current) {
+      await persistToSupabaseNow(
+        getCurrentPayload(),
+        tvScreen,
+        `Αποθηκεύτηκε η TV ${tvScreen} πριν την αλλαγή σε TV ${nextTv}`
+      );
+    }
+    loadedTvRef.current = nextTv;
+    setTvScreen(nextTv);
+    setSelectedCategoryForItems('');
+    setSelectedProductIdForEdit('');
+    setDirtyFlag(false);
+    await loadLayoutForTv(nextTv);
+  };
+
   useEffect(() => {
     const nextTv = parseTvParam(searchParams.get('tv'));
     const nextLangParam = searchParams.get('lang');
@@ -525,28 +553,41 @@ function TvMenuBoardInner() {
     fetchMenu();
     const interval = setInterval(() => {
       fetchMenu();
-      if (!hasUnsavedRef.current) void loadLayoutForTv(tvScreen);
+      if (!hasUnsavedRef.current && !editorOpen) {
+        void loadLayoutForTv(tvScreen);
+      }
     }, 30000);
     return () => clearInterval(interval);
-  }, [fetchMenu, loadLayoutForTv, tvScreen]);
+  }, [fetchMenu, loadLayoutForTv, tvScreen, editorOpen]);
 
   useEffect(() => {
     const tickerInterval = setInterval(() => setTickerIndex((prev) => prev + 1), 8000);
     return () => clearInterval(tickerInterval);
   }, []);
 
+  // Υποστηρίζει Αγγλικό E/e, Ελληνικό Ε/ε και фізическое πλήκτρο KeyE ανεξαρτήτως γλώσσας πληκτρολογίου
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
         target &&
         (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')
-      )
+      ) {
         return;
-      if (e.key === 'e' || e.key === 'E') setEditorOpen((prev) => !prev);
+      }
+      if (
+        e.code === 'KeyE' ||
+        e.key === 'e' ||
+        e.key === 'E' ||
+        e.key === 'ε' ||
+        e.key === 'Ε'
+      ) {
+        e.preventDefault();
+        setEditorOpen((prev) => !prev);
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
 
   const allDbCategories = useMemo(() => {
@@ -1105,6 +1146,13 @@ function TvMenuBoardInner() {
         }
       `}</style>
 
+      {/* Διακριτικό αόρατο hotspot πάνω αριστερά (triple-click) για άνοιγμα Editor ακόμα κι όταν το Header είναι κρυφό (π.χ. TV 2) */}
+      <div
+        onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)}
+        title="Triple-click για Live TV Editor"
+        className="fixed top-0 left-0 w-16 h-12 z-40 cursor-default"
+      />
+
       {!isNightMode && layoutStyle !== 'carousel' && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-sky-300/25 blur-3xl" />
@@ -1146,10 +1194,7 @@ function TvMenuBoardInner() {
         <TvEditorPanel
           tvScreen={tvScreen}
           onSelectTv={(k) => {
-            loadedTvRef.current = k;
-            setTvScreen(k);
-            setDirtyFlag(false);
-            void loadLayoutForTv(k);
+            void handleSwitchTvInEditor(k);
           }}
           onClose={() => setEditorOpen(false)}
           statusMessage={statusMessage}
@@ -1546,6 +1591,7 @@ function TvMenuBoardInner() {
 
       {showBottomBar && layoutStyle !== 'carousel' && (
         <footer
+          onClick={(e) => e.detail === 3 && setEditorOpen((p) => !p)}
           className={`relative z-30 shrink-0 border-t px-4 xl:px-7 py-1.5 shadow-[0_-4px_16px_rgba(13,59,102,0.18)] ${
             isNightMode
               ? 'bg-gradient-to-r from-[#061121] via-[#0b1f3a] to-[#061121] text-white border-amber-300/25'
