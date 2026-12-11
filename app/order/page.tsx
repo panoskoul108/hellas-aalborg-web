@@ -23,6 +23,12 @@ const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/ob
 
 const normalizeCategoryKey = (cat?: string) => (cat || '').toUpperCase().trim();
 
+const ALLERGY_TEXT: Record<'da' | 'en' | 'el', string> = {
+  da: 'Allergier eller særlige behov? Spørg vores personale!',
+  en: 'Allergies or dietary needs? Please ask our staff!',
+  el: 'Έχετε αλλεργίες; Ρωτήστε το προσωπικό μας!',
+};
+
 export default function OrderPage() {
   const [lang, setLang] = useState<'da' | 'en' | 'el'>('da');
   const ui = dict[lang];
@@ -748,6 +754,12 @@ export default function OrderPage() {
                   </div>
                 );
               })}
+
+              <div className="text-center mt-8">
+                <p className="text-gray-400 text-sm font-medium inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full">
+                  <span className="text-[#38BDF8]">ℹ️</span> {ALLERGY_TEXT[lang]}
+                </p>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-10">
@@ -825,6 +837,12 @@ export default function OrderPage() {
                   </div>
                 );
               })}
+
+              <div className="text-center mt-4">
+                <p className="text-gray-400 text-sm font-medium inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full">
+                  <span className="text-[#38BDF8]">ℹ️</span> {ALLERGY_TEXT[lang]}
+                </p>
+              </div>
             </div>
           )}
         </div>
