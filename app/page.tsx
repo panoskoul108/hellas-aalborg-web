@@ -17,7 +17,7 @@ const translations = {
     menuTitle: 'Vores Menu',
     menuDesc:
       'Vælg mellem vores fordelagtige Takeaway-priser for afhentning, eller få det leveret via Wolt.',
-    allCategories: 'Alle kategorier',
+    categoryLabel: 'Kategori',
     popular: 'Vores Favorit',
     takeawayLabel: 'Takeaway',
     deliveryLabel: 'Wolt Pris',
@@ -56,7 +56,7 @@ const translations = {
     btnTakeaway: 'See Our Menu',
     menuTitle: 'Our Menu',
     menuDesc: 'Choose our great Takeaway prices for pick-up, or get it delivered via Wolt.',
-    allCategories: 'All categories',
+    categoryLabel: 'Category',
     popular: 'Our Favorite',
     takeawayLabel: 'Takeaway',
     deliveryLabel: 'Wolt Price',
@@ -96,7 +96,7 @@ const translations = {
     menuTitle: 'Το Μενού μας',
     menuDesc:
       'Επιλέξτε τις χαμηλότερες τιμές μας για παραλαβή από το κατάστημα, ή παραγγείλετε μέσω Wolt.',
-    allCategories: 'Όλες οι κατηγορίες',
+    categoryLabel: 'Κατηγορία',
     popular: 'Αγαπημένο',
     takeawayLabel: 'Takeaway',
     deliveryLabel: 'Τιμή Wolt',
@@ -133,10 +133,13 @@ const heroImages = [
   { src: '/foto4.jpg', focus: 'object-center' },
 ];
 
+const normalizeCategoryKey = (cat?: string) => (cat || 'OTHER').toString().toUpperCase().trim();
+
 export default function Home() {
   const [lang, setLang] = useState<'da' | 'en' | 'el'>('da');
   const [menuType, setMenuType] = useState<'takeaway' | 'wolt'>('takeaway');
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [activeCategory, setActiveCategory] = useState<string>('');
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState<boolean>(false);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -161,7 +164,7 @@ export default function Home() {
       const nextCatMap: Record<string, CategoryTranslationRow> = {};
       if (catTransData) {
         catTransData.forEach((row: CategoryTranslationRow) => {
-          nextCatMap[(row.category_key || '').toUpperCase().trim()] = row;
+          nextCatMap[normalizeCategoryKey(row.category_key)] = row;
         });
         setCategoryMap(nextCatMap);
       }
@@ -206,45 +209,73 @@ export default function Home() {
   }, [selectedItem]);
 
   const groupedCategories = useMemo(() => {
-    const orderedKeys: string[] = [];
-    const seen = new Set<string>();
+    const rawCats = Array.from(
+      new Set(menuItems.map((item) => normalizeCategoryKey(item.category)).filter(Boolean))
+    );
 
-    Object.keys(categoryMap).forEach((key) => {
-      const normalized = key.toUpperCase().trim();
-      if (normalized && !seen.has(normalized)) {
-        seen.add(normalized);
-        orderedKeys.push(normalized);
-      }
+    const sortedCats = rawCats.sort((a, b) => {
+      const orderA = categoryMap[a]?.sort_order ?? 999;
+      const orderB = categoryMap[b]?.sort_order ?? 999;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.localeCompare(b);
     });
 
-    menuItems.forEach((item) => {
-      const normalized = (item.category || 'OTHER').toString().toUpperCase().trim();
-      if (normalized && !seen.has(normalized)) {
-        seen.add(normalized);
-        orderedKeys.push(normalized);
-      }
-    });
-
-    return orderedKeys
-      .map((catKey) => {
-        const items = menuItems.filter(
-          (item) => (item.category || 'OTHER').toString().toUpperCase().trim() === catKey
-        );
-        return {
-          key: catKey,
-          label: translateCategory(catKey, lang, categoryMap),
-          items,
-        };
-      })
+    return sortedCats
+      .map((catKey) => ({
+        key: catKey,
+        label: translateCategory(catKey, lang, categoryMap),
+        items: menuItems.filter(
+          (item) => normalizeCategoryKey(item.category) === catKey
+        ),
+      }))
       .filter((group) => group.items.length > 0);
   }, [menuItems, categoryMap, lang]);
 
-  const visibleGroups = useMemo(() => {
-    if (selectedCategory === 'ALL') return groupedCategories;
-    return groupedCategories.filter((g) => g.key === selectedCategory);
-  }, [groupedCategories, selectedCategory]);
+  useEffect(() => {
+    if (groupedCategories.length > 0 && !activeCategory) {
+      setActiveCategory(groupedCategories[0].key);
+    }
+  }, [groupedCategories, activeCategory]);
+
+  useEffect(() => {
+    if (isLoading || groupedCategories.length === 0) return;
+
+    const handleScroll = () => {
+      const headerOffset = 200;
+      let currentCat = groupedCategories[0].key;
+
+      for (const group of groupedCategories) {
+        const el = document.getElementById(`landing-cat-${group.key}`);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= headerOffset) {
+          currentCat = group.key;
+        } else {
+          break;
+        }
+      }
+
+      setActiveCategory(currentCat);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isLoading, groupedCategories]);
+
+  const scrollToCategory = (catKey: string) => {
+    const normalized = normalizeCategoryKey(catKey);
+    setActiveCategory(normalized);
+    setIsCategoryDropdownOpen(false);
+    const el = document.getElementById(`landing-cat-${normalized}`);
+    if (el) {
+      const y = el.getBoundingClientRect().top + window.scrollY - 175;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+  };
 
   const t = translations[lang];
+  const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
 
   const renderMenuItemCard = (item: any) => {
     const itemTitle = item.title[lang] || item.title.da;
@@ -460,7 +491,7 @@ export default function Home() {
       </section>
 
       <section id="menu" className="py-16 px-4 md:px-8 max-w-7xl mx-auto flex-grow relative z-10">
-        <div className="text-center mb-10">
+        <div className="text-center mb-8">
           <h2 className="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
             {t.menuTitle}
           </h2>
@@ -492,32 +523,64 @@ export default function Home() {
           </div>
         </div>
 
-        {!isLoading && groupedCategories.length > 1 && (
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-12 max-w-5xl mx-auto">
-            <button
-              onClick={() => setSelectedCategory('ALL')}
-              className={`px-4 py-2 rounded-full text-xs md:text-sm font-bold transition-all border ${
-                selectedCategory === 'ALL'
-                  ? 'bg-[#38BDF8] text-[#0B1120] border-[#38BDF8] shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                  : 'bg-[#0F172A]/80 text-gray-300 border-white/10 hover:border-[#38BDF8]/40 hover:text-white'
-              }`}
-            >
-              {t.allCategories}
-            </button>
-
-            {groupedCategories.map((group) => (
+        {/* STICKY CATEGORY DROPDOWN (ΟΠΩΣ ΣΤΟ /ORDER) */}
+        {!isLoading && groupedCategories.length > 0 && (
+          <div className="sticky top-[96px] md:top-[102px] z-30 bg-[#0B1120]/95 backdrop-blur-xl border-b border-white/10 py-2.5 mb-10 max-w-5xl mx-auto shadow-md">
+            <div className="relative max-w-sm mx-auto sm:mx-0">
               <button
-                key={group.key}
-                onClick={() => setSelectedCategory(group.key)}
-                className={`px-4 py-2 rounded-full text-xs md:text-sm font-bold transition-all border ${
-                  selectedCategory === group.key
-                    ? 'bg-[#38BDF8] text-[#0B1120] border-[#38BDF8] shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                    : 'bg-[#0F172A]/80 text-gray-300 border-white/10 hover:border-[#38BDF8]/40 hover:text-white'
-                }`}
+                type="button"
+                onClick={() => setIsCategoryDropdownOpen((prev) => !prev)}
+                className="w-full bg-slate-800 hover:bg-slate-700/90 border border-[#38BDF8]/30 text-white rounded-xl px-4 py-2.5 text-sm font-bold flex items-center justify-between gap-3 transition-all"
               >
-                {group.label}
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[#38BDF8] shrink-0" />
+                  <span className="text-[11px] uppercase tracking-wider text-gray-400 shrink-0">
+                    {t.categoryLabel}:
+                  </span>
+                  <span className="text-[#38BDF8] truncate">
+                    {translateCategory(currentActiveKey, lang, categoryMap)}
+                  </span>
+                </span>
+                <span
+                  className={`text-xs text-gray-300 transition-transform duration-200 ${
+                    isCategoryDropdownOpen ? 'rotate-180' : ''
+                  }`}
+                >
+                  ▼
+                </span>
               </button>
-            ))}
+
+              {isCategoryDropdownOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-20"
+                    onClick={() => setIsCategoryDropdownOpen(false)}
+                  />
+                  <div className="absolute left-0 mt-2 w-full max-h-72 overflow-y-auto rounded-xl bg-[#0F172A] border border-white/15 shadow-2xl py-1.5 z-40">
+                    {groupedCategories.map((group) => {
+                      const isCurrent = currentActiveKey === group.key;
+                      return (
+                        <button
+                          key={group.key}
+                          type="button"
+                          onClick={() => scrollToCategory(group.key)}
+                          className={`w-full px-4 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                            isCurrent
+                              ? 'bg-[#38BDF8]/15 text-[#38BDF8] font-extrabold'
+                              : 'text-gray-200 hover:bg-slate-800 font-semibold'
+                          }`}
+                        >
+                          <span className="truncate">{group.label}</span>
+                          <span className="text-xs text-gray-400 shrink-0">
+                            {group.items.length}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         )}
 
@@ -527,12 +590,16 @@ export default function Home() {
           </div>
         ) : (
           <div className="space-y-12 max-w-6xl mx-auto">
-            {visibleGroups.map((group) => {
+            {groupedCategories.map((group) => {
               const regularItems = group.items.filter((it) => !it.featured);
               const featuredItems = group.items.filter((it) => Boolean(it.featured));
 
               return (
-                <div key={group.key} id={`cat-${group.key.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} className="scroll-mt-24">
+                <div
+                  key={group.key}
+                  id={`landing-cat-${group.key}`}
+                  className="scroll-mt-44"
+                >
                   <div className="flex items-center justify-between gap-4 pb-3 mb-5 border-b border-[#38BDF8]/25">
                     <div className="flex items-center gap-3">
                       <span className="w-2 h-6 rounded-full bg-[#38BDF8]"></span>
