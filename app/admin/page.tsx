@@ -422,20 +422,20 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className={`min-h-screen font-sans bg-[#0B1120] text-gray-200 bg-[url('/bg.jpg')] bg-cover bg-fixed bg-center relative print:hidden ${isPrinting ? "hidden" : "block"}`}>
+      <div className={`min-h-screen font-sans bg-[#0B1120] text-gray-200 bg-[url('/bg.jpg')] bg-cover bg-fixed bg-center relative overflow-x-clip print:hidden ${isPrinting ? "hidden" : "block"}`}>
         <div className="absolute inset-0 bg-[#0B1120]/85 -z-10"></div>
 
-        <header className="bg-[#0F172A]/95 border-b border-white/10 px-2.5 py-2 md:p-4 sticky top-0 z-40 flex flex-col md:flex-row justify-between items-center gap-2 md:gap-4 shadow-lg backdrop-blur-md transition-all">
-          <div className="w-full md:w-auto flex justify-between items-center gap-1.5">
-            <h1 className="text-xs sm:text-base md:text-xl font-black text-white italic tracking-tight truncate">
+        <header className="bg-[#0F172A]/95 border-b border-white/10 px-3 py-2.5 md:p-4 sticky top-0 z-40 flex flex-col md:flex-row justify-between items-center gap-2.5 md:gap-4 shadow-lg backdrop-blur-md transition-all">
+          <div className="w-full md:w-auto flex justify-between items-center">
+            <h1 className="text-sm sm:text-base md:text-xl font-black text-white italic tracking-tight">
               HELLAS AALBORG <span className="text-[#38BDF8]">ADMIN</span>
             </h1>
 
-            <div className="flex md:hidden items-center gap-1 shrink-0">
+            <div className="flex md:hidden items-center gap-1.5">
               <button
                 onClick={handleTogglePushNotifications}
                 disabled={pushLoading}
-                className={`flex items-center justify-center px-1.5 h-7 rounded-lg text-[8px] font-black uppercase border transition-colors ${
+                className={`flex items-center justify-center px-2 h-8 rounded-lg text-[9px] font-black uppercase border transition-colors ${
                   pushStatus === 'enabled'
                     ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
                     : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
@@ -444,25 +444,25 @@ export default function AdminDashboard() {
               >
                 {pushLoading ? '...' : pushStatus === 'enabled' ? '🔔 ON' : '🔔 PUSH'}
               </button>
-              <button onClick={playSound} className="flex items-center justify-center bg-slate-800 text-gray-300 border border-slate-600 w-7 h-7 rounded-lg hover:bg-slate-700 transition-colors text-xs" title="Δοκιμή Ήχου">
+              <button onClick={playSound} className="flex items-center justify-center bg-slate-800 text-gray-300 border border-slate-600 w-8 h-8 rounded-lg hover:bg-slate-700 transition-colors text-sm" title="Δοκιμή Ήχου">
                 🔊
               </button>
               <button
                 onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(null); }}
-                className="relative flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-xs"
+                className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-sm"
                 title="Μηνύματα"
               >
                 💬
                 {unreadChatCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[8px] font-black w-3.5 h-3.5 flex items-center justify-center rounded-full shadow-lg animate-bounce">
+                  <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[9px] font-black w-4 h-4 flex items-center justify-center rounded-full shadow-lg animate-bounce">
                     {unreadChatCount}
                   </span>
                 )}
               </button>
-              <button onClick={fetchOrders} className="flex items-center justify-center w-7 h-7 rounded-lg bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/30 text-xs" title="Ανανέωση">
+              <button onClick={fetchOrders} className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/30 text-sm" title="Ανανέωση">
                 🔄
               </button>
-              <button onClick={() => { setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }} className="text-[8px] text-orange-400 bg-orange-500/10 border border-orange-500/30 font-black uppercase px-2 h-7 rounded-lg">
+              <button onClick={() => { setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }} className="text-[9px] text-orange-400 bg-orange-500/10 border border-orange-500/30 font-black uppercase px-2.5 h-8 rounded-lg">
                 🔒
               </button>
             </div>
@@ -471,19 +471,19 @@ export default function AdminDashboard() {
           <div className="w-full md:w-auto grid grid-cols-3 md:flex bg-slate-900/80 rounded-xl p-1 border border-slate-700/50 shadow-inner">
             <button
               onClick={() => setActiveTab('live')}
-              className={`px-1.5 sm:px-2 md:px-6 py-1 md:py-2 rounded-lg text-[9px] sm:text-[10px] md:text-xs font-black uppercase transition-all duration-300 truncate ${activeTab === 'live' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+              className={`px-2 md:px-6 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black uppercase transition-all duration-300 ${activeTab === 'live' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
             >
               LIVE ΤΑΜΕΙΟ
             </button>
             <button
               onClick={() => setActiveTab('history')}
-              className={`px-1.5 sm:px-2 md:px-6 py-1 md:py-2 rounded-lg text-[9px] sm:text-[10px] md:text-xs font-black uppercase transition-all duration-300 truncate ${activeTab === 'history' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+              className={`px-2 md:px-6 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black uppercase transition-all duration-300 ${activeTab === 'history' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
             >
               ΙΣΤΟΡΙΚΟ & Z
             </button>
             <button
               onClick={() => setActiveTab('settings')}
-              className={`px-1.5 sm:px-2 md:px-6 py-1 md:py-2 rounded-lg text-[9px] sm:text-[10px] md:text-xs font-black uppercase transition-all duration-300 truncate ${activeTab === 'settings' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+              className={`px-2 md:px-6 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black uppercase transition-all duration-300 ${activeTab === 'settings' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
             >
               ΡΥΘΜΙΣΕΙΣ
             </button>
@@ -555,57 +555,57 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        <div className="lg:hidden px-2 py-1.5 bg-[#0F172A]/90 border-b border-white/10 grid grid-cols-2 gap-1.5">
+        <div className="lg:hidden px-3 py-2 bg-[#0F172A]/90 border-b border-white/10 grid grid-cols-2 gap-2">
           <button
             onClick={toggleStoreStatus}
-            className={`w-full flex justify-center items-center gap-1 px-2 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border shadow-sm ${
+            className={`w-full flex justify-center items-center gap-1.5 px-2.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border shadow-sm ${
               isStoreOpen
                 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50'
                 : 'bg-red-500 text-white border-red-600 animate-pulse'
             }`}
           >
-            <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${isStoreOpen ? 'bg-emerald-400' : 'bg-white'}`}></div>
+            <div className={`w-2 h-2 rounded-full shrink-0 ${isStoreOpen ? 'bg-emerald-400' : 'bg-white'}`}></div>
             <span className="truncate">{isStoreOpen ? 'ΑΝΟΙΧΤΟ' : 'ΚΛΕΙΣΤΟ (PAUSE)'}</span>
           </button>
-          <Link href="/admin/products" className="w-full flex justify-center items-center gap-1 bg-purple-600/20 text-purple-400 border border-purple-500/30 px-2 py-1.5 rounded-xl text-[9px] font-black uppercase shadow-sm transition-colors">
-            <span className="truncate">📋 ΚΑΤΑΛΟΓΟΣ</span>
+          <Link href="/admin/products" className="w-full flex justify-center items-center gap-1 bg-purple-600/20 text-purple-400 border border-purple-500/30 px-2.5 py-2 rounded-xl text-[10px] font-black uppercase shadow-sm transition-colors">
+            📋 ΚΑΤΑΛΟΓΟΣ
           </Link>
         </div>
 
         {activeTab === 'live' ? (
-          <main className="p-1.5 sm:p-3 lg:p-6 max-w-[1800px] mx-auto grid grid-cols-3 gap-1.5 sm:gap-3 lg:gap-6 items-start animate-fade-in">
+          <main className="p-2.5 sm:p-4 lg:p-6 max-w-[1800px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-3 lg:gap-6 items-start animate-fade-in">
             {/* ΝΕΕΣ */}
-            <div className="min-w-0 bg-[#0F172A]/80 border border-[#38BDF8]/30 rounded-xl lg:rounded-[2rem] p-1.5 sm:p-3 lg:p-5 shadow-2xl min-h-[75vh] lg:min-h-[80vh] backdrop-blur-sm">
-              <div className="flex justify-between items-center gap-1 mb-2 lg:mb-6 border-b border-white/10 pb-1.5 lg:pb-4">
-                <h2 className="font-black text-[9px] sm:text-xs lg:text-lg uppercase text-[#38BDF8] tracking-tight lg:tracking-widest flex items-center gap-1 lg:gap-2 truncate">
-                  <span className="relative flex h-2 w-2 lg:h-3 lg:w-3 shrink-0">
+            <div className="min-w-0 bg-[#0F172A]/80 border border-[#38BDF8]/30 rounded-2xl lg:rounded-[2rem] p-2.5 sm:p-4 lg:p-5 shadow-2xl min-h-0 lg:min-h-[80vh] backdrop-blur-sm">
+              <div className="flex justify-between items-center mb-2.5 lg:mb-6 border-b border-white/10 pb-2 lg:pb-4">
+                <h2 className="font-black text-xs sm:text-sm lg:text-lg uppercase text-[#38BDF8] tracking-wider lg:tracking-widest flex items-center gap-2">
+                  <span className="relative flex h-2.5 w-2.5 lg:h-3 lg:w-3">
                     {pendingOrders.length > 0 && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>}
-                    <span className="relative inline-flex rounded-full h-2 w-2 lg:h-3 lg:w-3 bg-[#38BDF8]"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 lg:h-3 lg:w-3 bg-[#38BDF8]"></span>
                   </span>
-                  <span className="truncate">Νέες</span>
+                  Νέες
                 </h2>
-                <span className="bg-[#38BDF8] text-[#0B1120] font-black px-1.5 sm:px-2 lg:px-3 py-0.5 lg:py-1 rounded-md lg:rounded-lg text-[10px] sm:text-xs lg:text-sm shadow-md shrink-0">
+                <span className="bg-[#38BDF8] text-[#0B1120] font-black px-2.5 lg:px-3 py-0.5 lg:py-1 rounded-lg text-xs lg:text-sm shadow-md">
                   {pendingOrders.length}
                 </span>
               </div>
-              <div className="flex flex-col gap-2 lg:gap-4">
+              <div className="flex flex-col gap-2.5 lg:gap-4">
                 {pendingOrders.length === 0 && (
-                  <p className="lg:hidden text-center text-gray-500 text-[9px] font-bold uppercase py-8">
-                    Καμία νέα
+                  <p className="lg:hidden text-center text-gray-500 text-[11px] font-bold uppercase py-3">
+                    Καμία νέα παραγγελία
                   </p>
                 )}
                 {pendingOrders.map(order => (
-                  <div key={order.id} className="min-w-0 flex flex-col gap-1 lg:gap-2 bg-slate-800/40 p-1 sm:p-1.5 lg:p-2 rounded-xl lg:rounded-2xl border border-white/10 shadow-sm backdrop-blur-md">
-                    <div className="flex flex-wrap justify-between items-center gap-1 px-1 lg:px-4 pt-0.5 lg:pt-2 mb-0.5 lg:mb-1">
-                      <div className="flex items-center gap-1 lg:gap-3 min-w-0">
-                        <span className="text-[8px] sm:text-[10px] lg:text-xs text-gray-400 font-bold uppercase tracking-tight lg:tracking-widest truncate">
-                          <span className="hidden lg:inline">Ληψη: </span>{new Date(order.created_at).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}
+                  <div key={order.id} className="flex flex-col gap-1.5 lg:gap-2 bg-slate-800/40 p-1.5 lg:p-2 rounded-2xl border border-white/10 shadow-sm backdrop-blur-md">
+                    <div className="flex justify-between items-center px-2 lg:px-4 pt-1 lg:pt-2 mb-0.5 lg:mb-1">
+                      <div className="flex items-center gap-2 lg:gap-3">
+                        <span className="text-[10px] lg:text-xs text-gray-400 font-bold uppercase tracking-wider lg:tracking-widest">
+                          Ληψη: {new Date(order.created_at).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                         <button
                           onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(order.id); }}
-                          className="bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/40 border border-indigo-500/30 px-1.5 lg:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-black uppercase transition-colors flex items-center gap-0.5 shrink-0"
+                          className="bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/40 border border-indigo-500/30 px-2 py-0.5 rounded text-[10px] font-black uppercase transition-colors flex items-center gap-1"
                         >
-                          💬<span className="hidden lg:inline"> Chat</span>
+                          💬 Chat
                         </button>
                       </div>
                       <OrderTimer createdAt={order.created_at} requestedTime={order.requested_time} status={order.status} />
@@ -624,33 +624,33 @@ export default function AdminDashboard() {
             </div>
 
             {/* ΣΕ ΠΡΟΕΤΟΙΜΑΣΙΑ */}
-            <div className="min-w-0 bg-[#0F172A]/70 border border-orange-500/30 rounded-xl lg:rounded-[2rem] p-1.5 sm:p-3 lg:p-5 shadow-xl min-h-[75vh] lg:min-h-[80vh] backdrop-blur-sm">
-              <div className="flex justify-between items-center gap-1 mb-2 lg:mb-6 border-b border-white/10 pb-1.5 lg:pb-4">
-                <h2 className="font-black text-[9px] sm:text-xs lg:text-lg uppercase text-orange-400 tracking-tight lg:tracking-widest truncate">
-                  <span className="hidden lg:inline">Σε </span>Προετοιμασία
+            <div className="min-w-0 bg-[#0F172A]/70 border border-orange-500/30 rounded-2xl lg:rounded-[2rem] p-2.5 sm:p-4 lg:p-5 shadow-xl min-h-0 lg:min-h-[80vh] backdrop-blur-sm">
+              <div className="flex justify-between items-center mb-2.5 lg:mb-6 border-b border-white/10 pb-2 lg:pb-4">
+                <h2 className="font-black text-xs sm:text-sm lg:text-lg uppercase text-orange-400 tracking-wider lg:tracking-widest">
+                  Σε Προετοιμασία
                 </h2>
-                <span className="bg-orange-500 text-[#0B1120] font-black px-1.5 sm:px-2 lg:px-3 py-0.5 lg:py-1 rounded-md lg:rounded-lg text-[10px] sm:text-xs lg:text-sm shadow-md shrink-0">
+                <span className="bg-orange-500 text-[#0B1120] font-black px-2.5 lg:px-3 py-0.5 lg:py-1 rounded-lg text-xs lg:text-sm shadow-md">
                   {preparingOrders.length}
                 </span>
               </div>
-              <div className="flex flex-col gap-2 lg:gap-4">
+              <div className="flex flex-col gap-2.5 lg:gap-4">
                 {preparingOrders.length === 0 && (
-                  <p className="lg:hidden text-center text-gray-500 text-[9px] font-bold uppercase py-8">
-                    Καμία σε ετοιμασία
+                  <p className="lg:hidden text-center text-gray-500 text-[11px] font-bold uppercase py-3">
+                    Καμία παραγγελία σε προετοιμασία
                   </p>
                 )}
                 {preparingOrders.map(order => (
-                  <div key={order.id} className="min-w-0 flex flex-col gap-1 lg:gap-2 bg-slate-800/40 p-1 sm:p-1.5 lg:p-2 rounded-xl lg:rounded-2xl border border-orange-500/20 shadow-sm backdrop-blur-md">
-                    <div className="flex flex-wrap justify-between items-center gap-1 px-1 lg:px-4 pt-0.5 lg:pt-2 mb-0.5 lg:mb-1">
-                      <div className="flex items-center gap-1 lg:gap-3 min-w-0">
-                        <span className="text-[8px] sm:text-[10px] lg:text-xs text-gray-400 font-bold uppercase tracking-tight lg:tracking-widest truncate">
-                          <span className="hidden lg:inline">Ληψη: </span>{new Date(order.created_at).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}
+                  <div key={order.id} className="flex flex-col gap-1.5 lg:gap-2 bg-slate-800/40 p-1.5 lg:p-2 rounded-2xl border border-orange-500/20 shadow-sm backdrop-blur-md">
+                    <div className="flex justify-between items-center px-2 lg:px-4 pt-1 lg:pt-2 mb-0.5 lg:mb-1">
+                      <div className="flex items-center gap-2 lg:gap-3">
+                        <span className="text-[10px] lg:text-xs text-gray-400 font-bold uppercase tracking-wider lg:tracking-widest">
+                          Ληψη: {new Date(order.created_at).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                         <button
                           onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(order.id); }}
-                          className="bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/40 border border-indigo-500/30 px-1.5 lg:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-black uppercase transition-colors flex items-center gap-0.5 shrink-0"
+                          className="bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/40 border border-indigo-500/30 px-2 py-0.5 rounded text-[10px] font-black uppercase transition-colors flex items-center gap-1"
                         >
-                          💬<span className="hidden lg:inline"> Chat</span>
+                          💬 Chat
                         </button>
                       </div>
                       <OrderTimer createdAt={order.created_at} requestedTime={order.requested_time} status={order.status} />
@@ -662,42 +662,40 @@ export default function AdminDashboard() {
             </div>
 
             {/* ΟΛΟΚΛΗΡΩΜΕΝΕΣ */}
-            <div className="min-w-0 bg-slate-900/50 border border-white/5 rounded-xl lg:rounded-[2rem] p-1.5 sm:p-3 lg:p-5 opacity-95 lg:opacity-90 hover:opacity-100 transition-opacity min-h-[75vh] lg:min-h-[80vh] backdrop-blur-sm">
-              <div className="flex justify-between items-center gap-1 mb-2 lg:mb-6 border-b border-white/10 pb-1.5 lg:pb-4">
-                <h2 className="font-black text-[9px] sm:text-xs lg:text-lg uppercase text-gray-400 tracking-tight lg:tracking-widest truncate">
+            <div className="min-w-0 bg-slate-900/50 border border-white/5 rounded-2xl lg:rounded-[2rem] p-2.5 sm:p-4 lg:p-5 opacity-95 lg:opacity-90 hover:opacity-100 transition-opacity min-h-0 lg:min-h-[80vh] backdrop-blur-sm">
+              <div className="flex justify-between items-center mb-2.5 lg:mb-6 border-b border-white/10 pb-2 lg:pb-4">
+                <h2 className="font-black text-xs sm:text-sm lg:text-lg uppercase text-gray-400 tracking-wider lg:tracking-widest">
                   Ολοκληρωμένες
                 </h2>
-                <span className="bg-gray-800 text-gray-300 border border-gray-700 font-black px-1.5 sm:px-2 lg:px-3 py-0.5 lg:py-1 rounded-md lg:rounded-lg text-[10px] sm:text-xs lg:text-sm shadow-sm shrink-0">
+                <span className="bg-gray-800 text-gray-300 border border-gray-700 font-black px-2.5 lg:px-3 py-0.5 lg:py-1 rounded-lg text-xs lg:text-sm shadow-sm">
                   {completedOrders.length}
                 </span>
               </div>
-              <div className="flex flex-col gap-1.5 lg:gap-3">
+              <div className="flex flex-col gap-2 lg:gap-3">
                 {completedOrders.length === 0 && (
-                  <p className="lg:hidden text-center text-gray-500 text-[9px] font-bold uppercase py-8">
-                    Καμία ολοκληρωμένη
+                  <p className="lg:hidden text-center text-gray-500 text-[11px] font-bold uppercase py-3">
+                    Καμία ολοκληρωμένη παραγγελία
                   </p>
                 )}
                 {completedOrders.slice(0, 20).map(order => (
-                  <div key={order.id} className="min-w-0 bg-slate-800/60 p-1.5 sm:p-3 lg:p-4 rounded-xl border border-white/5 flex flex-col gap-1 lg:gap-2 relative shadow-sm backdrop-blur-md">
-                    <div className="flex justify-between items-center gap-1 lg:gap-2">
-                      <h3 className="font-black text-[10px] sm:text-sm lg:text-base text-gray-200 truncate">
+                  <div key={order.id} className="bg-slate-800/60 p-2.5 sm:p-3 lg:p-4 rounded-xl border border-white/5 flex flex-col gap-1.5 lg:gap-2 relative shadow-sm backdrop-blur-md">
+                    <div className="flex justify-between items-center gap-2">
+                      <h3 className="font-black text-xs sm:text-sm lg:text-base text-gray-200 truncate">
                         #{order.order_number || order.id.toString().slice(-4)} - {order.customer_name}
                       </h3>
-                      <span className="text-emerald-400 font-bold text-[10px] sm:text-xs lg:text-sm shrink-0">
+                      <span className="text-emerald-400 font-bold text-xs lg:text-sm shrink-0">
                         {order.requested_time?.slice(0, 5)}
                       </span>
                     </div>
-                    <div className="flex flex-wrap justify-between items-center gap-1 mt-0.5 lg:mt-1">
-                      <p className="text-[9px] sm:text-xs text-gray-400 font-bold truncate">
-                        {order.total_price} kr. <span className="hidden lg:inline">({order.payment_method})</span>
+                    <div className="flex justify-between items-center mt-0.5 lg:mt-1">
+                      <p className="text-[11px] lg:text-xs text-gray-400 font-bold">
+                        {order.total_price} kr. ({order.payment_method})
                       </p>
-                      <div className="flex items-center gap-1 lg:gap-2 shrink-0">
-                        <div className="hidden lg:block">
-                          <OrderTimer createdAt={order.created_at} requestedTime={order.requested_time} status={order.status} />
-                        </div>
-                        <button onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(order.id); }} className="text-[9px] sm:text-[10px] bg-indigo-700 hover:bg-indigo-600 transition-colors px-1.5 lg:px-2 py-1 lg:py-1.5 rounded text-white font-bold border border-indigo-600 shadow-sm" title="Μήνυμα">💬</button>
-                        <button onClick={() => setSelectedOrder(order)} className="text-[9px] sm:text-[10px] bg-gray-700 hover:bg-gray-600 transition-colors px-1.5 lg:px-2 py-1 lg:py-1.5 rounded text-white font-bold border border-gray-600 shadow-sm">👁️</button>
-                        <button onClick={() => handleDismissOrder(order.id)} title="Παραδόθηκε (Απόκρυψη)" className="text-[9px] sm:text-[10px] bg-emerald-600 hover:bg-emerald-500 transition-colors px-1.5 lg:px-2.5 py-1 lg:py-1.5 rounded text-white font-black shadow-sm border border-emerald-500">✓</button>
+                      <div className="flex items-center gap-1.5 lg:gap-2">
+                        <OrderTimer createdAt={order.created_at} requestedTime={order.requested_time} status={order.status} />
+                        <button onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(order.id); }} className="text-[10px] bg-indigo-700 hover:bg-indigo-600 transition-colors px-2 py-1 lg:py-1.5 rounded text-white font-bold border border-indigo-600 shadow-sm" title="Μήνυμα">💬</button>
+                        <button onClick={() => setSelectedOrder(order)} className="text-[10px] bg-gray-700 hover:bg-gray-600 transition-colors px-2 py-1 lg:py-1.5 rounded text-white font-bold border border-gray-600 shadow-sm">👁️</button>
+                        <button onClick={() => handleDismissOrder(order.id)} title="Παραδόθηκε (Απόκρυψη)" className="text-[10px] bg-emerald-600 hover:bg-emerald-500 transition-colors px-2.5 py-1 lg:py-1.5 rounded text-white font-black shadow-sm border border-emerald-500">✓</button>
                       </div>
                     </div>
                   </div>
@@ -706,11 +704,11 @@ export default function AdminDashboard() {
             </div>
           </main>
         ) : activeTab === 'history' ? (
-          <div className="p-2 sm:p-3 lg:p-6 max-w-[1800px] mx-auto animate-fade-in">
+          <div className="p-3 md:p-6 max-w-[1800px] mx-auto animate-fade-in">
             <HistoryPanel />
           </div>
         ) : (
-          <div className="p-2 sm:p-3 lg:p-6 max-w-[1800px] mx-auto animate-fade-in">
+          <div className="p-3 md:p-6 max-w-[1800px] mx-auto animate-fade-in">
             <SettingsPanel />
           </div>
         )}
