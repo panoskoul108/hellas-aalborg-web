@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 
 export interface TvCarouselSlide {
   id: string;
@@ -26,8 +26,26 @@ export default function TvCarouselView({
   onPrev,
   onNext,
 }: TvCarouselViewProps) {
+  const [portraitByUrl, setPortraitByUrl] = useState<Record<string, boolean>>({});
+
   const activeSlide =
     slides.length > 0 ? slides[activeIndex % slides.length] : null;
+
+  const isPortrait = activeSlide
+    ? Boolean(portraitByUrl[activeSlide.imageUrl])
+    : false;
+
+  const handleImageLoad = (
+    imageUrl: string,
+    e: React.SyntheticEvent<HTMLImageElement>
+  ) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (!naturalWidth || !naturalHeight) return;
+    const nextIsPortrait = naturalHeight > naturalWidth;
+    setPortraitByUrl((prev) =>
+      prev[imageUrl] === nextIsPortrait ? prev : { ...prev, [imageUrl]: nextIsPortrait }
+    );
+  };
 
   return (
     <div
@@ -36,15 +54,31 @@ export default function TvCarouselView({
     >
       {activeSlide ? (
         <>
+          {isPortrait && (
+            <img
+              src={activeSlide.imageUrl}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center blur-2xl scale-110 brightness-55 transition-all duration-500"
+            />
+          )}
+
           <img
             src={activeSlide.imageUrl}
             alt={activeSlide.title}
-            className="w-full h-full object-cover object-center transition-all duration-500"
+            onLoad={(e) => handleImageLoad(activeSlide.imageUrl, e)}
+            className={`relative w-full h-full transition-all duration-500 ${
+              isPortrait
+                ? 'object-contain object-center p-2 sm:p-4'
+                : 'object-cover object-center'
+            }`}
           />
+
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/90 via-black/45 to-transparent"
           />
+
           <div className="absolute inset-x-0 bottom-0 z-10 px-6 lg:px-10 py-5 flex items-end justify-between gap-6 text-white">
             <h2 className="text-3xl lg:text-5xl font-black tracking-tight leading-tight drop-shadow-md">
               {activeSlide.title}
