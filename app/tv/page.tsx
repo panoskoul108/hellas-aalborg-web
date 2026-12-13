@@ -1,5 +1,5 @@
 'use client';
- 
+
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '../supabase';
@@ -143,6 +143,7 @@ function TvMenuBoardInner() {
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const hasUnsavedRef = useRef<boolean>(false);
+  const publishedLayoutRef = useRef<TvSavedLayout | null>(null);
   const loadedTvRef = useRef<TvKey | null>(null);
   const [lastSync, setLastSync] = useState('');
 
@@ -229,7 +230,14 @@ function TvMenuBoardInner() {
       setItemOverrides(
         parsed?.itemOverrides && typeof parsed.itemOverrides === 'object' ? parsed.itemOverrides : {}
       );
-      setShowcasePhotos(Array.isArray(parsed?.showcasePhotos) ? parsed.showcasePhotos : []);
+      setShowcasePhotos(
+        Array.isArray(parsed?.showcasePhotos)
+          ? parsed.showcasePhotos.map((ph: any) => ({
+              ...ph,
+              showCaption: typeof ph?.showCaption === 'boolean' ? ph.showCaption : true,
+            }))
+          : []
+      );
       setLang(overrideLang || parsed?.lang || f.lang);
       setFontScalePercent(
         typeof parsed?.fontScalePercent === 'number' ? parsed.fontScalePercent : f.fontScalePercent
@@ -337,7 +345,6 @@ function TvMenuBoardInner() {
 
   const persistToSupabaseNow = useCallback(
     async (payloadToSave: TvSavedLayout, tvToSave: TvKey, successNote?: string) => {
-      writeLocalTvDraft(tvToSave, payloadToSave);
       setIsSavingCloud(true);
       try {
         const { data: existingRow } = await supabase
@@ -357,13 +364,15 @@ function TvMenuBoardInner() {
           .update({ tv_layouts: mergedLayouts })
           .eq('id', 1);
         if (error) {
-          alert('⚠️ Δεν αποθηκεύτηκε στη Supabase: ' + error.message);
+          alert('⚠️ Δεν δημοσιεύτηκε στη Supabase: ' + error.message);
           return;
         }
+        publishedLayoutRef.current = payloadToSave;
+        clearLocalTvDraft(tvToSave);
         setDirtyFlag(false);
-        notify(successNote || `Αποθηκεύτηκε μόνιμα για TV ${tvToSave}!`);
+        notify(successNote || `Δημοσιεύτηκε επιτυχώς για TV ${tvToSave}!`);
       } catch (err: any) {
-        alert('⚠️ Δεν αποθηκεύτηκε: ' + (err?.message || ''));
+        alert('⚠️ Δεν δημοσιεύτηκε: ' + (err?.message || ''));
       } finally {
         setIsSavingCloud(false);
       }
@@ -371,14 +380,23 @@ function TvMenuBoardInner() {
     [notify, setDirtyFlag]
   );
 
+  // Οι αλλαγές μένουν σε PREVIEW (draft) μέχρι να πατηθεί «Δημοσίευση»
   const updateLayoutPatch = useCallback(
-    (patch: Partial<TvSavedLayout>, saveImmediately = false) => {
+    (patch: Partial<TvSavedLayout>, _saveImmediately = false) => {
+      void _saveImmediately;
       if (patch.categories) setActiveCategories(patch.categories);
       if (patch.tvOnlyCategories) setTvOnlyCategories(patch.tvOnlyCategories);
       if (patch.tvCustomItems) setTvCustomItems(patch.tvCustomItems);
       if (patch.categoryOrderByCat) setCategoryOrderByCat(patch.categoryOrderByCat);
       if (patch.itemOverrides) setItemOverrides(patch.itemOverrides);
-      if (patch.showcasePhotos) setShowcasePhotos(patch.showcasePhotos);
+      if (patch.showcasePhotos) {
+        setShowcasePhotos(
+          patch.showcasePhotos.map((ph) => ({
+            ...ph,
+            showCaption: typeof ph.showCaption === 'boolean' ? ph.showCaption : true,
+          }))
+        );
+      }
       if (patch.lang) setLang(patch.lang);
       if (typeof patch.fontScalePercent === 'number') setFontScalePercent(patch.fontScalePercent);
       if (typeof patch.autoFit === 'boolean') setAutoFit(patch.autoFit);
@@ -399,12 +417,9 @@ function TvMenuBoardInner() {
       const fullPayload: TvSavedLayout = { ...getCurrentPayload(), ...patch };
       writeLocalTvDraft(tvScreen, fullPayload);
       setDirtyFlag(true);
-
-      if (saveImmediately) {
-        void persistToSupabaseNow(fullPayload, tvScreen);
-      }
+      notify('Preview ενημερώθηκε (μη δημοσιευμένο)');
     },
-    [getCurrentPayload, tvScreen, setDirtyFlag, persistToSupabaseNow]
+    [getCurrentPayload, tvScreen, setDirtyFlag, notify]
   );
 
   const loadLayoutForTv = useCallback(
@@ -436,27 +451,51 @@ function TvMenuBoardInner() {
             showWeatherCycle:
               tv === '2' ? true : Boolean(cloudLayout.showWeatherCycle),
           };
-          writeLocalTvDraft(tv, merged);
-          applyLayoutObject(tv, merged, overrideLang);
-          setDirtyFlag(false);
+          publishedLayoutRef.current = merged;
+
+          if (localDraft) {
+            applyLayoutObject(tv, localDraft, overrideLang);
+            setDirtyFlag(true);
+          } else {
+            applyLayoutObject(tv, merged, overrideLang);
+            setDirtyFlag(false);
+          }
           return;
         }
       } catch {
-        // Fallback στο τοπικό draft αν δεν υπάρχει σύνδεση με τη Supabase
+        // Fallback στο τοπικό draft ή defaults
       }
+
+      const fallbackPublished: TvSavedLayout = {
+        ...DEFAULT_TV_LAYOUTS[tv],
+        showWeatherCycle: tv === '2',
+      };
+      publishedLayoutRef.current = fallbackPublished;
 
       if (localDraft) {
         applyLayoutObject(tv, localDraft, overrideLang);
+        setDirtyFlag(true);
       } else {
-        applyLayoutObject(tv, null, overrideLang);
+        applyLayoutObject(tv, fallbackPublished, overrideLang);
+        setDirtyFlag(false);
       }
-      setDirtyFlag(false);
     },
     [applyLayoutObject, setDirtyFlag]
   );
 
-  const saveLayoutToSupabase = async () => {
+  const publishLayoutToSupabase = async () => {
     await persistToSupabaseNow(getCurrentPayload(), tvScreen);
+  };
+
+  const discardPreviewChanges = () => {
+    const base = publishedLayoutRef.current || {
+      ...DEFAULT_TV_LAYOUTS[tvScreen],
+      showWeatherCycle: tvScreen === '2',
+    };
+    clearLocalTvDraft(tvScreen);
+    applyLayoutObject(tvScreen, base);
+    setDirtyFlag(false);
+    notify('Απορρίφθηκαν οι αλλαγές preview');
   };
 
   useEffect(() => {
@@ -609,7 +648,7 @@ function TvMenuBoardInner() {
     const next = [...activeCategories];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
-    updateLayoutPatch({ categories: next }, true);
+    updateLayoutPatch({ categories: next });
   };
 
   const addCategoryToScreen = (catUpper: string) => {
@@ -620,7 +659,7 @@ function TvMenuBoardInner() {
       return;
     }
     setSelectedCategoryForItems(normalized);
-    updateLayoutPatch({ categories: [...activeCategories, normalized] }, true);
+    updateLayoutPatch({ categories: [...activeCategories, normalized] });
   };
 
   const createTvOnlyCategory = (rawName: string) => {
@@ -639,23 +678,17 @@ function TvMenuBoardInner() {
       : [...activeCategories, normalized];
 
     setSelectedCategoryForItems(normalized);
-    updateLayoutPatch(
-      {
-        tvOnlyCategories: nextTvOnly,
-        categories: nextActive,
-      },
-      true
-    );
+    updateLayoutPatch({
+      tvOnlyCategories: nextTvOnly,
+      categories: nextActive,
+    });
   };
 
   const removeCategoryFromScreen = (catUpper: string) => {
     const normalized = catUpper.toUpperCase().trim();
-    updateLayoutPatch(
-      {
-        categories: activeCategories.filter((c) => c.toUpperCase().trim() !== normalized),
-      },
-      true
-    );
+    updateLayoutPatch({
+      categories: activeCategories.filter((c) => c.toUpperCase().trim() !== normalized),
+    });
   };
 
   const addCustomItemToCategory = (
@@ -672,7 +705,7 @@ function TvMenuBoardInner() {
       ...tvCustomItems,
       [normalized]: [...(tvCustomItems[normalized] || []), created],
     };
-    updateLayoutPatch({ tvCustomItems: nextMap }, true);
+    updateLayoutPatch({ tvCustomItems: nextMap });
   };
 
   const updateCustomItemInCategory = (
@@ -687,7 +720,7 @@ function TvMenuBoardInner() {
         it.id === itemId ? { ...it, ...patch } : it
       ),
     };
-    updateLayoutPatch({ tvCustomItems: nextMap }, false);
+    updateLayoutPatch({ tvCustomItems: nextMap });
   };
 
   const removeCustomItemFromCategory = (cat: string, itemId: string) => {
@@ -696,7 +729,7 @@ function TvMenuBoardInner() {
       ...tvCustomItems,
       [normalized]: (tvCustomItems[normalized] || []).filter((it) => it.id !== itemId),
     };
-    updateLayoutPatch({ tvCustomItems: nextMap }, true);
+    updateLayoutPatch({ tvCustomItems: nextMap });
   };
 
   const moveItemInCategory = (itemIndex: number, dir: -1 | 1) => {
@@ -707,12 +740,9 @@ function TvMenuBoardInner() {
     const copy = [...itemsInSelectedCategory];
     const [moved] = copy.splice(itemIndex, 1);
     copy.splice(target, 0, moved);
-    updateLayoutPatch(
-      {
-        categoryOrderByCat: { ...categoryOrderByCat, [normalized]: copy.map((it) => it.id) },
-      },
-      true
-    );
+    updateLayoutPatch({
+      categoryOrderByCat: { ...categoryOrderByCat, [normalized]: copy.map((it) => it.id) },
+    });
   };
 
   const updateSingleItemOverride = (itemId: string | number, patch: TvItemOverride) => {
@@ -727,7 +757,7 @@ function TvMenuBoardInner() {
     const next = { ...itemOverrides };
     delete next[key];
     updateLayoutPatch({ itemOverrides: next });
-    notify('Επαναφορά προϊόντος στις αρχικές τιμές της TV');
+    notify('Επαναφορά προϊόντος στις αρχικές τιμές (Preview)');
   };
 
   const addShowcasePhotoFromProduct = (productIdStr: string) => {
@@ -753,18 +783,19 @@ function TvMenuBoardInner() {
     updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
     notify(
       layoutStyle === 'carousel'
-        ? 'Προστέθηκε στο Carousel!'
-        : 'Προστέθηκε κάρτα!'
+        ? 'Προστέθηκε στο Carousel (Preview)!'
+        : 'Προστέθηκε κάρτα (Preview)!'
     );
   };
 
   const addStandalonePhoto = (photo: Omit<TvShowcasePhoto, 'id'>) => {
     const newCard: TvShowcasePhoto = {
       id: `photo_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      showCaption: true,
       ...photo,
     };
-    updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] }, true);
-    notify('Προστέθηκε εικόνα στην TV!');
+    updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
+    notify('Προστέθηκε εικόνα στην TV (Preview)!');
   };
 
   const updateShowcasePhoto = (photoId: string, patch: Partial<TvShowcasePhoto>) => {
@@ -827,11 +858,14 @@ function TvMenuBoardInner() {
   };
 
   const resetCurrentScreen = () => {
-    const fallback = DEFAULT_TV_LAYOUTS[tvScreen];
+    const fallback: TvSavedLayout = {
+      ...DEFAULT_TV_LAYOUTS[tvScreen],
+      showWeatherCycle: tvScreen === '2',
+    };
     clearLocalTvDraft(tvScreen);
     applyLayoutObject(tvScreen, fallback);
-    updateLayoutPatch(fallback, true);
-    notify('Επαναφορά προεπιλογών');
+    setDirtyFlag(true);
+    notify('Επαναφορά προεπιλογών σε Preview (πάτησε Δημοσίευση για αποθήκευση)');
   };
 
   const copy = COPY[lang];
@@ -928,6 +962,7 @@ function TvMenuBoardInner() {
         title: ph.label,
         price: ph.price ?? null,
         imageUrl: ph.imageUrl,
+        showCaption: typeof ph.showCaption === 'boolean' ? ph.showCaption : true,
       }));
     }
 
@@ -943,6 +978,7 @@ function TvMenuBoardInner() {
             title: displayTitle,
             price: f.price > 0 ? f.price : null,
             imageUrl: `${SUPABASE_IMAGE_URL}${it.image_path}`,
+            showCaption: true,
           };
         })
     );
@@ -958,6 +994,7 @@ function TvMenuBoardInner() {
           title: f.title,
           price: f.price > 0 ? f.price : null,
           imageUrl: `${SUPABASE_IMAGE_URL}${it.image_path}`,
+          showCaption: true,
         };
       });
   }, [showcasePhotos, visibleSections, itemOverrides, getItemFields, menuItems]);
@@ -1132,7 +1169,7 @@ function TvMenuBoardInner() {
           statusMessage={statusMessage}
           dragModeEnabled={dragModeEnabled}
           onToggleDragMode={() => setDragModeEnabled((p) => !p)}
-          onSaveCloud={saveLayoutToSupabase}
+          onSaveCloud={publishLayoutToSupabase}
           isSavingCloud={isSavingCloud}
           hasUnsavedChanges={hasUnsavedChanges}
           onSyncNow={() => {
@@ -1190,6 +1227,34 @@ function TvMenuBoardInner() {
           }}
           onUpdateLayoutPatch={updateLayoutPatch}
         />
+      )}
+
+      {hasUnsavedChanges && (
+        <div className="relative z-40 bg-amber-400 text-[#081d33] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-black shadow-md shrink-0">
+          <div className="flex items-center gap-2">
+            <span>👁️ PREVIEW MODE</span>
+            <span className="font-bold opacity-85">
+              Οι αλλαγές φαίνονται σε προεπισκόπηση — δεν έχουν δημοσιευτεί ακόμα.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={discardPreviewChanges}
+              className="px-2.5 py-1 rounded-lg bg-[#081d33]/15 hover:bg-[#081d33]/25 text-[#081d33] font-extrabold"
+            >
+              Ακύρωση Preview
+            </button>
+            <button
+              type="button"
+              onClick={publishLayoutToSupabase}
+              disabled={isSavingCloud}
+              className="px-3 py-1 rounded-lg bg-[#081d33] hover:bg-[#0c2d48] text-amber-300 font-black"
+            >
+              {isSavingCloud ? 'Δημοσίευση...' : '🚀 Δημοσίευση'}
+            </button>
+          </div>
+        </div>
       )}
 
       {showHeader && layoutStyle !== 'carousel' && (
