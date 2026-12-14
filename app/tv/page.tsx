@@ -37,6 +37,19 @@ import {
   resolveIsNightMode,
 } from './tvTypes';
 
+const SMILEY_URL = 'https://www.findsmiley.dk/app/1579343';
+
+type WidgetKey = 'carousel' | 'hours' | 'qrTakeaway' | 'qrSmiley';
+
+interface WidgetBoxLayout {
+  xPercent: number;
+  yPercent: number;
+  widthPx: number;
+  heightPx: number;
+}
+
+type WidgetLayoutsMap = Record<WidgetKey, WidgetBoxLayout>;
+
 type ActivePointerInteraction =
   | { type: 'move'; photoId: string }
   | {
@@ -47,9 +60,53 @@ type ActivePointerInteraction =
       startWidth: number;
       startHeight: number;
     }
+  | { type: 'move_widget'; widgetKey: WidgetKey }
+  | {
+      type: 'resize_widget';
+      widgetKey: WidgetKey;
+      startX: number;
+      startY: number;
+      startWidth: number;
+      startHeight: number;
+    }
   | null;
 
 type ExtendedTvLayoutStyle = TvLayoutStyle | 'split_carousel';
+
+const DEFAULT_WIDGET_LAYOUTS: WidgetLayoutsMap = {
+  carousel: { xPercent: 2, yPercent: 4, widthPx: 420, heightPx: 300 },
+  hours: { xPercent: 76, yPercent: 4, widthPx: 300, heightPx: 250 },
+  qrTakeaway: { xPercent: 76, yPercent: 42, widthPx: 300, heightPx: 210 },
+  qrSmiley: { xPercent: 76, yPercent: 73, widthPx: 300, heightPx: 125 },
+};
+
+function normalizeWidgetLayouts(raw: any): WidgetLayoutsMap {
+  const base = DEFAULT_WIDGET_LAYOUTS;
+  if (!raw || typeof raw !== 'object') {
+    return {
+      carousel: { ...base.carousel },
+      hours: { ...base.hours },
+      qrTakeaway: { ...base.qrTakeaway },
+      qrSmiley: { ...base.qrSmiley },
+    };
+  }
+  const pick = (k: WidgetKey) => {
+    const item = raw[k];
+    if (!item || typeof item !== 'object') return { ...base[k] };
+    return {
+      xPercent: typeof item.xPercent === 'number' ? item.xPercent : base[k].xPercent,
+      yPercent: typeof item.yPercent === 'number' ? item.yPercent : base[k].yPercent,
+      widthPx: typeof item.widthPx === 'number' ? item.widthPx : base[k].widthPx,
+      heightPx: typeof item.heightPx === 'number' ? item.heightPx : base[k].heightPx,
+    };
+  };
+  return {
+    carousel: pick('carousel'),
+    hours: pick('hours'),
+    qrTakeaway: pick('qrTakeaway'),
+    qrSmiley: pick('qrSmiley'),
+  };
+}
 
 function parseTvParam(rawTv: string | null): TvKey {
   if (rawTv === '2') return '2';
@@ -165,6 +222,9 @@ function TvMenuBoardInner() {
   const [categoryOrderByCat, setCategoryOrderByCat] = useState<Record<string, Array<string | number>>>({});
   const [itemOverrides, setItemOverrides] = useState<Record<string, TvItemOverride>>({});
   const [showcasePhotos, setShowcasePhotos] = useState<TvShowcasePhoto[]>([]);
+  const [widgetLayouts, setWidgetLayouts] = useState<WidgetLayoutsMap>(() =>
+    normalizeWidgetLayouts(null)
+  );
   const [lang, setLang] = useState<LangKey>(initialLang);
   const [fontScalePercent, setFontScalePercent] = useState<number>(DEFAULT_TV_LAYOUTS[initialTv].fontScalePercent);
   const [autoFit, setAutoFit] = useState<boolean>(false);
@@ -244,6 +304,7 @@ function TvMenuBoardInner() {
             }))
           : []
       );
+      setWidgetLayouts(normalizeWidgetLayouts((parsed as any)?.widgetLayouts));
       setLang(overrideLang || parsed?.lang || f.lang);
       setFontScalePercent(
         typeof parsed?.fontScalePercent === 'number' ? parsed.fontScalePercent : f.fontScalePercent
@@ -315,6 +376,7 @@ function TvMenuBoardInner() {
         categoryOrderByCat,
         itemOverrides,
         showcasePhotos,
+        widgetLayouts,
         lang,
         fontScalePercent,
         autoFit,
@@ -339,6 +401,7 @@ function TvMenuBoardInner() {
       categoryOrderByCat,
       itemOverrides,
       showcasePhotos,
+      widgetLayouts,
       lang,
       fontScalePercent,
       autoFit,
@@ -410,6 +473,9 @@ function TvMenuBoardInner() {
             showCaption: typeof ph.showCaption === 'boolean' ? ph.showCaption : true,
           }))
         );
+      }
+      if ((patch as any).widgetLayouts) {
+        setWidgetLayouts(normalizeWidgetLayouts((patch as any).widgetLayouts));
       }
       if (patch.lang) setLang(patch.lang);
       if (typeof patch.fontScalePercent === 'number') setFontScalePercent(patch.fontScalePercent);
@@ -487,7 +553,9 @@ function TvMenuBoardInner() {
 
       const fallbackPublished = {
         ...DEFAULT_TV_LAYOUTS[tv],
-        layoutStyle: (tv === '3' ? 'split_carousel' : DEFAULT_TV_LAYOUTS[tv].layoutStyle || 'list') as ExtendedTvLayoutStyle,
+        layoutStyle: (tv === '3'
+          ? 'split_carousel'
+          : DEFAULT_TV_LAYOUTS[tv].layoutStyle || 'list') as ExtendedTvLayoutStyle,
         showWeatherCycle: tv === '2',
       } as unknown as TvSavedLayout;
       publishedLayoutRef.current = fallbackPublished;
@@ -875,6 +943,62 @@ function TvMenuBoardInner() {
         return updated;
       });
       setDirtyFlag(true);
+      return;
+    }
+
+    if (interaction.type === 'move_widget' && canvasRef.current) {
+      const rect = canvasRef.current.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const clampedX = Math.max(
+        0,
+        Math.min(86, Math.round(((e.clientX - rect.left) / rect.width) * 100))
+      );
+      const clampedY = Math.max(
+        0,
+        Math.min(86, Math.round(((e.clientY - rect.top) / rect.height) * 100))
+      );
+
+      setWidgetLayouts((prev) => {
+        const updated: WidgetLayoutsMap = {
+          ...prev,
+          [interaction.widgetKey]: {
+            ...prev[interaction.widgetKey],
+            xPercent: clampedX,
+            yPercent: clampedY,
+          },
+        };
+        writeLocalTvDraft(tvScreen, {
+          ...getCurrentPayload(),
+          widgetLayouts: updated,
+        } as unknown as TvSavedLayout);
+        return updated;
+      });
+      setDirtyFlag(true);
+      return;
+    }
+
+    if (interaction.type === 'resize_widget') {
+      const dx = e.clientX - interaction.startX;
+      const dy = e.clientY - interaction.startY;
+      const nextWidth = Math.max(180, Math.min(900, Math.round(interaction.startWidth + dx)));
+      const nextHeight = Math.max(100, Math.min(720, Math.round(interaction.startHeight + dy)));
+
+      setWidgetLayouts((prev) => {
+        const updated: WidgetLayoutsMap = {
+          ...prev,
+          [interaction.widgetKey]: {
+            ...prev[interaction.widgetKey],
+            widthPx: nextWidth,
+            heightPx: nextHeight,
+          },
+        };
+        writeLocalTvDraft(tvScreen, {
+          ...getCurrentPayload(),
+          widgetLayouts: updated,
+        } as unknown as TvSavedLayout);
+        return updated;
+      });
+      setDirtyFlag(true);
     }
   };
 
@@ -888,6 +1012,7 @@ function TvMenuBoardInner() {
       layoutStyle: (tvScreen === '3'
         ? 'split_carousel'
         : DEFAULT_TV_LAYOUTS[tvScreen].layoutStyle || 'list') as ExtendedTvLayoutStyle,
+      widgetLayouts: normalizeWidgetLayouts(null),
       showWeatherCycle: tvScreen === '2',
     } as unknown as TvSavedLayout;
     clearLocalTvDraft(tvScreen);
@@ -901,6 +1026,9 @@ function TvMenuBoardInner() {
     todayHoursText === 'CLOSED' ? copy.closedToday : todayHoursText || '16:00 - 22:00';
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=14&ecc=M&data=${encodeURIComponent(
     TAKEAWAY_ORDER_URL
+  )}`;
+  const smileyQrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&ecc=M&data=${encodeURIComponent(
+    SMILEY_URL
   )}`;
 
   const visibleSections = useMemo(() => {
@@ -1125,7 +1253,7 @@ function TvMenuBoardInner() {
   const gridColumnsClass =
     layoutStyle === 'split_carousel'
       ? showStoreCard
-        ? 'columns-1'
+        ? 'columns-1 md:columns-2'
         : 'columns-2'
       : showStoreCard
       ? 'columns-2'
@@ -1144,6 +1272,69 @@ function TvMenuBoardInner() {
 
   const isFullCarousel = layoutStyle === 'carousel';
   const isSplitCarousel = layoutStyle === 'split_carousel';
+
+  const renderDraggableWidgetBox = (
+    widgetKey: WidgetKey,
+    label: string,
+    children: React.ReactNode
+  ) => {
+    const box = widgetLayouts[widgetKey] || DEFAULT_WIDGET_LAYOUTS[widgetKey];
+    const activeResize =
+      interaction?.type === 'resize_widget' && interaction.widgetKey === widgetKey;
+
+    return (
+      <div
+        key={widgetKey}
+        onPointerDown={(e) => {
+          if (!dragModeEnabled) return;
+          if ((e.target as HTMLElement)?.dataset?.resizeHandle === '1') return;
+          e.stopPropagation();
+          setInteraction({ type: 'move_widget', widgetKey });
+        }}
+        style={{
+          left: `${box.xPercent}%`,
+          top: `${box.yPercent}%`,
+          width: `${box.widthPx}px`,
+          height: `${box.heightPx}px`,
+        }}
+        className={`absolute z-30 rounded-xl overflow-hidden transition-shadow ${
+          dragModeEnabled
+            ? 'cursor-grab active:cursor-grabbing ring-2 ring-amber-400 shadow-2xl'
+            : 'shadow-lg'
+        } ${activeResize ? 'ring-sky-400' : ''}`}
+      >
+        {dragModeEnabled && (
+          <div className="pointer-events-none absolute top-1.5 left-1.5 z-40 bg-amber-400 text-[#07192c] text-[9px] font-black uppercase px-2 py-0.5 rounded shadow">
+            ✋ {label}
+          </div>
+        )}
+
+        <div className="w-full h-full min-h-0">{children}</div>
+
+        {dragModeEnabled && (
+          <button
+            type="button"
+            data-resize-handle="1"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              setInteraction({
+                type: 'resize_widget',
+                widgetKey,
+                startX: e.clientX,
+                startY: e.clientY,
+                startWidth: box.widthPx,
+                startHeight: box.heightPx,
+              });
+            }}
+            title={`Αλλαγή μεγέθους (${label})`}
+            className="absolute bottom-1 right-1 z-40 w-5 h-5 rounded bg-amber-400 text-[#07192c] font-black text-[11px] flex items-center justify-center cursor-nwse-resize shadow"
+          >
+            ↘
+          </button>
+        )}
+      </div>
+    );
+  };
 
   const renderCategorySections = (sectionsList: typeof visibleSections) =>
     sectionsList.map((group) => {
@@ -1298,6 +1489,10 @@ function TvMenuBoardInner() {
         </section>
       );
     });
+
+  const asideThemeClass = isNightMode
+    ? 'bg-gradient-to-br from-[#0b1f3a] via-[#0e2a4d] to-[#123561] text-white border-amber-300/35'
+    : 'bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white border-white/40';
 
   return (
     <div
@@ -1550,9 +1745,12 @@ function TvMenuBoardInner() {
             />
           </div>
         ) : isSplitCarousel ? (
-          <div ref={menuGridRef} className="grid grid-cols-12 gap-2.5 xl:gap-3 h-full items-stretch">
+          <div
+            ref={menuGridRef}
+            className="grid grid-cols-12 gap-2.5 xl:gap-3 h-full items-stretch min-h-0"
+          >
             <div
-              className={`col-span-4 rounded-xl border overflow-hidden flex flex-col min-h-0 ${
+              className={`col-span-4 min-w-0 min-h-0 rounded-xl border overflow-hidden flex flex-col ${
                 isNightMode
                   ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
                   : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.08)]'
@@ -1596,13 +1794,15 @@ function TvMenuBoardInner() {
             <div
               className={`${
                 showStoreCard ? 'col-span-5' : 'col-span-8'
-              } ${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5 overflow-y-auto pr-0.5`}
+              } min-w-0 min-h-0 overflow-y-auto pr-1`}
             >
-              {renderCategorySections(sectionsForGrid)}
+              <div className={`${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`}>
+                {renderCategorySections(sectionsForGrid)}
+              </div>
             </div>
 
             {showStoreCard && (
-              <div className="col-span-3 flex flex-col">
+              <div className="col-span-3 min-w-0 min-h-0 flex flex-col overflow-y-auto">
                 <TvStoreSidebar
                   hoursCardTitle={copy.hoursCardTitle}
                   formattedHoursRows={formattedHoursRows}
@@ -1620,8 +1820,8 @@ function TvMenuBoardInner() {
               <div
                 className={
                   showStoreCard
-                    ? `col-span-9 ${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
-                    : `${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
+                    ? `col-span-9 min-w-0 ${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
+                    : `min-w-0 ${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
                 }
               >
                 {renderCategorySections(visibleSections)}
@@ -1643,6 +1843,99 @@ function TvMenuBoardInner() {
               <TvBottomVerticalLoop photos={showcasePhotos} isNightMode={isNightMode} />
             )}
           </div>
+        )}
+
+        {/* Drag & Resize Widgets (Καρουζέλ, Ωράριο, QR Takeaway, QR Smiley) */}
+        {dragModeEnabled && (
+          <>
+            {renderDraggableWidgetBox('carousel', 'Καρουζέλ', (
+              <div className="w-full h-full bg-black">
+                <TvCarouselView
+                  slides={carouselSlides}
+                  activeIndex={carouselIdx}
+                  editorOpen={editorOpen}
+                  onToggleEditor={() => setEditorOpen((p) => !p)}
+                  onPrev={() =>
+                    setCarouselIdx(
+                      (prev) => (prev - 1 + carouselSlides.length) % Math.max(1, carouselSlides.length)
+                    )
+                  }
+                  onNext={() =>
+                    setCarouselIdx((prev) => (prev + 1) % Math.max(1, carouselSlides.length))
+                  }
+                />
+              </div>
+            ))}
+
+            {renderDraggableWidgetBox('hours', 'Ωράριο', (
+              <div className={`w-full h-full rounded-xl p-2.5 border overflow-auto ${asideThemeClass}`}>
+                <div className="border-b border-white/25 pb-1 mb-1">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-white">
+                    {copy.hoursCardTitle}
+                  </h2>
+                </div>
+                <ul className="space-y-0.5 text-xs">
+                  {formattedHoursRows.map((row) => (
+                    <li
+                      key={row.id}
+                      className={`flex items-center justify-between gap-2 py-0.5 px-1.5 rounded ${
+                        row.isToday
+                          ? isNightMode
+                            ? 'bg-amber-400/20 font-black text-amber-200'
+                            : 'bg-white/15 font-black text-white'
+                          : 'font-semibold text-sky-100'
+                      }`}
+                    >
+                      <span>{row.dayLabel}</span>
+                      <span className="whitespace-nowrap">{row.timeLabel}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+
+            {renderDraggableWidgetBox('qrTakeaway', 'QR Takeaway', (
+              <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex flex-col items-center justify-center text-center">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#1565c0] mb-1">
+                  {copy.qrTitle}
+                </span>
+                <img
+                  src={qrImageUrl}
+                  alt={copy.qrTitle}
+                  className="w-20 h-20 object-contain border border-[#bbdefb] rounded-lg p-0.5"
+                />
+                <p className="text-[10px] font-bold text-[#0c2d48] mt-1 leading-tight">
+                  {copy.qrSubtitle}
+                </p>
+              </div>
+            ))}
+
+            {renderDraggableWidgetBox('qrSmiley', 'Smiley QR', (
+              <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1 text-left">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-base leading-none" aria-hidden="true">
+                      😊
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#0f4c81] truncate">
+                      Smiley
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-bold text-[#133b5c] mt-0.5 leading-tight">
+                    Fødevarestyrelsen
+                  </p>
+                  <span className="text-[9px] font-semibold text-[#4a6b88] truncate block mt-0.5">
+                    findsmiley.dk
+                  </span>
+                </div>
+                <img
+                  src={smileyQrImageUrl}
+                  alt="Smiley QR"
+                  className="w-14 h-14 object-contain border border-[#bbdefb] rounded-lg p-0.5 shrink-0"
+                />
+              </div>
+            ))}
+          </>
         )}
 
         {layoutStyle === 'list' &&
