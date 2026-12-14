@@ -892,7 +892,7 @@ function TvMenuBoardInner() {
     clearLocalTvDraft(tvScreen);
     applyLayoutObject(tvScreen, fallback);
     setDirtyFlag(true);
-    notify('Επαναφορά προεπιλογών σε Preview (πάτησε Δημοσίευση για αποθήκευση)');
+    notify('Επαναφορά προεπιλογών σε Preview (πάτησε Δημοσίευση)');
   };
 
   const copy = COPY[lang];
@@ -952,8 +952,6 @@ function TvMenuBoardInner() {
       .filter((sec) => sec.items.length > 0 || sec.customRows.length > 0 || sec.isTvOnly);
   }, [activeCategories, tvOnlyCategories, tvCustomItems, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
-  // Στο split_carousel η αριστερή στήλη γίνεται το καρουζέλ (αντί για τα κόμπο / πρώτη κατηγορία),
-  // ώστε δίπλα να συνεχίζουν οι υπόλοιπες κατηγορίες όπως στο TV 2.
   const sectionsForGrid = useMemo(() => {
     if (layoutStyle === 'split_carousel' && visibleSections.length > 1) {
       return visibleSections.slice(1);
@@ -1369,6 +1367,7 @@ function TvMenuBoardInner() {
           dragModeEnabled={dragModeEnabled}
           onToggleDragMode={() => setDragModeEnabled((p) => !p)}
           onSaveCloud={publishLayoutToSupabase}
+          onDiscardPreview={discardPreviewChanges}
           isSavingCloud={isSavingCloud}
           hasUnsavedChanges={hasUnsavedChanges}
           onSyncNow={() => {
@@ -1426,34 +1425,6 @@ function TvMenuBoardInner() {
           }}
           onUpdateLayoutPatch={updateLayoutPatch}
         />
-      )}
-
-      {hasUnsavedChanges && (
-        <div className="relative z-40 bg-amber-400 text-[#081d33] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-black shadow-md shrink-0">
-          <div className="flex items-center gap-2">
-            <span>👁️ PREVIEW MODE</span>
-            <span className="font-bold opacity-85">
-              Οι αλλαγές φαίνονται σε προεπισκόπηση — δεν έχουν δημοσιευτεί ακόμα.
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={discardPreviewChanges}
-              className="px-2.5 py-1 rounded-lg bg-[#081d33]/15 hover:bg-[#081d33]/25 text-[#081d33] font-extrabold"
-            >
-              Ακύρωση Preview
-            </button>
-            <button
-              type="button"
-              onClick={publishLayoutToSupabase}
-              disabled={isSavingCloud}
-              className="px-3 py-1 rounded-lg bg-[#081d33] hover:bg-[#0c2d48] text-amber-300 font-black"
-            >
-              {isSavingCloud ? 'Δημοσίευση...' : '🚀 Δημοσίευση'}
-            </button>
-          </div>
-        </div>
       )}
 
       {showHeader && !isFullCarousel && (
@@ -1579,7 +1550,6 @@ function TvMenuBoardInner() {
           </div>
         ) : isSplitCarousel ? (
           <div ref={menuGridRef} className="grid grid-cols-12 gap-2.5 xl:gap-3 h-full items-stretch">
-            {/* Αριστερό πλαίσιο: Καρουζέλ στη θέση των κόμπο */}
             <div
               className={`col-span-4 rounded-xl border overflow-hidden flex flex-col min-h-0 ${
                 isNightMode
@@ -1622,7 +1592,6 @@ function TvMenuBoardInner() {
               </div>
             </div>
 
-            {/* Μεσαία στήλη: Υπόλοιπες κατηγορίες μενού */}
             <div
               className={`${
                 showStoreCard ? 'col-span-5' : 'col-span-8'
@@ -1631,7 +1600,6 @@ function TvMenuBoardInner() {
               {renderCategorySections(sectionsForGrid)}
             </div>
 
-            {/* Δεξιά στήλη: Ωράριο & QR */}
             {showStoreCard && (
               <div className="col-span-3 flex flex-col">
                 <TvStoreSidebar
