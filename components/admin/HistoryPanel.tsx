@@ -1,18 +1,24 @@
 'use client';
-import React, { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../../app/supabase';
 import { deleteOrdersAdmin } from '@/app/actions/storeActions';
 import HistoryStatsPanel from '../../components/admin/HistoryStatsPanel';
+import LoyaltyOverviewCard from '../../components/admin/LoyaltyOverviewCard';
 
 export default function HistoryPanel() {
   const [orders, setOrders] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [dateRange, setDateRange] = useState("today");
-  const [specificDate, setSpecificDate] = useState("");
-  const [paymentFilter, setPaymentFilter] = useState("ALL");
-  const [historySearch, setHistorySearch] = useState("");
+  const [historyCategory, setHistoryCategory] = useState<
+    'summary' | 'products' | 'members_orders'
+  >('summary');
+
+  const [dateRange, setDateRange] = useState('today');
+  const [specificDate, setSpecificDate] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState('ALL');
+  const [historySearch, setHistorySearch] = useState('');
   const [selectedOrderIds, setSelectedOrderIds] = useState<number[]>([]);
 
   const [viewingOrder, setViewingOrder] = useState<any>(null);
@@ -27,16 +33,16 @@ export default function HistoryPanel() {
         .in('status', ['completed', 'delivered']);
 
       const now = new Date();
-      if (dateRange === "today") {
+      if (dateRange === 'today') {
         const startOfDay = new Date(now.setHours(0, 0, 0, 0)).toISOString();
         query = query.gte('created_at', startOfDay);
-      } else if (dateRange === "week") {
+      } else if (dateRange === 'week') {
         const startOfWeek = new Date(now.setDate(now.getDate() - 7)).toISOString();
         query = query.gte('created_at', startOfWeek);
-      } else if (dateRange === "month") {
+      } else if (dateRange === 'month') {
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
         query = query.gte('created_at', startOfMonth);
-      } else if (dateRange === "specific" && specificDate) {
+      } else if (dateRange === 'specific' && specificDate) {
         const start = new Date(specificDate);
         const end = new Date(specificDate);
         end.setHours(23, 59, 59, 999);
@@ -54,7 +60,7 @@ export default function HistoryPanel() {
   }, [dateRange, specificDate]);
 
   const displayedOrders = orders.filter((o) => {
-    if (paymentFilter !== "ALL" && o.payment_method !== paymentFilter) return false;
+    if (paymentFilter !== 'ALL' && o.payment_method !== paymentFilter) return false;
     if (
       historySearch &&
       !o.customer_name?.toLowerCase().includes(historySearch.toLowerCase()) &&
@@ -87,7 +93,7 @@ export default function HistoryPanel() {
   const productStatsMap: Record<string, { qty: number; revenue: number }> = {};
   displayedOrders.forEach((o) => {
     (o.items || []).forEach((it: any) => {
-      const name = it.title_da || it.title_el || it.name || "Προϊόν";
+      const name = it.title_da || it.title_el || it.name || 'Προϊόν';
       const qty = Number(it.quantity || 1);
       const unitPrice = Number(it.unit_price_dkk ?? it.price_takeaway ?? it.price ?? 0);
       if (!productStatsMap[name]) {
@@ -108,7 +114,7 @@ export default function HistoryPanel() {
 
   const handleDelete = async () => {
     if (selectedOrderIds.length === 0 || isDeleting) return;
-    if (!window.confirm("Σίγουρα θέλετε να διαγράψετε αυτές τις παραγγελίες;")) return;
+    if (!window.confirm('Σίγουρα θέλετε να διαγράψετε αυτές τις παραγγελίες;')) return;
 
     setIsDeleting(true);
     try {
@@ -117,7 +123,7 @@ export default function HistoryPanel() {
       setOrders((prev) => prev.filter((o) => !deletedSet.has(Number(o.id))));
       setSelectedOrderIds((prev) => prev.filter((id) => !deletedSet.has(Number(id))));
     } catch (error: any) {
-      alert("Σφάλμα κατά τη διαγραφή παραγγελιών: " + (error?.message || "Άγνωστο σφάλμα"));
+      alert('Σφάλμα κατά τη διαγραφή παραγγελιών: ' + (error?.message || 'Άγνωστο σφάλμα'));
       console.error(error);
     } finally {
       setIsDeleting(false);
@@ -133,29 +139,55 @@ export default function HistoryPanel() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 mt-6 relative">
+    <div className="max-w-7xl mx-auto space-y-5 pb-20 mt-4 relative">
+      {/* Κατηγορίες Ιστορικού */}
+      <div className="flex flex-wrap gap-2 print:hidden">
+        {(
+          [
+            { id: 'summary', label: 'Σύνοψη & Ζ' },
+            { id: 'products', label: 'Προϊόντα & Ώρες' },
+            { id: 'members_orders', label: 'Μέλη & Παραγγελίες' },
+          ] as const
+        ).map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => setHistoryCategory(cat.id)}
+            className={`px-5 py-2.5 rounded-2xl text-xs font-black uppercase transition-colors border ${
+              historyCategory === cat.id
+                ? 'bg-[#38BDF8] text-[#0B1120] border-[#38BDF8] shadow-md'
+                : 'bg-slate-800 text-gray-300 border-slate-700 hover:bg-slate-700'
+            }`}
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Φίλτρα περιόδου & αναζήτησης */}
       <div className="p-4 rounded-[2rem] shadow-sm flex flex-col md:flex-row gap-4 justify-between border bg-slate-800 border-slate-700 print:hidden">
         <div className="flex p-1 rounded-2xl gap-1 overflow-x-auto no-scrollbar bg-slate-900">
-          {["today", "week", "month", "all"].map((r) => (
+          {['today', 'week', 'month', 'all'].map((r) => (
             <button
               key={r}
+              type="button"
               onClick={() => {
                 setDateRange(r);
-                setSpecificDate("");
+                setSpecificDate('');
               }}
               className={`px-6 py-3 rounded-xl text-[10px] font-black uppercase whitespace-nowrap transition-colors ${
                 dateRange === r
-                  ? "bg-[#38BDF8] text-[#0B1120] shadow-md"
-                  : "text-gray-400 hover:text-white"
+                  ? 'bg-[#38BDF8] text-[#0B1120] shadow-md'
+                  : 'text-gray-400 hover:text-white'
               }`}
             >
-              {r === "today"
-                ? "ΣΗΜΕΡΑ"
-                : r === "week"
-                ? "ΕΒΔΟΜΑΔΑ"
-                : r === "month"
-                ? "ΜΗΝΑΣ"
-                : "ΟΛΑ"}
+              {r === 'today'
+                ? 'ΣΗΜΕΡΑ'
+                : r === 'week'
+                ? 'ΕΒΔΟΜΑΔΑ'
+                : r === 'month'
+                ? 'ΜΗΝΑΣ'
+                : 'ΟΛΑ'}
             </button>
           ))}
           <input
@@ -163,10 +195,10 @@ export default function HistoryPanel() {
             value={specificDate}
             onChange={(e) => {
               setSpecificDate(e.target.value);
-              if (e.target.value) setDateRange("specific");
+              if (e.target.value) setDateRange('specific');
             }}
             className={`ml-2 px-3 py-2 rounded-xl text-xs font-bold uppercase transition-all shadow-sm cursor-pointer outline-none border bg-slate-800 text-white border-slate-700 ${
-              dateRange === "specific" ? "ring-2 ring-[#38BDF8]" : ""
+              dateRange === 'specific' ? 'ring-2 ring-[#38BDF8]' : ''
             }`}
           />
         </div>
@@ -183,40 +215,53 @@ export default function HistoryPanel() {
         <div className="text-center text-[#38BDF8] py-20 font-bold animate-pulse print:hidden">
           Ανάκτηση Δεδομένων...
         </div>
+      ) : historyCategory === 'summary' ? (
+        <HistoryStatsPanel
+          orders={displayedOrders}
+          onPrintZ={handlePrintZ}
+          section="summary"
+        />
+      ) : historyCategory === 'products' ? (
+        <HistoryStatsPanel
+          orders={displayedOrders}
+          onPrintZ={handlePrintZ}
+          section="products"
+        />
       ) : (
-        <>
-          <HistoryStatsPanel orders={displayedOrders} onPrintZ={handlePrintZ} />
+        <div className="space-y-6 print:hidden">
+          <LoyaltyOverviewCard />
 
-          <div className="pt-8 print:hidden">
+          <div className="pt-2">
             <div className="flex flex-col md:flex-row justify-between md:items-center mb-4 px-2 gap-4">
               <h3 className="text-lg font-black italic uppercase tracking-tighter text-white">
                 Λίστα Παραγγελιών
               </h3>
-              <div className="flex items-center gap-2">
-                {["ALL", "ΜΕΤΡΗΤΑ", "ΚΑΡΤΑ"].map((f) => (
+              <div className="flex flex-wrap items-center gap-2">
+                {['ALL', 'ΜΕΤΡΗΤΑ', 'ΚΑΡΤΑ'].map((f) => (
                   <button
                     key={f}
+                    type="button"
                     onClick={() => setPaymentFilter(f)}
                     className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-colors ${
                       paymentFilter === f
-                        ? "bg-white text-black"
-                        : "bg-slate-800 text-gray-400 hover:bg-slate-700"
+                        ? 'bg-white text-black'
+                        : 'bg-slate-800 text-gray-400 hover:bg-slate-700'
                     }`}
                   >
-                    {f === "ALL" ? "ΟΛΕΣ" : f}
+                    {f === 'ALL' ? 'ΟΛΕΣ' : f}
                   </button>
                 ))}
                 <button
                   type="button"
                   onClick={handleDelete}
                   disabled={selectedOrderIds.length === 0 || isDeleting}
-                  className={`ml-4 px-4 py-2 rounded-xl font-black text-[9px] uppercase transition-all ${
+                  className={`ml-2 px-4 py-2 rounded-xl font-black text-[9px] uppercase transition-all ${
                     selectedOrderIds.length > 0 && !isDeleting
-                      ? "bg-red-500 text-white shadow-lg"
-                      : "bg-slate-800 text-gray-600"
+                      ? 'bg-red-500 text-white shadow-lg'
+                      : 'bg-slate-800 text-gray-600'
                   }`}
                 >
-                  {isDeleting ? "ΔΙΑΓΡΑΦΗ..." : `ΔΙΑΓΡΑΦΗ (${selectedOrderIds.length})`}
+                  {isDeleting ? 'ΔΙΑΓΡΑΦΗ...' : `ΔΙΑΓΡΑΦΗ (${selectedOrderIds.length})`}
                 </button>
               </div>
             </div>
@@ -227,8 +272,8 @@ export default function HistoryPanel() {
                   key={o.id}
                   className={`p-4 rounded-[2rem] flex justify-between items-center transition-all border-2 ${
                     selectedOrderIds.includes(o.id)
-                      ? "border-[#38BDF8] bg-sky-900/30"
-                      : "border-slate-700 bg-slate-800 hover:border-slate-600 cursor-pointer"
+                      ? 'border-[#38BDF8] bg-sky-900/30'
+                      : 'border-slate-700 bg-slate-800 hover:border-slate-600 cursor-pointer'
                   }`}
                 >
                   <div
@@ -243,10 +288,10 @@ export default function HistoryPanel() {
                         {o.customer_name}
                       </p>
                       <p className="text-[9px] font-bold text-gray-500 uppercase mt-1">
-                        {new Date(o.created_at).toLocaleTimeString("da-DK", {
+                        {new Date(o.created_at).toLocaleTimeString('da-DK', {
                           hour: '2-digit',
                           minute: '2-digit',
-                        })}{" "}
+                        })}{' '}
                         • {o.payment_method}
                         {o.status === 'delivered' && (
                           <span className="ml-2 text-emerald-400 font-black">
@@ -277,8 +322,8 @@ export default function HistoryPanel() {
                     }}
                     className={`w-8 h-8 rounded-full border-2 flex items-center justify-center cursor-pointer transition-colors ${
                       selectedOrderIds.includes(o.id)
-                        ? "bg-[#38BDF8] border-[#38BDF8] text-[#0B1120]"
-                        : "border-slate-600 text-transparent hover:border-gray-400"
+                        ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0B1120]'
+                        : 'border-slate-600 text-transparent hover:border-gray-400'
                     }`}
                   >
                     ✓
@@ -292,7 +337,7 @@ export default function HistoryPanel() {
               )}
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {viewingOrder && (
@@ -310,10 +355,11 @@ export default function HistoryPanel() {
                   #{viewingOrder.order_number || viewingOrder.id.toString().slice(-4)}
                 </h2>
                 <span className="text-xs font-bold uppercase tracking-widest px-2 py-1 rounded-md mt-1 inline-block bg-slate-700 text-gray-300">
-                  {new Date(viewingOrder.created_at).toLocaleString("el-GR")}
+                  {new Date(viewingOrder.created_at).toLocaleString('el-GR')}
                 </span>
               </div>
               <button
+                type="button"
                 onClick={() => setViewingOrder(null)}
                 className="w-10 h-10 bg-slate-800 rounded-full flex items-center justify-center text-gray-400 hover:text-white transition-colors border border-slate-700 shadow-sm"
               >
@@ -328,9 +374,7 @@ export default function HistoryPanel() {
                     Πελατης
                   </p>
                   <p className="text-lg font-black text-white">{viewingOrder.customer_name}</p>
-                  <p className="text-sm font-bold text-gray-400">
-                    {viewingOrder.customer_phone}
-                  </p>
+                  <p className="text-sm font-bold text-gray-400">{viewingOrder.customer_phone}</p>
                 </div>
                 <div>
                   <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1">
@@ -344,10 +388,8 @@ export default function HistoryPanel() {
                     {viewingOrder.status}
                   </p>
                   <p className="text-[10px] text-gray-400 font-bold uppercase mt-1">
-                    Ζητηθηκε:{" "}
-                    {viewingOrder.requested_time
-                      ? viewingOrder.requested_time.slice(0, 5)
-                      : 'ASAP'}
+                    Ζητηθηκε:{' '}
+                    {viewingOrder.requested_time ? viewingOrder.requested_time.slice(0, 5) : 'ASAP'}
                   </p>
                 </div>
               </div>
@@ -370,7 +412,7 @@ export default function HistoryPanel() {
                         {(
                           Number(it.unit_price_dkk ?? it.price_takeaway ?? it.price ?? 0) *
                           (it.quantity || 1)
-                        ).toFixed(2)}{" "}
+                        ).toFixed(2)}{' '}
                         kr.
                       </span>
                     </div>
@@ -393,9 +435,7 @@ export default function HistoryPanel() {
                   <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest block mb-1">
                     ΓΕΝΙΚΟ ΣΧΟΛΙΟ:
                   </span>
-                  <p className="text-base text-indigo-100 font-bold italic">
-                    {viewingOrder.notes}
-                  </p>
+                  <p className="text-base text-indigo-100 font-bold italic">{viewingOrder.notes}</p>
                 </div>
               )}
             </div>
@@ -464,11 +504,9 @@ export default function HistoryPanel() {
               <div className="text-center border-b-4 border-black pb-2 mb-3">
                 <h1 className="text-3xl font-black leading-none mb-1">Ζ - ΑΝΑΦΟΡΑ</h1>
                 <p className="text-lg font-bold uppercase">
-                  {dateRange === "today" ? "ΣΗΜΕΡΙΝΗ" : "ΙΣΤΟΡΙΚΟ"}
+                  {dateRange === 'today' ? 'ΣΗΜΕΡΙΝΗ' : 'ΙΣΤΟΡΙΚΟ'}
                 </p>
-                <p className="text-xs font-bold mt-1">
-                  {new Date().toLocaleString("el-GR")}
-                </p>
+                <p className="text-xs font-bold mt-1">{new Date().toLocaleString('el-GR')}</p>
               </div>
 
               <div className="border-b-2 border-dashed border-black pb-3 mb-3">
@@ -537,9 +575,7 @@ export default function HistoryPanel() {
               <div className="text-center text-sm font-black mt-6 pb-2 border-b-2 border-black">
                 *** ΤΕΛΟΣ ΑΝΑΦΟΡΑΣ Ζ ***
               </div>
-              <div className="text-center text-[10px] mt-1 font-bold">
-                Hellas Aalborg
-              </div>
+              <div className="text-center text-[10px] mt-1 font-bold">Hellas Aalborg</div>
             </div>
           </div>,
           document.body
