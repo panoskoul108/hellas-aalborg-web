@@ -41,7 +41,6 @@ export default function AdminDashboard() {
   const [orders, setOrders] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // -- PIN, ΗΧΟΣ ΚΑΙ ΥΠΕΝΘΥΜΙΣΕΙΣ --
   const prevCountRef = useRef(0);
   const remindedOrdersRef = useRef<Set<number>>(new Set());
 
@@ -52,17 +51,15 @@ export default function AdminDashboard() {
 
   const [reminderAlert, setReminderAlert] = useState({ show: false, orderId: '', time: '' });
 
-  // -- PUSH ΚΙΝΗΤΟΥ --
   const { pushStatus, pushLoading, handleTogglePushNotifications } = useAdminPush();
 
-  // -- UI STATES --
   const [isPrinting, setIsPrinting] = useState(false);
   const [activePrintOrder, setActivePrintOrder] = useState<any>(null);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'live' | 'history' | 'settings'>('live');
   const [isStoreOpen, setIsStoreOpen] = useState(true);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
-  // -- SUPPORT CHAT --
   const [supportMessages, setSupportMessages] = useState<any[]>([]);
   const [isChatPanelOpen, setIsChatPanelOpen] = useState(false);
   const [activeChatOrderId, setActiveChatOrderId] = useState<number | null>(null);
@@ -437,22 +434,7 @@ export default function AdminDashboard() {
               HELLAS AALBORG <span className="text-[#38BDF8]">ADMIN</span>
             </h1>
 
-            <div className="flex md:hidden items-center gap-1.5">
-              <button
-                onClick={handleTogglePushNotifications}
-                disabled={pushLoading}
-                className={`flex items-center justify-center px-2 h-8 rounded-lg text-[9px] font-black uppercase border transition-colors ${
-                  pushStatus === 'enabled'
-                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
-                    : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                }`}
-                title="Push Ειδοποιήσεις Κινητού"
-              >
-                {pushLoading ? '...' : pushStatus === 'enabled' ? '🔔 ON' : '🔔 PUSH'}
-              </button>
-              <button onClick={playSound} className="flex items-center justify-center bg-slate-800 text-gray-300 border border-slate-600 w-8 h-8 rounded-lg hover:bg-slate-700 transition-colors text-sm" title="Δοκιμή Ήχου">
-                🔊
-              </button>
+            <div className="flex md:hidden items-center gap-1.5 relative">
               <button
                 onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(null); }}
                 className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-sm"
@@ -468,9 +450,42 @@ export default function AdminDashboard() {
               <button onClick={fetchOrders} className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/30 text-sm" title="Ανανέωση">
                 🔄
               </button>
-              <button onClick={() => { setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }} className="text-[9px] text-orange-400 bg-orange-500/10 border border-orange-500/30 font-black uppercase px-2.5 h-8 rounded-lg">
-                🔒
+              <button
+                type="button"
+                onClick={() => setMoreMenuOpen(prev => !prev)}
+                className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-800 text-gray-200 border border-slate-600 text-sm font-black"
+                title="Περισσότερα"
+              >
+                ⋮
               </button>
+
+              {moreMenuOpen && (
+                <div className="absolute right-0 top-10 w-48 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => { setMoreMenuOpen(false); handleTogglePushNotifications(); }}
+                    disabled={pushLoading}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-amber-300 flex justify-between items-center"
+                  >
+                    <span>🔔 Push Κινητού</span>
+                    <span className="text-[10px]">{pushStatus === 'enabled' ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMoreMenuOpen(false); playSound(); }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-gray-200"
+                  >
+                    🔊 Δοκιμή Ήχου
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMoreMenuOpen(false); setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-orange-400"
+                  >
+                    🔒 Κλείδωμα
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -495,27 +510,7 @@ export default function AdminDashboard() {
             </button>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 md:gap-3 flex-wrap justify-center">
-            <button
-              onClick={handleTogglePushNotifications}
-              disabled={pushLoading}
-              className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border shadow-sm ${
-                pushStatus === 'enabled'
-                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/25'
-                  : 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
-              }`}
-              title="Ενεργοποίηση / Απενεργοποίηση Push Ειδοποιήσεων Κινητού"
-            >
-              <span>🔔</span>
-              <span>
-                {pushLoading
-                  ? 'PUSH...'
-                  : pushStatus === 'enabled'
-                  ? 'PUSH ON'
-                  : 'PUSH ΚΙΝΗΤΟΥ'}
-              </span>
-            </button>
-
+          <div className="hidden md:flex items-center gap-2 md:gap-3 flex-wrap justify-center relative">
             <button
               onClick={toggleStoreStatus}
               className={`hidden lg:flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border shadow-sm ${
@@ -531,10 +526,6 @@ export default function AdminDashboard() {
             <Link href="/admin/products" className="hidden lg:flex items-center gap-1.5 bg-purple-600/20 text-purple-400 border border-purple-500/30 hover:bg-purple-600/30 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase shadow-sm transition-colors">
               📋 ΚΑΤΑΛΟΓΟΣ
             </Link>
-
-            <button onClick={playSound} className="hidden sm:flex items-center justify-center bg-slate-800 text-gray-300 border border-slate-600 w-10 h-10 rounded-xl hover:bg-slate-700 transition-colors shadow-sm" title="Δοκιμή Ήχου Παραγγελίας">
-              🔊
-            </button>
 
             <button
               onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(null); }}
@@ -553,11 +544,42 @@ export default function AdminDashboard() {
               🔄
             </button>
 
-            <div className="h-6 w-px bg-slate-700 hidden sm:block mx-1"></div>
-
-            <button onClick={() => { setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }} className="text-[10px] text-orange-400 hover:text-white bg-orange-500/10 hover:bg-orange-500/30 border border-orange-500/30 font-black uppercase px-6 py-2.5 rounded-xl transition-colors shadow-sm">
-              ΚΛΕΙΔΩΜΑ
+            <button
+              type="button"
+              onClick={() => setMoreMenuOpen(prev => !prev)}
+              className="flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 text-gray-200 border border-slate-600 hover:bg-slate-700 text-lg font-black shadow-sm transition-colors"
+              title="Περισσότερες ενέργειες"
+            >
+              ⋮
             </button>
+
+            {moreMenuOpen && (
+              <div className="absolute right-0 top-12 w-52 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 flex flex-col gap-1 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => { setMoreMenuOpen(false); handleTogglePushNotifications(); }}
+                  disabled={pushLoading}
+                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-amber-300 flex justify-between items-center"
+                >
+                  <span>🔔 Push Κινητού</span>
+                  <span className="text-[10px] uppercase">{pushLoading ? '...' : pushStatus === 'enabled' ? 'ON' : 'OFF'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreMenuOpen(false); playSound(); }}
+                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-gray-200"
+                >
+                  🔊 Δοκιμή Ήχου
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreMenuOpen(false); setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }}
+                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-orange-400"
+                >
+                  🔒 Κλείδωμα
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
@@ -580,7 +602,6 @@ export default function AdminDashboard() {
 
         {activeTab === 'live' ? (
           <>
-            {/* MOBILE / SPLIT-VIEW: ΕΝΙΑΙΑ ΛΙΣΤΑ ΜΕ BADGE ΣΤΑΔΙΟΥ ΔΙΠΛΑ ΣΕ ΚΑΘΕ ΠΑΡΑΓΓΕΛΙΑ */}
             <main className="lg:hidden p-2.5 sm:p-4 max-w-2xl mx-auto flex flex-col gap-2.5 animate-fade-in">
               <div className="grid grid-cols-3 gap-1.5 bg-[#0F172A]/90 border border-white/10 rounded-xl p-1.5 text-[10px] font-black uppercase">
                 <div className="flex items-center justify-center gap-1.5 py-1 rounded-lg bg-[#38BDF8]/10 text-[#38BDF8]">
@@ -697,9 +718,7 @@ export default function AdminDashboard() {
               )}
             </main>
 
-            {/* DESKTOP (ΥΠΟΛΟΓΙΣΤΗΣ): ΑΚΡΙΒΩΣ ΟΠΩΣ ΕΙΧΕ ΜΕ 3 ΣΤΗΛΕΣ */}
             <main className="hidden lg:grid p-6 max-w-[1800px] mx-auto grid-cols-3 gap-6 animate-fade-in">
-              {/* ΝΕΕΣ */}
               <div className="bg-[#0F172A]/80 border border-[#38BDF8]/30 rounded-[2rem] p-5 shadow-2xl min-h-[80vh] backdrop-blur-sm">
                 <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
                   <h2 className="font-black text-lg uppercase text-[#38BDF8] tracking-widest flex items-center gap-2">
@@ -738,7 +757,6 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* ΣΕ ΠΡΟΕΤΟΙΜΑΣΙΑ */}
               <div className="bg-[#0F172A]/70 border border-orange-500/30 rounded-[2rem] p-5 shadow-xl min-h-[80vh] backdrop-blur-sm">
                 <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
                   <h2 className="font-black text-lg uppercase text-orange-400 tracking-widest">Σε Προετοιμασία</h2>
@@ -765,7 +783,6 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* ΟΛΟΚΛΗΡΩΜΕΝΕΣ */}
               <div className="bg-slate-900/50 border border-white/5 rounded-[2rem] p-5 opacity-90 hover:opacity-100 transition-opacity min-h-[80vh] backdrop-blur-sm">
                 <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
                   <h2 className="font-black text-lg uppercase text-gray-400 tracking-widest">Ολοκληρωμένες</h2>
