@@ -319,7 +319,7 @@ function TvMenuBoardInner() {
         fontScalePercent,
         autoFit,
         themeMode,
-        layoutStyle: layoutStyle as TvLayoutStyle,
+        layoutStyle,
         bottomStripMode,
         carouselIntervalSec,
         columnsCount,
@@ -331,7 +331,7 @@ function TvMenuBoardInner() {
         showWeatherCycle,
         alertBannerText,
         showAlertBanner,
-      }) as TvSavedLayout,
+      }) as unknown as TvSavedLayout,
     [
       activeCategories,
       tvOnlyCategories,
@@ -451,12 +451,14 @@ function TvMenuBoardInner() {
 
         if (!error && data?.tv_layouts && data.tv_layouts[tv]) {
           const cloudLayout = data.tv_layouts[tv] as Partial<TvSavedLayout>;
-          const merged: TvSavedLayout = {
+          const resolvedLayoutStyle: ExtendedTvLayoutStyle =
+            (cloudLayout.layoutStyle as ExtendedTvLayoutStyle | undefined) ||
+            (tv === '3' ? 'split_carousel' : DEFAULT_TV_LAYOUTS[tv].layoutStyle || 'list');
+
+          const merged = {
             ...DEFAULT_TV_LAYOUTS[tv],
             ...cloudLayout,
-            layoutStyle:
-              (cloudLayout.layoutStyle as ExtendedTvLayoutStyle | undefined) ||
-              (tv === '3' ? ('split_carousel' as TvLayoutStyle) : DEFAULT_TV_LAYOUTS[tv].layoutStyle),
+            layoutStyle: resolvedLayoutStyle,
             categories:
               Array.isArray(cloudLayout.categories) && cloudLayout.categories.length > 0
                 ? cloudLayout.categories
@@ -467,7 +469,7 @@ function TvMenuBoardInner() {
                 : DEFAULT_TV_LAYOUTS[tv].showBottomBar,
             showWeatherCycle:
               tv === '2' ? true : Boolean(cloudLayout.showWeatherCycle),
-          };
+          } as unknown as TvSavedLayout;
           publishedLayoutRef.current = merged;
 
           if (localDraft) {
@@ -483,12 +485,11 @@ function TvMenuBoardInner() {
         // Fallback στο τοπικό draft ή defaults
       }
 
-      const fallbackPublished: TvSavedLayout = {
+      const fallbackPublished = {
         ...DEFAULT_TV_LAYOUTS[tv],
-        layoutStyle:
-          tv === '3' ? ('split_carousel' as TvLayoutStyle) : DEFAULT_TV_LAYOUTS[tv].layoutStyle,
+        layoutStyle: (tv === '3' ? 'split_carousel' : DEFAULT_TV_LAYOUTS[tv].layoutStyle || 'list') as ExtendedTvLayoutStyle,
         showWeatherCycle: tv === '2',
-      };
+      } as unknown as TvSavedLayout;
       publishedLayoutRef.current = fallbackPublished;
 
       if (localDraft) {
@@ -507,14 +508,15 @@ function TvMenuBoardInner() {
   };
 
   const discardPreviewChanges = () => {
-    const base = publishedLayoutRef.current || {
-      ...DEFAULT_TV_LAYOUTS[tvScreen],
-      layoutStyle:
-        tvScreen === '3'
-          ? ('split_carousel' as TvLayoutStyle)
-          : DEFAULT_TV_LAYOUTS[tvScreen].layoutStyle,
-      showWeatherCycle: tvScreen === '2',
-    };
+    const base =
+      publishedLayoutRef.current ||
+      ({
+        ...DEFAULT_TV_LAYOUTS[tvScreen],
+        layoutStyle: (tvScreen === '3'
+          ? 'split_carousel'
+          : DEFAULT_TV_LAYOUTS[tvScreen].layoutStyle || 'list') as ExtendedTvLayoutStyle,
+        showWeatherCycle: tvScreen === '2',
+      } as unknown as TvSavedLayout);
     clearLocalTvDraft(tvScreen);
     applyLayoutObject(tvScreen, base);
     setDirtyFlag(false);
@@ -881,14 +883,13 @@ function TvMenuBoardInner() {
   };
 
   const resetCurrentScreen = () => {
-    const fallback: TvSavedLayout = {
+    const fallback = {
       ...DEFAULT_TV_LAYOUTS[tvScreen],
-      layoutStyle:
-        tvScreen === '3'
-          ? ('split_carousel' as TvLayoutStyle)
-          : DEFAULT_TV_LAYOUTS[tvScreen].layoutStyle,
+      layoutStyle: (tvScreen === '3'
+        ? 'split_carousel'
+        : DEFAULT_TV_LAYOUTS[tvScreen].layoutStyle || 'list') as ExtendedTvLayoutStyle,
       showWeatherCycle: tvScreen === '2',
-    };
+    } as unknown as TvSavedLayout;
     clearLocalTvDraft(tvScreen);
     applyLayoutObject(tvScreen, fallback);
     setDirtyFlag(true);
