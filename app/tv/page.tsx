@@ -49,6 +49,8 @@ type ActivePointerInteraction =
     }
   | null;
 
+type ExtendedTvLayoutStyle = TvLayoutStyle | 'split_carousel';
+
 function parseTvParam(rawTv: string | null): TvKey {
   if (rawTv === '2') return '2';
   if (rawTv === '3') return '3';
@@ -167,8 +169,10 @@ function TvMenuBoardInner() {
   const [fontScalePercent, setFontScalePercent] = useState<number>(DEFAULT_TV_LAYOUTS[initialTv].fontScalePercent);
   const [autoFit, setAutoFit] = useState<boolean>(false);
   const [themeMode, setThemeMode] = useState<TvThemeMode>(DEFAULT_TV_LAYOUTS[initialTv].themeMode || 'day');
-  const [layoutStyle, setLayoutStyle] = useState<TvLayoutStyle>(
-    DEFAULT_TV_LAYOUTS[initialTv].layoutStyle || 'list'
+  const [layoutStyle, setLayoutStyle] = useState<ExtendedTvLayoutStyle>(
+    initialTv === '3'
+      ? 'split_carousel'
+      : DEFAULT_TV_LAYOUTS[initialTv].layoutStyle || 'list'
   );
   const [bottomStripMode, setBottomStripMode] = useState<TvBottomStripMode>(
     DEFAULT_TV_LAYOUTS[initialTv].bottomStripMode || 'cards'
@@ -178,7 +182,9 @@ function TvMenuBoardInner() {
   const [showHeader, setShowHeader] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showHeader);
   const [showCategoryTitles, setShowCategoryTitles] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showCategoryTitles);
   const [showDescriptions, setShowDescriptions] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showDescriptions);
-  const [showStoreCard, setShowStoreCard] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showStoreCard);
+  const [showStoreCard, setShowStoreCard] = useState<boolean>(
+    initialTv === '3' ? true : DEFAULT_TV_LAYOUTS[initialTv].showStoreCard
+  );
   const [showBottomBar, setShowBottomBar] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showBottomBar);
   const [showWeatherCycle, setShowWeatherCycle] = useState<boolean>(initialTv === '2');
   const [alertBannerText, setAlertBannerText] = useState<string>('');
@@ -248,12 +254,16 @@ function TvMenuBoardInner() {
           ? parsed.themeMode
           : f.themeMode || 'day'
       );
+      const rawStyle = (parsed?.layoutStyle as ExtendedTvLayoutStyle | undefined) || f.layoutStyle || 'list';
       setLayoutStyle(
-        parsed?.layoutStyle === 'list' ||
-          parsed?.layoutStyle === 'photo_grid' ||
-          parsed?.layoutStyle === 'carousel'
-          ? parsed.layoutStyle
-          : f.layoutStyle || 'list'
+        rawStyle === 'list' ||
+          rawStyle === 'photo_grid' ||
+          rawStyle === 'carousel' ||
+          rawStyle === 'split_carousel'
+          ? rawStyle
+          : tv === '3'
+          ? 'split_carousel'
+          : 'list'
       );
       setBottomStripMode(
         parsed?.bottomStripMode === 'cards' ||
@@ -280,7 +290,11 @@ function TvMenuBoardInner() {
         typeof parsed?.showDescriptions === 'boolean' ? parsed.showDescriptions : f.showDescriptions
       );
       setShowStoreCard(
-        typeof parsed?.showStoreCard === 'boolean' ? parsed.showStoreCard : f.showStoreCard
+        typeof parsed?.showStoreCard === 'boolean'
+          ? parsed.showStoreCard
+          : tv === '3'
+          ? true
+          : f.showStoreCard
       );
       setShowBottomBar(
         typeof parsed?.showBottomBar === 'boolean' ? parsed.showBottomBar : f.showBottomBar
@@ -293,30 +307,31 @@ function TvMenuBoardInner() {
   );
 
   const getCurrentPayload = useCallback(
-    (): TvSavedLayout => ({
-      categories: activeCategories,
-      tvOnlyCategories,
-      tvCustomItems,
-      categoryOrderByCat,
-      itemOverrides,
-      showcasePhotos,
-      lang,
-      fontScalePercent,
-      autoFit,
-      themeMode,
-      layoutStyle,
-      bottomStripMode,
-      carouselIntervalSec,
-      columnsCount,
-      showHeader,
-      showCategoryTitles,
-      showDescriptions,
-      showStoreCard,
-      showBottomBar,
-      showWeatherCycle,
-      alertBannerText,
-      showAlertBanner,
-    }),
+    (): TvSavedLayout =>
+      ({
+        categories: activeCategories,
+        tvOnlyCategories,
+        tvCustomItems,
+        categoryOrderByCat,
+        itemOverrides,
+        showcasePhotos,
+        lang,
+        fontScalePercent,
+        autoFit,
+        themeMode,
+        layoutStyle: layoutStyle as TvLayoutStyle,
+        bottomStripMode,
+        carouselIntervalSec,
+        columnsCount,
+        showHeader,
+        showCategoryTitles,
+        showDescriptions,
+        showStoreCard,
+        showBottomBar,
+        showWeatherCycle,
+        alertBannerText,
+        showAlertBanner,
+      }) as TvSavedLayout,
     [
       activeCategories,
       tvOnlyCategories,
@@ -400,7 +415,7 @@ function TvMenuBoardInner() {
       if (typeof patch.fontScalePercent === 'number') setFontScalePercent(patch.fontScalePercent);
       if (typeof patch.autoFit === 'boolean') setAutoFit(patch.autoFit);
       if (patch.themeMode) setThemeMode(patch.themeMode);
-      if (patch.layoutStyle) setLayoutStyle(patch.layoutStyle);
+      if (patch.layoutStyle) setLayoutStyle(patch.layoutStyle as ExtendedTvLayoutStyle);
       if (patch.bottomStripMode) setBottomStripMode(patch.bottomStripMode);
       if (typeof patch.carouselIntervalSec === 'number') setCarouselIntervalSec(patch.carouselIntervalSec);
       if (patch.columnsCount) setColumnsCount(patch.columnsCount);
@@ -439,6 +454,9 @@ function TvMenuBoardInner() {
           const merged: TvSavedLayout = {
             ...DEFAULT_TV_LAYOUTS[tv],
             ...cloudLayout,
+            layoutStyle:
+              (cloudLayout.layoutStyle as ExtendedTvLayoutStyle | undefined) ||
+              (tv === '3' ? ('split_carousel' as TvLayoutStyle) : DEFAULT_TV_LAYOUTS[tv].layoutStyle),
             categories:
               Array.isArray(cloudLayout.categories) && cloudLayout.categories.length > 0
                 ? cloudLayout.categories
@@ -467,6 +485,8 @@ function TvMenuBoardInner() {
 
       const fallbackPublished: TvSavedLayout = {
         ...DEFAULT_TV_LAYOUTS[tv],
+        layoutStyle:
+          tv === '3' ? ('split_carousel' as TvLayoutStyle) : DEFAULT_TV_LAYOUTS[tv].layoutStyle,
         showWeatherCycle: tv === '2',
       };
       publishedLayoutRef.current = fallbackPublished;
@@ -489,6 +509,10 @@ function TvMenuBoardInner() {
   const discardPreviewChanges = () => {
     const base = publishedLayoutRef.current || {
       ...DEFAULT_TV_LAYOUTS[tvScreen],
+      layoutStyle:
+        tvScreen === '3'
+          ? ('split_carousel' as TvLayoutStyle)
+          : DEFAULT_TV_LAYOUTS[tvScreen].layoutStyle,
       showWeatherCycle: tvScreen === '2',
     };
     clearLocalTvDraft(tvScreen);
@@ -781,7 +805,7 @@ function TvMenuBoardInner() {
     }
     updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
     notify(
-      layoutStyle === 'carousel'
+      layoutStyle === 'carousel' || layoutStyle === 'split_carousel'
         ? 'Προστέθηκε στο Carousel (Preview)!'
         : 'Προστέθηκε κάρτα (Preview)!'
     );
@@ -859,6 +883,10 @@ function TvMenuBoardInner() {
   const resetCurrentScreen = () => {
     const fallback: TvSavedLayout = {
       ...DEFAULT_TV_LAYOUTS[tvScreen],
+      layoutStyle:
+        tvScreen === '3'
+          ? ('split_carousel' as TvLayoutStyle)
+          : DEFAULT_TV_LAYOUTS[tvScreen].layoutStyle,
       showWeatherCycle: tvScreen === '2',
     };
     clearLocalTvDraft(tvScreen);
@@ -923,6 +951,15 @@ function TvMenuBoardInner() {
       })
       .filter((sec) => sec.items.length > 0 || sec.customRows.length > 0 || sec.isTvOnly);
   }, [activeCategories, tvOnlyCategories, tvCustomItems, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
+
+  // Στο split_carousel η αριστερή στήλη γίνεται το καρουζέλ (αντί για τα κόμπο / πρώτη κατηγορία),
+  // ώστε δίπλα να συνεχίζουν οι υπόλοιπες κατηγορίες όπως στο TV 2.
+  const sectionsForGrid = useMemo(() => {
+    if (layoutStyle === 'split_carousel' && visibleSections.length > 1) {
+      return visibleSections.slice(1);
+    }
+    return visibleSections;
+  }, [layoutStyle, visibleSections]);
 
   const photoGridItems: TvPhotoGridItem[] = useMemo(() => {
     return visibleSections.flatMap((group) => [
@@ -999,7 +1036,8 @@ function TvMenuBoardInner() {
   }, [showcasePhotos, visibleSections, itemOverrides, getItemFields, menuItems]);
 
   useEffect(() => {
-    if (layoutStyle !== 'carousel' || carouselSlides.length <= 1) return;
+    const isCarouselActive = layoutStyle === 'carousel' || layoutStyle === 'split_carousel';
+    if (!isCarouselActive || carouselSlides.length <= 1) return;
     const ms = Math.max(2000, (carouselIntervalSec || 6) * 1000);
     const timer = setInterval(() => {
       setCarouselIdx((prev) => (prev + 1) % carouselSlides.length);
@@ -1038,7 +1076,7 @@ function TvMenuBoardInner() {
   }, [
     autoFit,
     fontScalePercent,
-    visibleSections,
+    sectionsForGrid,
     columnsCount,
     showStoreCard,
     showHeader,
@@ -1085,13 +1123,18 @@ function TvMenuBoardInner() {
     (c) => !activeCategories.some((ac) => ac.toUpperCase().trim() === c.toUpperCase().trim())
   );
   const productsWithImages = useMemo(() => menuItems.filter((m) => Boolean(m.image_path)), [menuItems]);
-  const gridColumnsClass = showStoreCard
-    ? 'columns-2'
-    : columnsCount === 1
-    ? 'columns-1 max-w-4xl mx-auto'
-    : columnsCount === 2
-    ? 'columns-2'
-    : 'columns-2 md:columns-3';
+  const gridColumnsClass =
+    layoutStyle === 'split_carousel'
+      ? showStoreCard
+        ? 'columns-1'
+        : 'columns-2'
+      : showStoreCard
+      ? 'columns-2'
+      : columnsCount === 1
+      ? 'columns-1 max-w-4xl mx-auto'
+      : columnsCount === 2
+      ? 'columns-2'
+      : 'columns-2 md:columns-3';
 
   const rootBgClass = isNightMode
     ? 'bg-gradient-to-b from-[#061121] via-[#09182e] to-[#06101f] text-white'
@@ -1099,6 +1142,163 @@ function TvMenuBoardInner() {
 
   const activeTagline =
     tvScreen === '2' ? copy.tagline2 : tvScreen === '3' ? copy.tagline3 : copy.tagline1;
+
+  const isFullCarousel = layoutStyle === 'carousel';
+  const isSplitCarousel = layoutStyle === 'split_carousel';
+
+  const renderCategorySections = (sectionsList: typeof visibleSections) =>
+    sectionsList.map((group) => {
+      const combinedRows = [
+        ...group.items.map((item) => {
+          const f = getItemFields(item);
+          return {
+            id: String(item.id),
+            title: f.title,
+            desc: f.desc,
+            price: f.price,
+            strikePrice: f.strikePrice,
+            badge: f.badge,
+            isAvailable: f.isAvailable,
+            comboNumber: f.comboNumber,
+          };
+        }),
+        ...group.customRows,
+      ];
+
+      return (
+        <section
+          key={group.key}
+          className={`break-inside-avoid rounded-xl border overflow-hidden ${
+            isNightMode
+              ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
+              : group.isExtraCharge
+              ? 'bg-[#f8fcff] backdrop-blur-xs border-[#1976d2]/60 shadow-[0_4px_14px_rgba(21,101,192,0.09)]'
+              : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.06)]'
+          }`}
+        >
+          {showCategoryTitles && (
+            <div
+              className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 ${
+                isNightMode
+                  ? 'bg-[#102b4f] border-amber-300/30'
+                  : group.isExtraCharge
+                  ? 'bg-[#e3f2fd] border-[#1565c0]'
+                  : 'bg-[#f0f8ff] border-[#1e88e5]/70'
+              }`}
+            >
+              <h2
+                className={`text-[0.76em] font-black uppercase tracking-wider ${
+                  isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
+                }`}
+              >
+                {group.title}
+              </h2>
+              {group.isExtraCharge && (
+                <span
+                  className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded ${
+                    isNightMode
+                      ? 'bg-amber-300 text-[#07192c]'
+                      : 'bg-[#1565c0] text-white'
+                  }`}
+                >
+                  + ADD-ON
+                </span>
+              )}
+            </div>
+          )}
+          <div
+            className={`divide-y ${
+              isNightMode ? 'divide-white/10' : 'divide-[#eaf4fc]'
+            }`}
+          >
+            {combinedRows.length === 0 ? (
+              <div className="py-1.5 px-2.5 text-[0.72em] opacity-60">
+                Πρόσθεσε στοιχεία από το panel (E → Προϊόντα & Badge).
+              </div>
+            ) : (
+              combinedRows.map((row, rowIdx) => {
+                const zebraClass = isNightMode
+                  ? rowIdx % 2 === 1
+                    ? 'bg-white/[0.04]'
+                    : ''
+                  : '';
+                const hoverClass = isNightMode
+                  ? 'hover:bg-white/[0.08]'
+                  : 'hover:bg-[#f4faff]';
+
+                const formattedPrice =
+                  group.isExtraCharge && row.price > 0
+                    ? `+${row.price} DKK`
+                    : `${row.price} DKK`;
+
+                return (
+                  <div
+                    key={row.id}
+                    className={`py-0.5 px-2 flex items-center justify-between gap-2 transition-colors ${zebraClass} ${
+                      !row.isAvailable ? 'opacity-45' : hoverClass
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      {row.badge !== 'NONE' && (
+                        <div className="leading-none">
+                          {renderTopBadgeTag(row.badge, isNightMode)}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3
+                          className={`text-[0.92em] font-black leading-[1.15] ${
+                            isNightMode ? 'text-white' : 'text-[#0c2d48]'
+                          }`}
+                        >
+                          {typeof row.comboNumber === 'number' && (
+                            <span
+                              className={`mr-1.5 font-black ${
+                                isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                              }`}
+                            >
+                              {row.comboNumber}.
+                            </span>
+                          )}
+                          {row.title}
+                        </h3>
+                        {!row.isAvailable && (
+                          <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200">
+                            {copy.soldOutLabel}
+                          </span>
+                        )}
+                      </div>
+                      {showDescriptions && row.desc && (
+                        <p
+                          className={`text-[0.66em] font-bold leading-[1.12] mt-0.5 ${
+                            isNightMode ? 'text-sky-100/80' : 'text-[#133b5c]'
+                          }`}
+                        >
+                          {row.desc}
+                        </p>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right flex items-center gap-1.5">
+                      {row.strikePrice !== null && (
+                        <span className="text-[0.78em] font-bold line-through whitespace-nowrap text-slate-400">
+                          {row.strikePrice} DKK
+                        </span>
+                      )}
+                      <span
+                        className={`text-[0.92em] font-black whitespace-nowrap ${
+                          isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
+                        }`}
+                      >
+                        {formattedPrice}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+      );
+    });
 
   return (
     <div
@@ -1118,7 +1318,7 @@ function TvMenuBoardInner() {
         }
       `}</style>
 
-      {!isNightMode && layoutStyle !== 'carousel' && (
+      {!isNightMode && !isFullCarousel && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-sky-300/25 blur-3xl" />
           <div className="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full bg-blue-400/15 blur-3xl" />
@@ -1211,7 +1411,7 @@ function TvMenuBoardInner() {
             fontScalePercent,
             autoFit,
             themeMode,
-            layoutStyle,
+            layoutStyle: layoutStyle as TvLayoutStyle,
             bottomStripMode,
             carouselIntervalSec,
             columnsCount,
@@ -1256,7 +1456,7 @@ function TvMenuBoardInner() {
         </div>
       )}
 
-      {showHeader && layoutStyle !== 'carousel' && (
+      {showHeader && !isFullCarousel && (
         <header
           className={`relative z-10 border-b px-4 xl:px-7 py-0.5 shadow-xs shrink-0 ${
             isNightMode
@@ -1323,7 +1523,7 @@ function TvMenuBoardInner() {
         </header>
       )}
 
-      {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && layoutStyle !== 'carousel' && (
+      {showAlertBanner && alertBannerText && alertBannerText.trim() !== '' && !isFullCarousel && (
         <div className="relative z-20 max-w-[1880px] w-full mx-auto px-3 xl:px-5 pt-1.5 shrink-0">
           <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-[#081d33] border-2 border-amber-500 rounded-xl px-4 py-1.5 shadow-md flex items-center justify-center gap-2 text-center">
             <span className="text-base leading-none">⚡</span>
@@ -1337,7 +1537,7 @@ function TvMenuBoardInner() {
       <main
         style={{ fontSize: `${computedAutoScale}rem` }}
         className={`relative z-10 flex-1 min-h-0 overflow-hidden ${
-          layoutStyle === 'carousel'
+          isFullCarousel
             ? 'w-full p-0'
             : 'max-w-[1880px] w-full mx-auto px-2.5 xl:px-4 pt-1 pb-2'
         }`}
@@ -1350,7 +1550,7 @@ function TvMenuBoardInner() {
           >
             {copy.loading}
           </div>
-        ) : layoutStyle === 'carousel' ? (
+        ) : isFullCarousel ? (
           <TvCarouselView
             slides={carouselSlides}
             activeIndex={carouselIdx}
@@ -1377,6 +1577,74 @@ function TvMenuBoardInner() {
               soldOutLabel={copy.soldOutLabel}
             />
           </div>
+        ) : isSplitCarousel ? (
+          <div ref={menuGridRef} className="grid grid-cols-12 gap-2.5 xl:gap-3 h-full items-stretch">
+            {/* Αριστερό πλαίσιο: Καρουζέλ στη θέση των κόμπο */}
+            <div
+              className={`col-span-4 rounded-xl border overflow-hidden flex flex-col min-h-0 ${
+                isNightMode
+                  ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
+                  : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.08)]'
+              }`}
+            >
+              {showCategoryTitles && (
+                <div
+                  className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 shrink-0 ${
+                    isNightMode
+                      ? 'bg-[#102b4f] border-amber-300/30'
+                      : 'bg-[#f0f8ff] border-[#1e88e5]/70'
+                  }`}
+                >
+                  <h2
+                    className={`text-[0.76em] font-black uppercase tracking-wider ${
+                      isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
+                    }`}
+                  >
+                    CAROUSEL
+                  </h2>
+                </div>
+              )}
+              <div className="flex-1 min-h-0">
+                <TvCarouselView
+                  slides={carouselSlides}
+                  activeIndex={carouselIdx}
+                  editorOpen={editorOpen}
+                  onToggleEditor={() => setEditorOpen((p) => !p)}
+                  onPrev={() =>
+                    setCarouselIdx(
+                      (prev) => (prev - 1 + carouselSlides.length) % Math.max(1, carouselSlides.length)
+                    )
+                  }
+                  onNext={() =>
+                    setCarouselIdx((prev) => (prev + 1) % Math.max(1, carouselSlides.length))
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Μεσαία στήλη: Υπόλοιπες κατηγορίες μενού */}
+            <div
+              className={`${
+                showStoreCard ? 'col-span-5' : 'col-span-8'
+              } ${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5 overflow-y-auto pr-0.5`}
+            >
+              {renderCategorySections(sectionsForGrid)}
+            </div>
+
+            {/* Δεξιά στήλη: Ωράριο & QR */}
+            {showStoreCard && (
+              <div className="col-span-3 flex flex-col">
+                <TvStoreSidebar
+                  hoursCardTitle={copy.hoursCardTitle}
+                  formattedHoursRows={formattedHoursRows}
+                  qrTitle={copy.qrTitle}
+                  qrSubtitle={copy.qrSubtitle}
+                  qrImageUrl={qrImageUrl}
+                  isNightMode={isNightMode}
+                />
+              </div>
+            )}
+          </div>
         ) : (
           <div ref={menuGridRef} className="flex flex-col justify-between h-full">
             <div className={showStoreCard ? 'grid grid-cols-12 gap-2.5 xl:gap-3 items-start' : ''}>
@@ -1387,158 +1655,7 @@ function TvMenuBoardInner() {
                     : `${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`
                 }
               >
-                {visibleSections.map((group) => {
-                  const combinedRows = [
-                    ...group.items.map((item) => {
-                      const f = getItemFields(item);
-                      return {
-                        id: String(item.id),
-                        title: f.title,
-                        desc: f.desc,
-                        price: f.price,
-                        strikePrice: f.strikePrice,
-                        badge: f.badge,
-                        isAvailable: f.isAvailable,
-                        comboNumber: f.comboNumber,
-                      };
-                    }),
-                    ...group.customRows,
-                  ];
-
-                  return (
-                    <section
-                      key={group.key}
-                      className={`break-inside-avoid rounded-xl border overflow-hidden ${
-                        isNightMode
-                          ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
-                          : group.isExtraCharge
-                          ? 'bg-[#f8fcff] backdrop-blur-xs border-[#1976d2]/60 shadow-[0_4px_14px_rgba(21,101,192,0.09)]'
-                          : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.06)]'
-                      }`}
-                    >
-                      {showCategoryTitles && (
-                        <div
-                          className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 ${
-                            isNightMode
-                              ? 'bg-[#102b4f] border-amber-300/30'
-                              : group.isExtraCharge
-                              ? 'bg-[#e3f2fd] border-[#1565c0]'
-                              : 'bg-[#f0f8ff] border-[#1e88e5]/70'
-                          }`}
-                        >
-                          <h2
-                            className={`text-[0.76em] font-black uppercase tracking-wider ${
-                              isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
-                            }`}
-                          >
-                            {group.title}
-                          </h2>
-                          {group.isExtraCharge && (
-                            <span
-                              className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded ${
-                                isNightMode
-                                  ? 'bg-amber-300 text-[#07192c]'
-                                  : 'bg-[#1565c0] text-white'
-                              }`}
-                            >
-                              + ADD-ON
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      <div
-                        className={`divide-y ${
-                          isNightMode ? 'divide-white/10' : 'divide-[#eaf4fc]'
-                        }`}
-                      >
-                        {combinedRows.length === 0 ? (
-                          <div className="py-1.5 px-2.5 text-[0.72em] opacity-60">
-                            Πρόσθεσε στοιχεία από το panel (E → Προϊόντα & Badge).
-                          </div>
-                        ) : (
-                          combinedRows.map((row, rowIdx) => {
-                            const zebraClass = isNightMode
-                              ? rowIdx % 2 === 1
-                                ? 'bg-white/[0.04]'
-                                : ''
-                              : '';
-                            const hoverClass = isNightMode
-                              ? 'hover:bg-white/[0.08]'
-                              : 'hover:bg-[#f4faff]';
-
-                            const formattedPrice =
-                              group.isExtraCharge && row.price > 0
-                                ? `+${row.price} DKK`
-                                : `${row.price} DKK`;
-
-                            return (
-                              <div
-                                key={row.id}
-                                className={`py-0.5 px-2 flex items-center justify-between gap-2 transition-colors ${zebraClass} ${
-                                  !row.isAvailable ? 'opacity-45' : hoverClass
-                                }`}
-                              >
-                                <div className="min-w-0 flex-1">
-                                  {row.badge !== 'NONE' && (
-                                    <div className="leading-none">
-                                      {renderTopBadgeTag(row.badge, isNightMode)}
-                                    </div>
-                                  )}
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <h3
-                                      className={`text-[0.92em] font-black leading-[1.15] ${
-                                        isNightMode ? 'text-white' : 'text-[#0c2d48]'
-                                      }`}
-                                    >
-                                      {typeof row.comboNumber === 'number' && (
-                                        <span
-                                          className={`mr-1.5 font-black ${
-                                            isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
-                                          }`}
-                                        >
-                                          {row.comboNumber}.
-                                        </span>
-                                      )}
-                                      {row.title}
-                                    </h3>
-                                    {!row.isAvailable && (
-                                      <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200">
-                                        {copy.soldOutLabel}
-                                      </span>
-                                    )}
-                                  </div>
-                                  {showDescriptions && row.desc && (
-                                    <p
-                                      className={`text-[0.66em] font-bold leading-[1.12] mt-0.5 ${
-                                        isNightMode ? 'text-sky-100/80' : 'text-[#133b5c]'
-                                      }`}
-                                    >
-                                      {row.desc}
-                                    </p>
-                                  )}
-                                </div>
-                                <div className="shrink-0 text-right flex items-center gap-1.5">
-                                  {row.strikePrice !== null && (
-                                    <span className="text-[0.78em] font-bold line-through whitespace-nowrap text-slate-400">
-                                      {row.strikePrice} DKK
-                                    </span>
-                                  )}
-                                  <span
-                                    className={`text-[0.92em] font-black whitespace-nowrap ${
-                                      isNightMode ? 'text-amber-300' : 'text-[#1565c0]'
-                                    }`}
-                                  >
-                                    {formattedPrice}
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
-                    </section>
-                  );
-                })}
+                {renderCategorySections(visibleSections)}
               </div>
 
               {showStoreCard && (
@@ -1582,7 +1699,7 @@ function TvMenuBoardInner() {
           ))}
       </main>
 
-      {showBottomBar && layoutStyle !== 'carousel' && (
+      {showBottomBar && !isFullCarousel && (
         <footer
           className={`relative z-30 shrink-0 border-t px-4 xl:px-7 py-1.5 shadow-[0_-4px_16px_rgba(13,59,102,0.18)] ${
             isNightMode
