@@ -1,5 +1,6 @@
 'use client';
 import React from "react";
+import LoyaltyOverviewCard from "./LoyaltyOverviewCard";
 
 interface HistoryStatsPanelProps {
   orders: any[];
@@ -232,6 +233,9 @@ export default function HistoryStatsPanel({
           )}
         </div>
       </div>
+
+      {/* Σύνοψη Μελών & Wallet Cashback */}
+      <LoyaltyOverviewCard />
     </div>
   );
 }
