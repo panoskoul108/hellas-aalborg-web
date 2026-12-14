@@ -108,7 +108,7 @@ export default function TvStoreSidebar({
                 😊
               </span>
               <span className="text-[10px] font-black uppercase tracking-wider text-[#0f4c81] truncate">
-                Smiley · Kontrol
+                Smiley
               </span>
             </div>
             <p className="text-[10px] font-bold text-[#133b5c] mt-0.5 leading-tight">
@@ -122,7 +122,7 @@ export default function TvStoreSidebar({
           <div className="bg-white p-1 rounded-lg border border-[#bbdefb] shrink-0">
             <img
               src={smileyQrImageUrl}
-              alt="Smiley Kontrolrapport QR"
+              alt="Smiley QR"
               className="w-14 h-14 lg:w-16 lg:h-16 object-contain"
             />
           </div>
