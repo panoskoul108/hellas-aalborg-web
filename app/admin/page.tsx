@@ -436,6 +436,21 @@ export default function AdminDashboard() {
 
             <div className="flex md:hidden items-center gap-1.5 relative">
               <button
+                onClick={handleTogglePushNotifications}
+                disabled={pushLoading}
+                className={`flex items-center justify-center px-2 h-8 rounded-lg text-[9px] font-black uppercase border transition-colors ${
+                  pushStatus === 'enabled'
+                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                    : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                }`}
+                title="Push Ειδοποιήσεις Κινητού"
+              >
+                {pushLoading ? '...' : pushStatus === 'enabled' ? '🔔 ON' : '🔔 PUSH'}
+              </button>
+              <button onClick={playSound} className="flex items-center justify-center bg-slate-800 text-gray-300 border border-slate-600 w-8 h-8 rounded-lg hover:bg-slate-700 transition-colors text-sm" title="Δοκιμή Ήχου">
+                🔊
+              </button>
+              <button
                 onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(null); }}
                 className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-sm"
                 title="Μηνύματα"
@@ -450,6 +465,9 @@ export default function AdminDashboard() {
               <button onClick={fetchOrders} className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/30 text-sm" title="Ανανέωση">
                 🔄
               </button>
+              <button onClick={() => { setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }} className="text-[9px] text-orange-400 bg-orange-500/10 border border-orange-500/30 font-black uppercase px-2.5 h-8 rounded-lg">
+                🔒
+              </button>
               <button
                 type="button"
                 onClick={() => setMoreMenuOpen(prev => !prev)}
@@ -460,29 +478,20 @@ export default function AdminDashboard() {
               </button>
 
               {moreMenuOpen && (
-                <div className="absolute right-0 top-10 w-48 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-xs font-bold">
+                <div className="absolute right-0 top-10 w-52 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-xs font-bold">
                   <button
                     type="button"
-                    onClick={() => { setMoreMenuOpen(false); handleTogglePushNotifications(); }}
-                    disabled={pushLoading}
-                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-amber-300 flex justify-between items-center"
+                    onClick={() => { setMoreMenuOpen(false); setActiveTab('history'); }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-[#38BDF8]"
                   >
-                    <span>🔔 Push Κινητού</span>
-                    <span className="text-[10px]">{pushStatus === 'enabled' ? 'ON' : 'OFF'}</span>
+                    📜 Ιστορικό & Ζ
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setMoreMenuOpen(false); playSound(); }}
-                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-gray-200"
+                    onClick={() => { setMoreMenuOpen(false); setActiveTab('history'); }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-amber-300"
                   >
-                    🔊 Δοκιμή Ήχου
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setMoreMenuOpen(false); setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }}
-                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-orange-400"
-                  >
-                    🔒 Κλείδωμα
+                    🎁 Loyalty & Μέλη
                   </button>
                 </div>
               )}
@@ -512,6 +521,26 @@ export default function AdminDashboard() {
 
           <div className="hidden md:flex items-center gap-2 md:gap-3 flex-wrap justify-center relative">
             <button
+              onClick={handleTogglePushNotifications}
+              disabled={pushLoading}
+              className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border shadow-sm ${
+                pushStatus === 'enabled'
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/25'
+                  : 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+              }`}
+              title="Ενεργοποίηση / Απενεργοποίηση Push Ειδοποιήσεων Κινητού"
+            >
+              <span>🔔</span>
+              <span>
+                {pushLoading
+                  ? 'PUSH...'
+                  : pushStatus === 'enabled'
+                  ? 'PUSH ON'
+                  : 'PUSH ΚΙΝΗΤΟΥ'}
+              </span>
+            </button>
+
+            <button
               onClick={toggleStoreStatus}
               className={`hidden lg:flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border shadow-sm ${
                 isStoreOpen
@@ -526,6 +555,10 @@ export default function AdminDashboard() {
             <Link href="/admin/products" className="hidden lg:flex items-center gap-1.5 bg-purple-600/20 text-purple-400 border border-purple-500/30 hover:bg-purple-600/30 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase shadow-sm transition-colors">
               📋 ΚΑΤΑΛΟΓΟΣ
             </Link>
+
+            <button onClick={playSound} className="hidden sm:flex items-center justify-center bg-slate-800 text-gray-300 border border-slate-600 w-10 h-10 rounded-xl hover:bg-slate-700 transition-colors shadow-sm" title="Δοκιμή Ήχου Παραγγελίας">
+              🔊
+            </button>
 
             <button
               onClick={() => { setIsChatPanelOpen(true); setActiveChatOrderId(null); }}
@@ -544,11 +577,17 @@ export default function AdminDashboard() {
               🔄
             </button>
 
+            <div className="h-6 w-px bg-slate-700 hidden sm:block mx-1"></div>
+
+            <button onClick={() => { setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }} className="text-[10px] text-orange-400 hover:text-white bg-orange-500/10 hover:bg-orange-500/30 border border-orange-500/30 font-black uppercase px-6 py-2.5 rounded-xl transition-colors shadow-sm">
+              ΚΛΕΙΔΩΜΑ
+            </button>
+
             <button
               type="button"
               onClick={() => setMoreMenuOpen(prev => !prev)}
               className="flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 text-gray-200 border border-slate-600 hover:bg-slate-700 text-lg font-black shadow-sm transition-colors"
-              title="Περισσότερες ενέργειες"
+              title="Ιστορικό & Loyalty"
             >
               ⋮
             </button>
@@ -557,26 +596,17 @@ export default function AdminDashboard() {
               <div className="absolute right-0 top-12 w-52 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 flex flex-col gap-1 text-xs font-bold">
                 <button
                   type="button"
-                  onClick={() => { setMoreMenuOpen(false); handleTogglePushNotifications(); }}
-                  disabled={pushLoading}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-amber-300 flex justify-between items-center"
+                  onClick={() => { setMoreMenuOpen(false); setActiveTab('history'); }}
+                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-[#38BDF8]"
                 >
-                  <span>🔔 Push Κινητού</span>
-                  <span className="text-[10px] uppercase">{pushLoading ? '...' : pushStatus === 'enabled' ? 'ON' : 'OFF'}</span>
+                  📜 Ιστορικό & Ζ
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMoreMenuOpen(false); playSound(); }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-gray-200"
+                  onClick={() => { setMoreMenuOpen(false); setActiveTab('history'); }}
+                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-amber-300"
                 >
-                  🔊 Δοκιμή Ήχου
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setMoreMenuOpen(false); setAudioUnlocked(false); setEnteredPin(''); sessionStorage.removeItem('admin_unlocked'); }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-orange-400"
-                >
-                  🔒 Κλείδωμα
+                  🎁 Loyalty & Μέλη
                 </button>
               </div>
             )}
