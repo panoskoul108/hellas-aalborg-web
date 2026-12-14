@@ -472,7 +472,7 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={() => setMoreMenuOpen(prev => !prev)}
                 className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-800 text-gray-200 border border-slate-600 text-sm font-black"
-                title="Περισσότερα"
+                title="Ιστορικό & Loyalty"
               >
                 ⋮
               </button>
@@ -482,7 +482,9 @@ export default function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => { setMoreMenuOpen(false); setActiveTab('history'); }}
-                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-[#38BDF8]"
+                    className={`w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 ${
+                      activeTab === 'history' ? 'bg-slate-800 text-[#38BDF8]' : 'text-[#38BDF8]'
+                    }`}
                   >
                     📜 Ιστορικό & Ζ
                   </button>
@@ -498,22 +500,16 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="w-full md:w-auto grid grid-cols-3 md:flex bg-slate-900/80 rounded-xl p-1 border border-slate-700/50 shadow-inner">
+          <div className="w-full md:w-auto grid grid-cols-2 md:flex bg-slate-900/80 rounded-xl p-1 border border-slate-700/50 shadow-inner">
             <button
               onClick={() => setActiveTab('live')}
-              className={`px-2 md:px-6 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black uppercase transition-all duration-300 ${activeTab === 'live' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+              className={`px-3 md:px-6 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black uppercase transition-all duration-300 ${activeTab === 'live' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
             >
               LIVE ΤΑΜΕΙΟ
             </button>
             <button
-              onClick={() => setActiveTab('history')}
-              className={`px-2 md:px-6 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black uppercase transition-all duration-300 ${activeTab === 'history' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
-            >
-              ΙΣΤΟΡΙΚΟ & Z
-            </button>
-            <button
               onClick={() => setActiveTab('settings')}
-              className={`px-2 md:px-6 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black uppercase transition-all duration-300 ${activeTab === 'settings' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+              className={`px-3 md:px-6 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black uppercase transition-all duration-300 ${activeTab === 'settings' ? 'bg-[#38BDF8] text-[#0B1120] shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
             >
               ΡΥΘΜΙΣΕΙΣ
             </button>
@@ -586,7 +582,11 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => setMoreMenuOpen(prev => !prev)}
-              className="flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 text-gray-200 border border-slate-600 hover:bg-slate-700 text-lg font-black shadow-sm transition-colors"
+              className={`flex items-center justify-center w-10 h-10 rounded-xl border text-lg font-black shadow-sm transition-colors ${
+                activeTab === 'history'
+                  ? 'bg-[#38BDF8] text-[#0B1120] border-[#38BDF8]'
+                  : 'bg-slate-800 text-gray-200 border-slate-600 hover:bg-slate-700'
+              }`}
               title="Ιστορικό & Loyalty"
             >
               ⋮
