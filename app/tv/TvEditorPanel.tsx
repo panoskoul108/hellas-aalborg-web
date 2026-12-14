@@ -1,5 +1,5 @@
 'use client';
- 
+
 import React, { useState } from 'react';
 import {
   TvKey,
@@ -24,6 +24,7 @@ interface TvEditorPanelProps {
   dragModeEnabled: boolean;
   onToggleDragMode: () => void;
   onSaveCloud: () => void;
+  onDiscardPreview?: () => void;
   isSavingCloud: boolean;
   hasUnsavedChanges: boolean;
   onSyncNow: () => void;
@@ -103,6 +104,7 @@ export default function TvEditorPanel({
   dragModeEnabled,
   onToggleDragMode,
   onSaveCloud,
+  onDiscardPreview,
   isSavingCloud,
   hasUnsavedChanges,
   onSyncNow,
@@ -160,7 +162,7 @@ export default function TvEditorPanel({
     ? itemOverrides[String(activeProduct.id)] || {}
     : {};
 
-  const currentLayoutStyle: TvLayoutStyle = layoutSettings.layoutStyle || 'list';
+  const currentLayoutStyle = layoutSettings.layoutStyle as TvLayoutStyle | 'split_carousel';
 
   const handleAddTvOnly = () => {
     const trimmed = newTvCategoryName.trim();
@@ -230,6 +232,12 @@ export default function TvEditorPanel({
               LIVE TV EDITOR
             </span>
 
+            {hasUnsavedChanges && (
+              <span className="text-[11px] font-black uppercase tracking-wider text-[#081d33] bg-amber-400 border border-amber-300 px-2.5 py-1 rounded">
+                👁️ PREVIEW
+              </span>
+            )}
+
             <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-lg">
               {(['1', '2', '3'] as TvKey[]).map((k) => (
                 <button
@@ -274,7 +282,7 @@ export default function TvEditorPanel({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onToggleDragMode}
@@ -287,21 +295,31 @@ export default function TvEditorPanel({
               {dragModeEnabled ? '✋ Drag & Resize: ΕΝΕΡΓΟ' : '✋ Drag & Resize'}
             </button>
 
+            {hasUnsavedChanges && onDiscardPreview && (
+              <button
+                type="button"
+                onClick={onDiscardPreview}
+                className="px-2.5 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 text-xs font-extrabold border border-amber-300/40 transition-colors"
+              >
+                Ακύρωση Preview
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onSaveCloud}
               disabled={isSavingCloud}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-colors shadow-md ${
                 hasUnsavedChanges
-                  ? 'bg-emerald-500 hover:bg-emerald-400 text-[#07192c]'
+                  ? 'bg-amber-400 hover:bg-amber-300 text-[#07192c]'
                   : 'bg-emerald-600/80 hover:bg-emerald-500 text-white'
               }`}
             >
               {isSavingCloud
-                ? 'Αποθήκευση...'
+                ? 'Δημοσίευση...'
                 : hasUnsavedChanges
-                ? '💾 Αποθήκευση Μόνιμα*'
-                : '💾 Αποθηκευμένο'}
+                ? '🚀 Δημοσίευση*'
+                : '✓ Δημοσιευμένο'}
             </button>
 
             <button
@@ -334,7 +352,7 @@ export default function TvEditorPanel({
           <div className="flex flex-col gap-2.5 bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-sky-200">
-                Κατηγορίες στην TV {tvScreen} (αποθηκεύονται αυτόματα):
+                Κατηγορίες στην TV {tvScreen} (αλλαγές σε preview μέχρι τη δημοσίευση):
               </span>
               <select
                 defaultValue=""
@@ -909,6 +927,7 @@ export default function TvEditorPanel({
                     { id: 'list', label: '📋 Λίστα Κατηγοριών' },
                     { id: 'photo_grid', label: '📸 Photo Grid (4×2)' },
                     { id: 'carousel', label: '🎞️ Full Carousel' },
+                    { id: 'split_carousel', label: '🧩 Split Carousel' },
                   ] as const
                 ).map((ls) => (
                   <button
@@ -980,7 +999,7 @@ export default function TvEditorPanel({
                 </div>
               )}
 
-              {currentLayoutStyle === 'carousel' && (
+              {(currentLayoutStyle === 'carousel' || currentLayoutStyle === 'split_carousel') && (
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-amber-200">Carousel (δ):</span>
                   {[4, 6, 8, 10].map((sec) => (
@@ -1000,7 +1019,7 @@ export default function TvEditorPanel({
                 </div>
               )}
 
-              {currentLayoutStyle === 'list' && (
+              {(currentLayoutStyle === 'list' || currentLayoutStyle === 'split_carousel') && (
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-sky-200">Στήλες:</span>
                   {([1, 2, 3] as const).map((cols) => (
