@@ -74,10 +74,10 @@ type ActivePointerInteraction =
 type ExtendedTvLayoutStyle = TvLayoutStyle | 'split_carousel';
 
 const DEFAULT_WIDGET_LAYOUTS: WidgetLayoutsMap = {
-  carousel: { xPercent: 2, yPercent: 4, widthPx: 420, heightPx: 300 },
-  hours: { xPercent: 76, yPercent: 4, widthPx: 300, heightPx: 250 },
-  qrTakeaway: { xPercent: 76, yPercent: 42, widthPx: 300, heightPx: 210 },
-  qrSmiley: { xPercent: 76, yPercent: 73, widthPx: 300, heightPx: 125 },
+  carousel: { xPercent: 2, yPercent: 4, widthPx: 440, heightPx: 540 },
+  hours: { xPercent: 76, yPercent: 3, widthPx: 310, heightPx: 265 },
+  qrTakeaway: { xPercent: 76, yPercent: 42, widthPx: 310, heightPx: 225 },
+  qrSmiley: { xPercent: 76, yPercent: 75, widthPx: 310, heightPx: 115 },
 };
 
 function normalizeWidgetLayouts(raw: any): WidgetLayoutsMap {
@@ -908,12 +908,12 @@ function TvMenuBoardInner() {
       const rect = canvasRef.current.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const clampedX = Math.max(
-        1,
+        0,
         Math.min(88, Math.round(((e.clientX - rect.left) / rect.width) * 100))
       );
       const clampedY = Math.max(
-        2,
-        Math.min(85, Math.round(((e.clientY - rect.top) / rect.height) * 100))
+        0,
+        Math.min(88, Math.round(((e.clientY - rect.top) / rect.height) * 100))
       );
 
       setShowcasePhotos((prev) => {
@@ -951,11 +951,11 @@ function TvMenuBoardInner() {
       if (rect.width <= 0 || rect.height <= 0) return;
       const clampedX = Math.max(
         0,
-        Math.min(86, Math.round(((e.clientX - rect.left) / rect.width) * 100))
+        Math.min(88, Math.round(((e.clientX - rect.left) / rect.width) * 100))
       );
       const clampedY = Math.max(
         0,
-        Math.min(86, Math.round(((e.clientY - rect.top) / rect.height) * 100))
+        Math.min(88, Math.round(((e.clientY - rect.top) / rect.height) * 100))
       );
 
       setWidgetLayouts((prev) => {
@@ -980,8 +980,8 @@ function TvMenuBoardInner() {
     if (interaction.type === 'resize_widget') {
       const dx = e.clientX - interaction.startX;
       const dy = e.clientY - interaction.startY;
-      const nextWidth = Math.max(180, Math.min(900, Math.round(interaction.startWidth + dx)));
-      const nextHeight = Math.max(100, Math.min(720, Math.round(interaction.startHeight + dy)));
+      const nextWidth = Math.max(180, Math.min(920, Math.round(interaction.startWidth + dx)));
+      const nextHeight = Math.max(100, Math.min(760, Math.round(interaction.startHeight + dy)));
 
       setWidgetLayouts((prev) => {
         const updated: WidgetLayoutsMap = {
@@ -1264,7 +1264,6 @@ function TvMenuBoardInner() {
 
   const renderDraggableWidgetBox = (
     widgetKey: WidgetKey,
-    label: string,
     children: React.ReactNode
   ) => {
     const box = widgetLayouts[widgetKey] || DEFAULT_WIDGET_LAYOUTS[widgetKey];
@@ -1292,12 +1291,6 @@ function TvMenuBoardInner() {
             : 'shadow-lg'
         } ${activeResize ? 'ring-sky-400' : ''}`}
       >
-        {dragModeEnabled && (
-          <div className="pointer-events-none absolute top-1.5 left-1.5 z-40 bg-amber-400 text-[#07192c] text-[9px] font-black uppercase px-2 py-0.5 rounded shadow">
-            ✋ {label}
-          </div>
-        )}
-
         <div className="w-full h-full min-h-0">{children}</div>
 
         {dragModeEnabled && (
@@ -1315,8 +1308,8 @@ function TvMenuBoardInner() {
                 startHeight: box.heightPx,
               });
             }}
-            title={`Αλλαγή μεγέθους (${label})`}
-            className="absolute bottom-1 right-1 z-40 w-5 h-5 rounded bg-amber-400 text-[#07192c] font-black text-[11px] flex items-center justify-center cursor-nwse-resize shadow"
+            title="Αλλαγή μεγέθους"
+            className="absolute bottom-1.5 right-1.5 z-40 w-5 h-5 rounded bg-amber-400/90 text-[#07192c] font-black text-[11px] flex items-center justify-center cursor-nwse-resize shadow"
           >
             ↘
           </button>
@@ -1746,23 +1739,6 @@ function TvMenuBoardInner() {
                     : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.08)]'
                 }`}
               >
-                {showCategoryTitles && (
-                  <div
-                    className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 shrink-0 ${
-                      isNightMode
-                        ? 'bg-[#102b4f] border-amber-300/30'
-                        : 'bg-[#f0f8ff] border-[#1e88e5]/70'
-                    }`}
-                  >
-                    <h2
-                      className={`text-[0.76em] font-black uppercase tracking-wider ${
-                        isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
-                      }`}
-                    >
-                      CAROUSEL
-                    </h2>
-                  </div>
-                )}
                 <div className="flex-1 min-h-0">
                   <TvCarouselView
                     slides={carouselSlides}
@@ -1843,11 +1819,11 @@ function TvMenuBoardInner() {
           </div>
         )}
 
-        {/* Drag & Resize Widgets (Καρουζέλ, Ωράριο, QR Takeaway, Smiley QR) */}
+        {/* Drag & Resize Widgets με κανονική εμφάνιση */}
         {dragModeEnabled && (
           <>
             {hasCarouselWidgets &&
-              renderDraggableWidgetBox('carousel', 'Καρουζέλ', (
+              renderDraggableWidgetBox('carousel', (
                 <div className="w-full h-full bg-black">
                   <TvCarouselView
                     slides={carouselSlides}
@@ -1868,18 +1844,18 @@ function TvMenuBoardInner() {
               ))}
 
             {showStoreCard &&
-              renderDraggableWidgetBox('hours', 'Ωράριο', (
+              renderDraggableWidgetBox('hours', (
                 <div className={`w-full h-full rounded-xl p-2.5 border overflow-auto ${asideThemeClass}`}>
                   <div className="border-b border-white/25 pb-1 mb-1">
-                    <h2 className="text-xs font-black uppercase tracking-wider text-white">
+                    <h2 className="text-xs lg:text-sm font-black uppercase tracking-wider text-white">
                       {copy.hoursCardTitle}
                     </h2>
                   </div>
-                  <ul className="space-y-0.5 text-xs">
+                  <ul className="space-y-0.5 text-xs lg:text-sm">
                     {formattedHoursRows.map((row) => (
                       <li
                         key={row.id}
-                        className={`flex items-center justify-between gap-2 py-0.5 px-1.5 rounded ${
+                        className={`flex items-center justify-between gap-2 border-b border-white/10 last:border-b-0 py-0.5 px-1.5 rounded ${
                           row.isToday
                             ? isNightMode
                               ? 'bg-amber-400/20 font-black text-amber-200'
@@ -1887,8 +1863,20 @@ function TvMenuBoardInner() {
                             : 'font-semibold text-sky-100'
                         }`}
                       >
-                        <span>{row.dayLabel}</span>
-                        <span className="whitespace-nowrap">{row.timeLabel}</span>
+                        <span className={row.isToday ? 'font-black text-white' : 'text-sky-100'}>
+                          {row.dayLabel}
+                        </span>
+                        <span
+                          className={`whitespace-nowrap ${
+                            row.isToday
+                              ? 'font-black text-amber-300'
+                              : row.isClosed
+                              ? 'font-extrabold text-amber-200'
+                              : 'font-bold text-white'
+                          }`}
+                        >
+                          {row.timeLabel}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -1896,26 +1884,31 @@ function TvMenuBoardInner() {
               ))}
 
             {showStoreCard &&
-              renderDraggableWidgetBox('qrTakeaway', 'QR Takeaway', (
-                <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex flex-col items-center justify-center text-center">
+              renderDraggableWidgetBox('qrTakeaway', (
+                <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex flex-col items-center justify-center text-center shadow-md">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#1565c0] mb-1">
                     {copy.qrTitle}
                   </span>
-                  <img
-                    src={qrImageUrl}
-                    alt={copy.qrTitle}
-                    className="w-20 h-20 object-contain border border-[#bbdefb] rounded-lg p-0.5"
-                  />
-                  <p className="text-[10px] font-bold text-[#0c2d48] mt-1 leading-tight">
+                  <div className="bg-white p-1 rounded-lg border border-[#bbdefb]">
+                    <img
+                      src={qrImageUrl}
+                      alt={copy.qrTitle}
+                      className="w-20 h-20 lg:w-24 lg:h-24 object-contain"
+                    />
+                  </div>
+                  <p className="text-[11px] font-bold text-[#0c2d48] mt-1 leading-tight">
                     {copy.qrSubtitle}
                   </p>
+                  <span className="text-[10px] font-semibold text-[#4a6b88] mt-0.5">
+                    {STORE_CONTACT.orderUrl}
+                  </span>
                 </div>
               ))}
 
             {showStoreCard &&
               SMILEY_URL &&
-              renderDraggableWidgetBox('qrSmiley', 'Smiley QR', (
-                <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex items-center justify-between gap-2">
+              renderDraggableWidgetBox('qrSmiley', (
+                <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex items-center justify-between gap-2 shadow-md">
                   <div className="min-w-0 flex-1 text-left">
                     <div className="flex items-center gap-1.5">
                       <span className="text-base leading-none" aria-hidden="true">
@@ -1932,11 +1925,13 @@ function TvMenuBoardInner() {
                       findsmiley.dk
                     </span>
                   </div>
-                  <img
-                    src={smileyQrImageUrl}
-                    alt="Smiley QR"
-                    className="w-14 h-14 object-contain border border-[#bbdefb] rounded-lg p-0.5 shrink-0"
-                  />
+                  <div className="bg-white p-1 rounded-lg border border-[#bbdefb] shrink-0">
+                    <img
+                      src={smileyQrImageUrl}
+                      alt="Smiley QR"
+                      className="w-14 h-14 lg:w-16 lg:h-16 object-contain"
+                    />
+                  </div>
                 </div>
               ))}
           </>
