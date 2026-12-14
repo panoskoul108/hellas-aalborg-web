@@ -380,7 +380,6 @@ function TvMenuBoardInner() {
     [notify, setDirtyFlag]
   );
 
-  // Οι αλλαγές μένουν σε PREVIEW (draft) μέχρι να πατηθεί «Δημοσίευση»
   const updateLayoutPatch = useCallback(
     (patch: Partial<TvSavedLayout>, _saveImmediately = false) => {
       void _saveImmediately;
@@ -791,8 +790,8 @@ function TvMenuBoardInner() {
   const addStandalonePhoto = (photo: Omit<TvShowcasePhoto, 'id'>) => {
     const newCard: TvShowcasePhoto = {
       id: `photo_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      showCaption: true,
       ...photo,
+      showCaption: typeof photo.showCaption === 'boolean' ? photo.showCaption : true,
     };
     updateLayoutPatch({ showcasePhotos: [...showcasePhotos, newCard] });
     notify('Προστέθηκε εικόνα στην TV (Preview)!');
