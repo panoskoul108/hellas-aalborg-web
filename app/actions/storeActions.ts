@@ -88,6 +88,55 @@ export async function updateOrderAdmin(orderId: number, updateData: any) {
   return data;
 }
 
+export async function deleteOrdersAdmin(orderIds: number[]) {
+  const validIds = Array.from(
+    new Set(
+      (orderIds || [])
+        .map((id) => Number(id))
+        .filter((id) => Number.isFinite(id) && id > 0)
+    )
+  );
+
+  if (validIds.length === 0) return { deletedIds: [] };
+
+  // Καθαρίζουμε πρώτα τα σχετικά support_chats για αποφυγή foreign key conflict
+  const { error: chatError } = await supabaseAdmin
+    .from('support_chats')
+    .delete()
+    .in('order_id', validIds);
+
+  if (chatError) {
+    console.error("Supabase Error (Delete Order Support Chats):", chatError);
+    throw new Error(chatError.message);
+  }
+
+  // Αν υπάρχει πίνακας logs με order_id, δοκιμάζουμε να καθαρίσουμε σχετικές εγγραφές
+  // (αν ο πίνακας έχει άλλο όνομα, το orders.delete θα μας δείξει καθαρά το constraint)
+  for (const logTable of ['action_logs', 'order_logs', 'activity_logs']) {
+    const { error: logErr } = await supabaseAdmin
+      .from(logTable)
+      .delete()
+      .in('order_id', validIds);
+
+    // Αγνοούμε μόνο αν ο πίνακας δεν υπάρχει (42P01 / PGRST205)
+    if (logErr && logErr.code !== '42P01' && logErr.code !== 'PGRST205') {
+      console.warn(`Log cleanup warning on ${logTable}:`, logErr.message);
+    }
+  }
+
+  const { error: deleteError } = await supabaseAdmin
+    .from('orders')
+    .delete()
+    .in('id', validIds);
+
+  if (deleteError) {
+    console.error("Supabase Error (Delete Orders):", deleteError);
+    throw new Error(deleteError.message);
+  }
+
+  return { deletedIds: validIds };
+}
+
 export async function rollbackOrderLoyaltyAdmin(payload: any) {
   const { data, error } = await supabaseAdmin.rpc('rollback_order_loyalty', payload);
   if (error) throw new Error(error.message);
