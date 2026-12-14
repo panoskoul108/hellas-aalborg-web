@@ -1243,18 +1243,13 @@ function TvMenuBoardInner() {
     (c) => !activeCategories.some((ac) => ac.toUpperCase().trim() === c.toUpperCase().trim())
   );
   const productsWithImages = useMemo(() => menuItems.filter((m) => Boolean(m.image_path)), [menuItems]);
+
   const gridColumnsClass =
-    layoutStyle === 'split_carousel'
-      ? showStoreCard
-        ? 'columns-1 md:columns-2'
-        : 'columns-2'
-      : showStoreCard
-      ? 'columns-2'
-      : columnsCount === 1
-      ? 'columns-1 max-w-4xl mx-auto'
+    columnsCount === 1
+      ? 'columns-1'
       : columnsCount === 2
       ? 'columns-2'
-      : 'columns-2 md:columns-3';
+      : 'columns-3';
 
   const rootBgClass = isNightMode
     ? 'bg-gradient-to-b from-[#061121] via-[#09182e] to-[#06101f] text-white'
@@ -1743,51 +1738,60 @@ function TvMenuBoardInner() {
             ref={menuGridRef}
             className="grid grid-cols-12 gap-2.5 xl:gap-3 h-full items-stretch min-h-0"
           >
-            <div
-              className={`col-span-4 min-w-0 min-h-0 rounded-xl border overflow-hidden flex flex-col ${
-                isNightMode
-                  ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
-                  : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.08)]'
-              }`}
-            >
-              {showCategoryTitles && (
-                <div
-                  className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 shrink-0 ${
-                    isNightMode
-                      ? 'bg-[#102b4f] border-amber-300/30'
-                      : 'bg-[#f0f8ff] border-[#1e88e5]/70'
-                  }`}
-                >
-                  <h2
-                    className={`text-[0.76em] font-black uppercase tracking-wider ${
-                      isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
+            {!dragModeEnabled && hasCarouselWidgets && (
+              <div
+                className={`col-span-4 min-w-0 min-h-0 rounded-xl border overflow-hidden flex flex-col ${
+                  isNightMode
+                    ? 'bg-[#0b1f3a]/95 border-sky-400/25 shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
+                    : 'bg-white/95 backdrop-blur-xs border-[#90caf9]/70 shadow-[0_4px_14px_rgba(13,59,102,0.08)]'
+                }`}
+              >
+                {showCategoryTitles && (
+                  <div
+                    className={`border-b px-2.5 py-0.5 flex items-center justify-between gap-2 shrink-0 ${
+                      isNightMode
+                        ? 'bg-[#102b4f] border-amber-300/30'
+                        : 'bg-[#f0f8ff] border-[#1e88e5]/70'
                     }`}
                   >
-                    CAROUSEL
-                  </h2>
+                    <h2
+                      className={`text-[0.76em] font-black uppercase tracking-wider ${
+                        isNightMode ? 'text-amber-300' : 'text-[#0f4c81]'
+                      }`}
+                    >
+                      CAROUSEL
+                    </h2>
+                  </div>
+                )}
+                <div className="flex-1 min-h-0">
+                  <TvCarouselView
+                    slides={carouselSlides}
+                    activeIndex={carouselIdx}
+                    editorOpen={editorOpen}
+                    onToggleEditor={() => setEditorOpen((p) => !p)}
+                    onPrev={() =>
+                      setCarouselIdx(
+                        (prev) =>
+                          (prev - 1 + carouselSlides.length) % Math.max(1, carouselSlides.length)
+                      )
+                    }
+                    onNext={() =>
+                      setCarouselIdx((prev) => (prev + 1) % Math.max(1, carouselSlides.length))
+                    }
+                  />
                 </div>
-              )}
-              <div className="flex-1 min-h-0">
-                <TvCarouselView
-                  slides={carouselSlides}
-                  activeIndex={carouselIdx}
-                  editorOpen={editorOpen}
-                  onToggleEditor={() => setEditorOpen((p) => !p)}
-                  onPrev={() =>
-                    setCarouselIdx(
-                      (prev) => (prev - 1 + carouselSlides.length) % Math.max(1, carouselSlides.length)
-                    )
-                  }
-                  onNext={() =>
-                    setCarouselIdx((prev) => (prev + 1) % Math.max(1, carouselSlides.length))
-                  }
-                />
               </div>
-            </div>
+            )}
 
             <div
               className={`${
-                showStoreCard ? 'col-span-5' : 'col-span-8'
+                dragModeEnabled || !hasCarouselWidgets
+                  ? showStoreCard
+                    ? 'col-span-9'
+                    : 'col-span-12'
+                  : showStoreCard
+                  ? 'col-span-5'
+                  : 'col-span-8'
               } min-w-0 min-h-0 overflow-y-auto pr-1`}
             >
               <div className={`${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`}>
@@ -1795,7 +1799,7 @@ function TvMenuBoardInner() {
               </div>
             </div>
 
-            {showStoreCard && (
+            {showStoreCard && !dragModeEnabled && (
               <div className="col-span-3 min-w-0 min-h-0 flex flex-col overflow-y-auto">
                 <TvStoreSidebar
                   hoursCardTitle={copy.hoursCardTitle}
@@ -1821,7 +1825,7 @@ function TvMenuBoardInner() {
                 {renderCategorySections(visibleSections)}
               </div>
 
-              {showStoreCard && (
+              {showStoreCard && !dragModeEnabled && (
                 <TvStoreSidebar
                   hoursCardTitle={copy.hoursCardTitle}
                   formattedHoursRows={formattedHoursRows}
@@ -1839,7 +1843,7 @@ function TvMenuBoardInner() {
           </div>
         )}
 
-        {/* Drag & Resize Widgets μόνο για ενεργά στοιχεία */}
+        {/* Drag & Resize Widgets (Καρουζέλ, Ωράριο, QR Takeaway, Smiley QR) */}
         {dragModeEnabled && (
           <>
             {hasCarouselWidgets &&
