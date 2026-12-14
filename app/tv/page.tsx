@@ -1081,13 +1081,6 @@ function TvMenuBoardInner() {
       .filter((sec) => sec.items.length > 0 || sec.customRows.length > 0 || sec.isTvOnly);
   }, [activeCategories, tvOnlyCategories, tvCustomItems, menuItems, itemOverrides, categoryOrderByCat, lang, categoryMap]);
 
-  const sectionsForGrid = useMemo(() => {
-    if (layoutStyle === 'split_carousel' && visibleSections.length > 1) {
-      return visibleSections.slice(1);
-    }
-    return visibleSections;
-  }, [layoutStyle, visibleSections]);
-
   const photoGridItems: TvPhotoGridItem[] = useMemo(() => {
     return visibleSections.flatMap((group) => [
       ...group.items.map((item) => {
@@ -1203,7 +1196,7 @@ function TvMenuBoardInner() {
   }, [
     autoFit,
     fontScalePercent,
-    sectionsForGrid,
+    visibleSections,
     columnsCount,
     showStoreCard,
     showHeader,
@@ -1272,6 +1265,7 @@ function TvMenuBoardInner() {
 
   const isFullCarousel = layoutStyle === 'carousel';
   const isSplitCarousel = layoutStyle === 'split_carousel';
+  const hasCarouselWidgets = (isFullCarousel || isSplitCarousel) && carouselSlides.length > 0;
 
   const renderDraggableWidgetBox = (
     widgetKey: WidgetKey,
@@ -1797,7 +1791,7 @@ function TvMenuBoardInner() {
               } min-w-0 min-h-0 overflow-y-auto pr-1`}
             >
               <div className={`${gridColumnsClass} gap-2.5 xl:gap-3 space-y-1.5`}>
-                {renderCategorySections(sectionsForGrid)}
+                {renderCategorySections(visibleSections)}
               </div>
             </div>
 
@@ -1845,96 +1839,102 @@ function TvMenuBoardInner() {
           </div>
         )}
 
-        {/* Drag & Resize Widgets (Καρουζέλ, Ωράριο, QR Takeaway, QR Smiley) */}
+        {/* Drag & Resize Widgets μόνο για ενεργά στοιχεία */}
         {dragModeEnabled && (
           <>
-            {renderDraggableWidgetBox('carousel', 'Καρουζέλ', (
-              <div className="w-full h-full bg-black">
-                <TvCarouselView
-                  slides={carouselSlides}
-                  activeIndex={carouselIdx}
-                  editorOpen={editorOpen}
-                  onToggleEditor={() => setEditorOpen((p) => !p)}
-                  onPrev={() =>
-                    setCarouselIdx(
-                      (prev) => (prev - 1 + carouselSlides.length) % Math.max(1, carouselSlides.length)
-                    )
-                  }
-                  onNext={() =>
-                    setCarouselIdx((prev) => (prev + 1) % Math.max(1, carouselSlides.length))
-                  }
-                />
-              </div>
-            ))}
-
-            {renderDraggableWidgetBox('hours', 'Ωράριο', (
-              <div className={`w-full h-full rounded-xl p-2.5 border overflow-auto ${asideThemeClass}`}>
-                <div className="border-b border-white/25 pb-1 mb-1">
-                  <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                    {copy.hoursCardTitle}
-                  </h2>
+            {hasCarouselWidgets &&
+              renderDraggableWidgetBox('carousel', 'Καρουζέλ', (
+                <div className="w-full h-full bg-black">
+                  <TvCarouselView
+                    slides={carouselSlides}
+                    activeIndex={carouselIdx}
+                    editorOpen={editorOpen}
+                    onToggleEditor={() => setEditorOpen((p) => !p)}
+                    onPrev={() =>
+                      setCarouselIdx(
+                        (prev) =>
+                          (prev - 1 + carouselSlides.length) % Math.max(1, carouselSlides.length)
+                      )
+                    }
+                    onNext={() =>
+                      setCarouselIdx((prev) => (prev + 1) % Math.max(1, carouselSlides.length))
+                    }
+                  />
                 </div>
-                <ul className="space-y-0.5 text-xs">
-                  {formattedHoursRows.map((row) => (
-                    <li
-                      key={row.id}
-                      className={`flex items-center justify-between gap-2 py-0.5 px-1.5 rounded ${
-                        row.isToday
-                          ? isNightMode
-                            ? 'bg-amber-400/20 font-black text-amber-200'
-                            : 'bg-white/15 font-black text-white'
-                          : 'font-semibold text-sky-100'
-                      }`}
-                    >
-                      <span>{row.dayLabel}</span>
-                      <span className="whitespace-nowrap">{row.timeLabel}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+              ))}
 
-            {renderDraggableWidgetBox('qrTakeaway', 'QR Takeaway', (
-              <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex flex-col items-center justify-center text-center">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#1565c0] mb-1">
-                  {copy.qrTitle}
-                </span>
-                <img
-                  src={qrImageUrl}
-                  alt={copy.qrTitle}
-                  className="w-20 h-20 object-contain border border-[#bbdefb] rounded-lg p-0.5"
-                />
-                <p className="text-[10px] font-bold text-[#0c2d48] mt-1 leading-tight">
-                  {copy.qrSubtitle}
-                </p>
-              </div>
-            ))}
+            {showStoreCard &&
+              renderDraggableWidgetBox('hours', 'Ωράριο', (
+                <div className={`w-full h-full rounded-xl p-2.5 border overflow-auto ${asideThemeClass}`}>
+                  <div className="border-b border-white/25 pb-1 mb-1">
+                    <h2 className="text-xs font-black uppercase tracking-wider text-white">
+                      {copy.hoursCardTitle}
+                    </h2>
+                  </div>
+                  <ul className="space-y-0.5 text-xs">
+                    {formattedHoursRows.map((row) => (
+                      <li
+                        key={row.id}
+                        className={`flex items-center justify-between gap-2 py-0.5 px-1.5 rounded ${
+                          row.isToday
+                            ? isNightMode
+                              ? 'bg-amber-400/20 font-black text-amber-200'
+                              : 'bg-white/15 font-black text-white'
+                            : 'font-semibold text-sky-100'
+                        }`}
+                      >
+                        <span>{row.dayLabel}</span>
+                        <span className="whitespace-nowrap">{row.timeLabel}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
 
-            {renderDraggableWidgetBox('qrSmiley', 'Smiley QR', (
-              <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex items-center justify-between gap-2">
-                <div className="min-w-0 flex-1 text-left">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base leading-none" aria-hidden="true">
-                      😊
-                    </span>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#0f4c81] truncate">
-                      Smiley
+            {showStoreCard &&
+              renderDraggableWidgetBox('qrTakeaway', 'QR Takeaway', (
+                <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex flex-col items-center justify-center text-center">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#1565c0] mb-1">
+                    {copy.qrTitle}
+                  </span>
+                  <img
+                    src={qrImageUrl}
+                    alt={copy.qrTitle}
+                    className="w-20 h-20 object-contain border border-[#bbdefb] rounded-lg p-0.5"
+                  />
+                  <p className="text-[10px] font-bold text-[#0c2d48] mt-1 leading-tight">
+                    {copy.qrSubtitle}
+                  </p>
+                </div>
+              ))}
+
+            {showStoreCard &&
+              SMILEY_URL &&
+              renderDraggableWidgetBox('qrSmiley', 'Smiley QR', (
+                <div className="w-full h-full bg-white text-[#0c2d48] rounded-xl p-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1 text-left">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-base leading-none" aria-hidden="true">
+                        😊
+                      </span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#0f4c81] truncate">
+                        Smiley
+                      </span>
+                    </div>
+                    <p className="text-[10px] font-bold text-[#133b5c] mt-0.5 leading-tight">
+                      Fødevarestyrelsen
+                    </p>
+                    <span className="text-[9px] font-semibold text-[#4a6b88] truncate block mt-0.5">
+                      findsmiley.dk
                     </span>
                   </div>
-                  <p className="text-[10px] font-bold text-[#133b5c] mt-0.5 leading-tight">
-                    Fødevarestyrelsen
-                  </p>
-                  <span className="text-[9px] font-semibold text-[#4a6b88] truncate block mt-0.5">
-                    findsmiley.dk
-                  </span>
+                  <img
+                    src={smileyQrImageUrl}
+                    alt="Smiley QR"
+                    className="w-14 h-14 object-contain border border-[#bbdefb] rounded-lg p-0.5 shrink-0"
+                  />
                 </div>
-                <img
-                  src={smileyQrImageUrl}
-                  alt="Smiley QR"
-                  className="w-14 h-14 object-contain border border-[#bbdefb] rounded-lg p-0.5 shrink-0"
-                />
-              </div>
-            ))}
+              ))}
           </>
         )}
 
