@@ -2,11 +2,13 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from '../../app/supabase';
+import { deleteOrdersAdmin } from '@/app/actions/storeActions';
 import HistoryStatsPanel from '../../components/admin/HistoryStatsPanel';
 
 export default function HistoryPanel() {
   const [orders, setOrders] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [dateRange, setDateRange] = useState("today");
   const [specificDate, setSpecificDate] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("ALL");
@@ -105,10 +107,21 @@ export default function HistoryPanel() {
     .slice(0, 5);
 
   const handleDelete = async () => {
+    if (selectedOrderIds.length === 0 || isDeleting) return;
     if (!window.confirm("Σίγουρα θέλετε να διαγράψετε αυτές τις παραγγελίες;")) return;
-    await supabase.from('orders').delete().in('id', selectedOrderIds);
-    setOrders((prev) => prev.filter((o) => !selectedOrderIds.includes(o.id)));
-    setSelectedOrderIds([]);
+
+    setIsDeleting(true);
+    try {
+      const result = await deleteOrdersAdmin(selectedOrderIds);
+      const deletedSet = new Set(result.deletedIds || selectedOrderIds);
+      setOrders((prev) => prev.filter((o) => !deletedSet.has(Number(o.id))));
+      setSelectedOrderIds((prev) => prev.filter((id) => !deletedSet.has(Number(id))));
+    } catch (error: any) {
+      alert("Σφάλμα κατά τη διαγραφή παραγγελιών: " + (error?.message || "Άγνωστο σφάλμα"));
+      console.error(error);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handlePrintZ = () => {
@@ -194,15 +207,16 @@ export default function HistoryPanel() {
                   </button>
                 ))}
                 <button
+                  type="button"
                   onClick={handleDelete}
-                  disabled={selectedOrderIds.length === 0}
+                  disabled={selectedOrderIds.length === 0 || isDeleting}
                   className={`ml-4 px-4 py-2 rounded-xl font-black text-[9px] uppercase transition-all ${
-                    selectedOrderIds.length > 0
+                    selectedOrderIds.length > 0 && !isDeleting
                       ? "bg-red-500 text-white shadow-lg"
                       : "bg-slate-800 text-gray-600"
                   }`}
                 >
-                  ΔΙΑΓΡΑΦΗ ({selectedOrderIds.length})
+                  {isDeleting ? "ΔΙΑΓΡΑΦΗ..." : `ΔΙΑΓΡΑΦΗ (${selectedOrderIds.length})`}
                 </button>
               </div>
             </div>
