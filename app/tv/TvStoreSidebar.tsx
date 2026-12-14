@@ -3,6 +3,8 @@
 import React from 'react';
 import { STORE_CONTACT } from './tvTypes';
 
+const SMILEY_URL = 'https://www.findsmiley.dk/app/1579343';
+
 interface HoursRow {
   id: string | number;
   dayLabel: string;
@@ -18,6 +20,8 @@ interface TvStoreSidebarProps {
   qrSubtitle: string;
   qrImageUrl: string;
   isNightMode: boolean;
+  smileyUrl?: string;
+  showSmileyQr?: boolean;
 }
 
 export default function TvStoreSidebar({
@@ -27,14 +31,20 @@ export default function TvStoreSidebar({
   qrSubtitle,
   qrImageUrl,
   isNightMode,
+  smileyUrl = SMILEY_URL,
+  showSmileyQr = true,
 }: TvStoreSidebarProps) {
   const asideClass = isNightMode
     ? 'bg-gradient-to-br from-[#0b1f3a] via-[#0e2a4d] to-[#123561] text-white border-amber-300/35 shadow-[0_10px_26px_rgba(0,0,0,0.45)]'
     : 'bg-gradient-to-br from-[#0f4c81] via-[#1565c0] to-[#1e88e5] text-white border-white/40 shadow-[0_8px_22px_rgba(21,101,192,0.2)]';
 
+  const smileyQrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&ecc=M&data=${encodeURIComponent(
+    smileyUrl
+  )}`;
+
   return (
     <aside
-      className={`col-span-3 rounded-xl p-3 border flex flex-col gap-2.5 ${asideClass}`}
+      className={`col-span-3 rounded-xl p-2.5 border flex flex-col gap-2 ${asideClass}`}
     >
       <div>
         <div className="border-b border-white/25 pb-1 mb-1">
@@ -81,7 +91,7 @@ export default function TvStoreSidebar({
           <img
             src={qrImageUrl}
             alt={qrTitle}
-            className="w-24 h-24 lg:w-28 lg:h-28 object-contain"
+            className="w-20 h-20 lg:w-24 lg:h-24 object-contain"
           />
         </div>
         <p className="text-[11px] font-bold text-[#0c2d48] mt-1 leading-tight">{qrSubtitle}</p>
@@ -89,6 +99,35 @@ export default function TvStoreSidebar({
           {STORE_CONTACT.orderUrl}
         </span>
       </div>
+
+      {showSmileyQr && smileyUrl && (
+        <div className="bg-white text-[#0c2d48] rounded-xl p-2 flex items-center justify-between gap-2 shadow-md">
+          <div className="min-w-0 flex-1 text-left">
+            <div className="flex items-center gap-1.5">
+              <span className="text-base leading-none" aria-hidden="true">
+                😊
+              </span>
+              <span className="text-[10px] font-black uppercase tracking-wider text-[#0f4c81] truncate">
+                Smiley · Kontrol
+              </span>
+            </div>
+            <p className="text-[10px] font-bold text-[#133b5c] mt-0.5 leading-tight">
+              Fødevarestyrelsen
+            </p>
+            <span className="text-[9px] font-semibold text-[#4a6b88] truncate block mt-0.5">
+              findsmiley.dk
+            </span>
+          </div>
+
+          <div className="bg-white p-1 rounded-lg border border-[#bbdefb] shrink-0">
+            <img
+              src={smileyQrImageUrl}
+              alt="Smiley Kontrolrapport QR"
+              className="w-14 h-14 lg:w-16 lg:h-16 object-contain"
+            />
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

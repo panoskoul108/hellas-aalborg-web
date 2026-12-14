@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { useProducts } from '../../hooks/useProducts'; 
 import { useProductForm } from '../../hooks/useProductForm';
 import { updateProductAvailability } from '@/app/actions/storeActions';
@@ -12,20 +12,45 @@ export default function ProductsPage() {
   const [showBulkActions, setShowBulkActions] = useState(false);
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkPriceChange, setBulkPriceChange] = useState(0);
+  const [saveNotice, setSaveNotice] = useState("");
+
+  // Κρατάμε τη θέση scroll για να μην σε πετάει στην αρχή μετά την αποθήκευση
+  const savedScrollYRef = useRef<number | null>(null);
 
   // ΝΕΟ STATE: Για άμεση αλλαγή του Sold Out χωρίς να κάνουμε reload τα products
   const [availabilityOverrides, setAvailabilityOverrides] = useState<Record<string, boolean>>({});
 
   const { products, isUploading, setIsUploading, handleMoveProduct, handleBulkPriceUpdate, handleDuplicate, handleDelete } = useProducts();
+
+  const restoreScrollPosition = useCallback(() => {
+    if (savedScrollYRef.current === null) return;
+    const targetY = savedScrollYRef.current;
+    savedScrollYRef.current = null;
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior });
+      setTimeout(() => {
+        window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior });
+      }, 60);
+    });
+  }, []);
+
+  const handleAfterSave = useCallback(() => {
+    setSaveNotice("✓ Οι αλλαγές αποθηκεύτηκαν");
+    setTimeout(() => setSaveNotice(""), 2500);
+    restoreScrollPosition();
+  }, [restoreScrollPosition]);
   
   const {
     editingId, isAdding, activeEditTab, setActiveEditTab, editForm, setEditForm,
     isCustomCategory, setIsCustomCategory, resetForm, startEdit, closeModal, saveProduct, uploadImage,
     addAddonGroup, removeAddonGroup, updateAddonGroup, addAddonOption, removeAddonOption, updateAddonOption
-  } = useProductForm(() => {
-    // On success refresh the products
-    window.location.reload(); 
-  }, setIsUploading);
+  } = useProductForm(handleAfterSave, setIsUploading);
+
+  const handleSaveAndStay = async () => {
+    savedScrollYRef.current = window.scrollY;
+    await saveProduct();
+    restoreScrollPosition();
+  };
 
   // Μετακίνηση ομάδας Add-on πάνω / κάτω μέσα στο modal
   const moveAddonGroup = (groupIndex: number, direction: -1 | 1) => {
@@ -79,7 +104,14 @@ export default function ProductsPage() {
       <header className="bg-[#0F172A] border-b border-white/10 p-4 sticky top-0 z-40 flex justify-between items-center shadow-md">
         <div>
           <h1 className="text-xl font-black text-white italic tracking-tight">HELLAS AALBORG</h1>
-          <p className="text-xs text-[#38BDF8] uppercase tracking-widest font-bold">Διαχείριση Καταλόγου</p>
+          <div className="flex items-center gap-3">
+            <p className="text-xs text-[#38BDF8] uppercase tracking-widest font-bold">Διαχείριση Καταλόγου</p>
+            {saveNotice && (
+              <span className="text-xs font-black text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-lg">
+                {saveNotice}
+              </span>
+            )}
+          </div>
           {soldOutCount > 0 && <p className="text-[10px] font-bold text-red-400 uppercase mt-0.5 animate-pulse">⚠️ {soldOutCount} SOLD OUT</p>}
         </div>
         <a href="/admin" className="bg-slate-800 border border-slate-700 text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase hover:bg-slate-700 transition-colors shadow-sm">
@@ -423,7 +455,7 @@ export default function ProductsPage() {
 
               {/* Footer */}
               <div className="shrink-0 p-4 sm:p-6 border-t flex flex-col sm:flex-row gap-3 bg-[#0F172A] border-slate-800">
-                <button type="button" onClick={saveProduct} disabled={isUploading} className="flex-1 sm:flex-[2] bg-emerald-500 text-[#0B1120] py-4 rounded-2xl font-black text-sm uppercase tracking-widest disabled:opacity-50 transition-transform active:scale-95 shadow-lg hover:bg-emerald-400">
+                <button type="button" onClick={handleSaveAndStay} disabled={isUploading} className="flex-1 sm:flex-[2] bg-emerald-500 text-[#0B1120] py-4 rounded-2xl font-black text-sm uppercase tracking-widest disabled:opacity-50 transition-transform active:scale-95 shadow-lg hover:bg-emerald-400">
                   {isAdding ? "Δημιουργια Προϊοντος" : "Αποθηκευση Αλλαγων"}
                 </button>
                 <button type="button" onClick={closeModal} className="flex-1 py-4 rounded-2xl font-black text-sm uppercase transition-colors border bg-slate-800 text-gray-300 border-slate-700 hover:bg-slate-700">
