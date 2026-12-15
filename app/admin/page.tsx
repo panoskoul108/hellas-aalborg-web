@@ -6,6 +6,7 @@ import OrderTimer from '@/components/admin/OrderTimer';
 import { OrderCard } from '../../components/admin/OrderCard';
 import HistoryPanel from '../../components/admin/HistoryPanel';
 import SettingsPanel from '../../components/admin/SettingsPanel';
+import LoyaltyOverviewCard from '../../components/admin/LoyaltyOverviewCard';
 import PinLockScreen from '@/components/admin/PinLockScreen';
 import AdminChatDrawer from '@/components/admin/AdminChatDrawer';
 import OrderDetailsModal from '@/components/admin/OrderDetailsModal';
@@ -56,7 +57,7 @@ export default function AdminDashboard() {
   const [isPrinting, setIsPrinting] = useState(false);
   const [activePrintOrder, setActivePrintOrder] = useState<any>(null);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'live' | 'history' | 'settings'>('live');
+  const [activeTab, setActiveTab] = useState<'live' | 'history' | 'settings' | 'members'>('live');
   const [isStoreOpen, setIsStoreOpen] = useState(true);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
@@ -447,9 +448,11 @@ export default function AdminDashboard() {
             type="button"
             onClick={() => {
               setMoreMenuOpen(false);
-              setActiveTab('history');
+              setActiveTab('members');
             }}
-            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-amber-300"
+            className={`w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 ${
+              activeTab === 'members' ? 'bg-slate-800 text-amber-200' : 'text-amber-300'
+            }`}
           >
             🎁 Loyalty & Μέλη
           </button>
@@ -849,6 +852,10 @@ export default function AdminDashboard() {
         ) : activeTab === 'history' ? (
           <div className="p-3 md:p-6 max-w-[1800px] mx-auto animate-fade-in">
             <HistoryPanel />
+          </div>
+        ) : activeTab === 'members' ? (
+          <div className="p-3 md:p-6 max-w-6xl mx-auto animate-fade-in">
+            <LoyaltyOverviewCard />
           </div>
         ) : (
           <div className="p-3 md:p-6 max-w-[1800px] mx-auto animate-fade-in">
