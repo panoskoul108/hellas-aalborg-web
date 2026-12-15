@@ -5,15 +5,12 @@ import { createPortal } from 'react-dom';
 import { supabase } from '../../app/supabase';
 import { deleteOrdersAdmin } from '@/app/actions/storeActions';
 import HistoryStatsPanel from '../../components/admin/HistoryStatsPanel';
-import LoyaltyOverviewCard from '../../components/admin/LoyaltyOverviewCard';
 
 export default function HistoryPanel() {
   const [orders, setOrders] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [historyCategory, setHistoryCategory] = useState<
-    'summary' | 'products' | 'members_orders'
-  >('summary');
+  const [historyCategory, setHistoryCategory] = useState<'summary' | 'products'>('summary');
 
   const [dateRange, setDateRange] = useState('today');
   const [specificDate, setSpecificDate] = useState('');
@@ -146,7 +143,6 @@ export default function HistoryPanel() {
           [
             { id: 'summary', label: 'Σύνοψη & Ζ' },
             { id: 'products', label: 'Προϊόντα & Ώρες' },
-            { id: 'members_orders', label: 'Μέλη & Παραγγελίες' },
           ] as const
         ).map((cat) => (
           <button
@@ -215,12 +211,6 @@ export default function HistoryPanel() {
         <div className="text-center text-[#38BDF8] py-20 font-bold animate-pulse print:hidden">
           Ανάκτηση Δεδομένων...
         </div>
-      ) : historyCategory === 'summary' ? (
-        <HistoryStatsPanel
-          orders={displayedOrders}
-          onPrintZ={handlePrintZ}
-          section="summary"
-        />
       ) : historyCategory === 'products' ? (
         <HistoryStatsPanel
           orders={displayedOrders}
@@ -229,7 +219,11 @@ export default function HistoryPanel() {
         />
       ) : (
         <div className="space-y-6 print:hidden">
-          <LoyaltyOverviewCard />
+          <HistoryStatsPanel
+            orders={displayedOrders}
+            onPrintZ={handlePrintZ}
+            section="summary"
+          />
 
           <div className="pt-2">
             <div className="flex flex-col md:flex-row justify-between md:items-center mb-4 px-2 gap-4">
