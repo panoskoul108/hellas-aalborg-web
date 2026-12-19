@@ -33,7 +33,7 @@ const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
 const HOLIDAY_SHUTDOWN_CONFIG = {
   enabled: true,
   banner: {
-    da: '🎄 Juleferie: Lukket 24.–25. dec og 1.–8. jan.',
+    da: '🎄 Juleferie: Lukket 24–25 dec og 1–8 jan.',
     en: '🎄 Holiday hours: Closed Dec 24–25 and Jan 1–8.',
     el: '🎄 Πρόγραμμα διακοπών: Κλειστά 24–25 Δεκεμβρίου και 1–8 Ιανουαρίου.',
   },
