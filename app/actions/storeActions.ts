@@ -99,7 +99,35 @@ export async function deleteOrdersAdmin(orderIds: number[]) {
 
   if (validIds.length === 0) return { deletedIds: [] };
 
-  // Καθαρίζουμε πρώτα τα σχετικά support_chats για αποφυγή foreign key conflict
+  // 1. Παίρνουμε snapshot των παραγγελιών πριν διαγραφούν
+  const { data: ordersToArchive, error: fetchError } = await supabaseAdmin
+    .from('orders')
+    .select('*')
+    .in('id', validIds);
+
+  if (fetchError) {
+    console.error("Supabase Error (Fetch Orders for Trash):", fetchError);
+    throw new Error(fetchError.message);
+  }
+
+  if (ordersToArchive && ordersToArchive.length > 0) {
+    const trashRows = ordersToArchive.map((row: any) => ({
+      original_order_id: Number(row.id),
+      order_number: row.order_number ? String(row.order_number) : String(row.id),
+      order_snapshot: row,
+    }));
+
+    const { error: trashError } = await supabaseAdmin
+      .from('deleted_orders_trash')
+      .insert(trashRows);
+
+    if (trashError) {
+      console.error("Supabase Error (Insert Orders Trash):", trashError);
+      throw new Error(trashError.message);
+    }
+  }
+
+  // 2. Καθαρίζουμε πρώτα τα σχετικά support_chats για αποφυγή foreign key conflict
   const { error: chatError } = await supabaseAdmin
     .from('support_chats')
     .delete()
@@ -111,19 +139,18 @@ export async function deleteOrdersAdmin(orderIds: number[]) {
   }
 
   // Αν υπάρχει πίνακας logs με order_id, δοκιμάζουμε να καθαρίσουμε σχετικές εγγραφές
-  // (αν ο πίνακας έχει άλλο όνομα, το orders.delete θα μας δείξει καθαρά το constraint)
   for (const logTable of ['action_logs', 'order_logs', 'activity_logs']) {
     const { error: logErr } = await supabaseAdmin
       .from(logTable)
       .delete()
       .in('order_id', validIds);
 
-    // Αγνοούμε μόνο αν ο πίνακας δεν υπάρχει (42P01 / PGRST205)
     if (logErr && logErr.code !== '42P01' && logErr.code !== 'PGRST205') {
       console.warn(`Log cleanup warning on ${logTable}:`, logErr.message);
     }
   }
 
+  // 3. Εκτελούμε τη διαγραφή από το orders
   const { error: deleteError } = await supabaseAdmin
     .from('orders')
     .delete()
@@ -135,6 +162,83 @@ export async function deleteOrdersAdmin(orderIds: number[]) {
   }
 
   return { deletedIds: validIds };
+}
+
+export async function getDeletedOrdersTrashAdmin() {
+  const nowIso = new Date().toISOString();
+  const { data, error } = await supabaseAdmin
+    .from('deleted_orders_trash')
+    .select('id, original_order_id, order_number, order_snapshot, deleted_at, expires_at')
+    .gt('expires_at', nowIso)
+    .order('deleted_at', { ascending: false });
+
+  if (error) {
+    console.error("Supabase Error (Get Trash Orders):", error);
+    throw new Error(error.message);
+  }
+  return data || [];
+}
+
+export async function restoreOrderFromTrashAdmin(trashId: number) {
+  const validTrashId = Number(trashId);
+  if (!Number.isFinite(validTrashId) || validTrashId <= 0) {
+    throw new Error("Invalid trash id");
+  }
+
+  const { data: trashRow, error: fetchErr } = await supabaseAdmin
+    .from('deleted_orders_trash')
+    .select('*')
+    .eq('id', validTrashId)
+    .single();
+
+  if (fetchErr || !trashRow) {
+    throw new Error(fetchErr?.message || "Trash record not found");
+  }
+
+  const snapshot = trashRow.order_snapshot;
+  if (!snapshot || typeof snapshot !== 'object') {
+    throw new Error("Invalid order snapshot");
+  }
+
+  const { error: insertErr } = await supabaseAdmin
+    .from('orders')
+    .insert([snapshot]);
+
+  if (insertErr) {
+    console.error("Supabase Error (Restore Order):", insertErr);
+    throw new Error(insertErr.message);
+  }
+
+  const { error: delTrashErr } = await supabaseAdmin
+    .from('deleted_orders_trash')
+    .delete()
+    .eq('id', validTrashId);
+
+  if (delTrashErr) {
+    console.error("Supabase Error (Remove Restored From Trash):", delTrashErr);
+    throw new Error(delTrashErr.message);
+  }
+
+  return { restoredOrderId: snapshot.id ?? trashRow.original_order_id };
+}
+
+export async function purgeDeletedOrderTrashAdmin(trashId: number) {
+  const validTrashId = Number(trashId);
+  if (!Number.isFinite(validTrashId) || validTrashId <= 0) {
+    throw new Error("Invalid trash id");
+  }
+
+  const { error } = await supabaseAdmin
+    .from('deleted_orders_trash')
+    .delete()
+    .eq('id', validTrashId);
+
+  if (error) {
+    console.error("Supabase Error (Purge Trash Order):", error);
+    throw new Error(error.message);
+  }
+
+  return { purgedId: validTrashId };
 }
 
 export async function rollbackOrderLoyaltyAdmin(payload: any) {

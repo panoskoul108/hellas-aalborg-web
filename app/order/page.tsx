@@ -21,6 +21,55 @@ const MAX_ORDERS = 50;
 const LOCKOUT_MS = 5 * 60 * 1000;
 const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/";
 
+// --- ΧΡΙΣΤΟΥΓΕΝΝΙΑΤΙΚΟ ΕΦΕ & ΠΡΟΓΡΑΜΜΑ ΔΙΑΚΟΠΩΝ ---
+const CHRISTMAS_EFFECT_ENABLED = true;
+
+// Κλειστά: Δευτέρα 21–24 Δεκεμβρίου 2026 και 1–7 Ιανουαρίου 2027
+const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
+  { start: '2026-12-21', end: '2026-12-24' },
+  { start: '2027-01-01', end: '2027-01-07' },
+];
+
+const HOLIDAY_SHUTDOWN_CONFIG = {
+  enabled: true,
+  banner: {
+    da: '🎄 Juleferie: Lukket 21.–24. dec og 1.–7. jan.',
+    en: '🎄 Holiday hours: Closed Dec 21–24 and Jan 1–7.',
+    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 21–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
+  },
+  blockAlert: {
+    da: 'Vi holder juleferie (21.–24. dec og 1.–7. jan) og modtager ikke onlinebestillinger i dag.',
+    en: 'We are closed for holidays (Dec 21–24 and Jan 1–7) and do not accept online orders today.',
+    el: 'Το κατάστημα είναι κλειστό για διακοπές (21–24 Δεκ & 1–7 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
+  },
+};
+
+const SNOWFLAKES = [
+  { left: '4%', size: 9, duration: '11s', delay: '0s', opacity: 0.55 },
+  { left: '11%', size: 7, duration: '14s', delay: '-3s', opacity: 0.42 },
+  { left: '18%', size: 11, duration: '12s', delay: '-6s', opacity: 0.6 },
+  { left: '25%', size: 6, duration: '15s', delay: '-2s', opacity: 0.38 },
+  { left: '32%', size: 9, duration: '13s', delay: '-9s', opacity: 0.5 },
+  { left: '39%', size: 10, duration: '14s', delay: '-5s', opacity: 0.48 },
+  { left: '47%', size: 7, duration: '12s', delay: '-11s', opacity: 0.42 },
+  { left: '54%', size: 9, duration: '13s', delay: '-1s', opacity: 0.55 },
+  { left: '62%', size: 8, duration: '16s', delay: '-7s', opacity: 0.45 },
+  { left: '69%', size: 11, duration: '12s', delay: '-4s', opacity: 0.58 },
+  { left: '76%', size: 6, duration: '15s', delay: '-10s', opacity: 0.38 },
+  { left: '83%', size: 9, duration: '11s', delay: '-8s', opacity: 0.52 },
+  { left: '90%', size: 8, duration: '15s', delay: '-3s', opacity: 0.44 },
+  { left: '96%', size: 8, duration: '13s', delay: '-12s', opacity: 0.5 },
+];
+
+const isWithinHolidayShutdown = (now: Date = new Date()) => {
+  if (!HOLIDAY_SHUTDOWN_CONFIG.enabled) return false;
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return HOLIDAY_CLOSED_RANGES.some(
+    (range) => todayStr >= range.start && todayStr <= range.end
+  );
+};
+
 const normalizeCategoryKey = (cat?: string) => (cat || '').toUpperCase().trim();
 
 const ALLERGY_TEXT: Record<'da' | 'en' | 'el', string> = {
@@ -85,6 +134,9 @@ export default function OrderPage() {
 
   // Alert έτοιμης παραγγελίας
   const [showReadyAlert, setShowReadyAlert] = useState(false);
+
+  const isHolidayClosed = isWithinHolidayShutdown();
+  const effectiveStoreOpen = storeOpen && !isHolidayClosed;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -276,13 +328,16 @@ export default function OrderPage() {
 
   const submitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isHolidayClosed) {
+      return alert(HOLIDAY_SHUTDOWN_CONFIG.blockAlert[lang]);
+    }
     if (isMidnightTakeawayClosed) {
       return alert(
         lang === 'da'
-          ? 'Butikken er åben! Efter midnat modtager vi kun bestillinger direkte i restauranten på Ved Stranden 21.'
+          ? 'Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
           : lang === 'en'
-          ? 'The restaurant is open! After midnight we only accept walk-in orders directly at Ved Stranden 21.'
-          : 'Το κατάστημα είναι ανοιχτό! Μετά τα μεσάνυχτα δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'
+          ? 'The restaurant is open! After midnight (Fri/Sat night) we only take orders directly at the counter at Ved Stranden 21.'
+          : 'Το κατάστημα είναι ανοιχτό! Μετά τις 00:00 (Παρ/Σαβ βράδυ) δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'
       );
     }
     if (requestedTime === 'ASAP' && !storeOpen) return alert(ui.closedStore);
@@ -409,7 +464,6 @@ export default function OrderPage() {
     ...new Set(menuItems.map((p) => normalizeCategoryKey(p.category)).filter(Boolean)),
   ];
 
-  // Ταξινόμηση κατηγοριών απευθείας από το sort_order της Supabase (category_translations)
   const uniqueCategories = rawCategories.sort((a, b) => {
     const orderA = categoryMap[a]?.sort_order ?? 999;
     const orderB = categoryMap[b]?.sort_order ?? 999;
@@ -426,7 +480,6 @@ export default function OrderPage() {
     }
   }, [displayCategories, activeCategory]);
 
-  // Εντοπισμός ποια κατηγορία βρίσκεται στο οπτικό πεδίο καθώς ο χρήστης σκρολάρει
   useEffect(() => {
     if (searchQuery || isLoading || displayCategories.length === 0) return;
 
@@ -468,8 +521,67 @@ export default function OrderPage() {
 
   return (
     <div className="min-h-screen font-sans bg-[#0B1120] text-gray-200 selection:bg-[#38BDF8] selection:text-[#0B1120] pb-28 md:pb-12 relative overflow-x-clip">
+      {/* Απαλό χριστουγεννιάτικο background & χιόνι (συμβατό με mobile browsers) */}
+      {CHRISTMAS_EFFECT_ENABLED && (
+        <>
+          <style>{`
+            @keyframes hellasSnowFall {
+              0% {
+                transform: translate3d(0, -12vh, 0);
+              }
+              50% {
+                transform: translate3d(12px, 50vh, 0);
+              }
+              100% {
+                transform: translate3d(-10px, 110vh, 0);
+              }
+            }
+            .hellas-snowflake {
+              position: fixed;
+              top: -12vh;
+              border-radius: 9999px;
+              background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(186, 230, 253, 0.55) 100%);
+              box-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+              animation-name: hellasSnowFall;
+              animation-timing-function: linear;
+              animation-iteration-count: infinite;
+              will-change: transform;
+            }
+          `}</style>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+          >
+            <div className="absolute -top-28 -left-24 w-96 h-96 rounded-full bg-rose-500/10 blur-3xl" />
+            <div className="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl" />
+            <div className="absolute bottom-0 left-1/3 w-[32rem] h-72 rounded-full bg-amber-300/5 blur-3xl" />
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
+          >
+            {SNOWFLAKES.map((flake, idx) => (
+              <span
+                key={idx}
+                className="hellas-snowflake"
+                style={{
+                  left: flake.left,
+                  width: `${flake.size}px`,
+                  height: `${flake.size}px`,
+                  opacity: flake.opacity,
+                  animationDuration: flake.duration,
+                  animationDelay: flake.delay,
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
       {/* 1. ΣΤΑΘΕΡΟ HEADER */}
-      <header className="bg-[#0B1120]/85 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-white/5 shadow-sm transition-all duration-300">
+      <header className="bg-[#0B1120]/85 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-rose-400/15 shadow-sm transition-all duration-300">
         <div className="flex items-center gap-3">
           <Link href="/">
             <Image
@@ -480,6 +592,11 @@ export default function OrderPage() {
               className="object-contain cursor-pointer hover:scale-105 transition-transform"
             />
           </Link>
+          {CHRISTMAS_EFFECT_ENABLED && (
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-200 border border-rose-400/30">
+              🎄 {lang === 'da' ? 'Glædelig jul' : lang === 'en' ? 'Merry Christmas' : 'Καλές γιορτές'}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-3 md:gap-5">
@@ -541,27 +658,58 @@ export default function OrderPage() {
       <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 relative z-10">
         {/* 2. ΠΛΗΡΟΦΟΡΙΕΣ ΚΑΤΑΣΤΗΜΑΤΟΣ */}
         <div className="mb-8">
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-3 text-white tracking-tight">
-            Hellas Aalborg
+          <h1 className="text-4xl md:text-5xl font-extrabold mb-3 text-white tracking-tight pt-2">
+            <span className="relative inline-block">
+              {CHRISTMAS_EFFECT_ENABLED && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 64 48"
+                  className="pointer-events-none absolute -top-5 -left-3.5 w-10 h-8 md:w-12 md:h-9 -rotate-12 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+                >
+                  <path
+                    d="M10 34 C14 14, 34 6, 52 18 C56 21, 59 25, 61 29 L55 31 C52 25, 45 20, 36 20 C25 20, 19 27, 17 35 Z"
+                    fill="#dc2626"
+                  />
+                  <rect x="7" y="32" width="44" height="10" rx="5" fill="#f8fafc" />
+                  <circle cx="58" cy="30" r="5.5" fill="#f8fafc" />
+                </svg>
+              )}
+              H
+            </span>
+            ellas Aalborg
           </h1>
 
           <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-400 mb-5">
-            {storeOpen ? (
+            {effectiveStoreOpen ? (
               <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>Open
               </span>
             ) : (
               <span className="flex items-center gap-1.5 text-red-400 font-bold">
                 <span className="w-2 h-2 rounded-full bg-red-400"></span>
-                {isScheduledOpen ? t.paused : t.closed}
+                {isHolidayClosed
+                  ? lang === 'da'
+                    ? 'Juleferie (Lukket)'
+                    : lang === 'en'
+                    ? 'Holiday Closed'
+                    : 'Διακοπές (Κλειστό)'
+                  : isScheduledOpen
+                  ? t.paused
+                  : t.closed}
               </span>
             )}
 
-            {!storeOpen && !isScheduledOpen && <span className="text-gray-600">•</span>}
-            {!storeOpen && !isScheduledOpen && <span>{t.opensAt}</span>}
+            {!effectiveStoreOpen && !isScheduledOpen && !isHolidayClosed && <span className="text-gray-600">•</span>}
+            {!effectiveStoreOpen && !isScheduledOpen && !isHolidayClosed && <span>{t.opensAt}</span>}
           </div>
 
-          {storeOpen && isMidnightTakeawayClosed && (
+          {HOLIDAY_SHUTDOWN_CONFIG.enabled && (
+            <div className="mb-5 bg-rose-950/50 border border-rose-400/35 text-rose-100 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold leading-relaxed shadow-sm">
+              {HOLIDAY_SHUTDOWN_CONFIG.banner[lang]}
+            </div>
+          )}
+
+          {effectiveStoreOpen && isMidnightTakeawayClosed && (
             <div className="mb-5 bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 rounded-xl text-xs font-bold leading-relaxed">
               {lang === 'da'
                 ? '🟢 Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
@@ -907,7 +1055,7 @@ export default function OrderPage() {
         loyaltyDiscount={loyaltyDiscount}
         setLoyaltyDiscount={setLoyaltyDiscount}
         storeSettings={storeSettings}
-        storeOpen={storeOpen}
+        storeOpen={effectiveStoreOpen}
         isMidnightTakeawayClosed={isMidnightTakeawayClosed}
         generateTimeSlots={generateTimeSlots}
         getTimeBounds={getTimeBounds}
