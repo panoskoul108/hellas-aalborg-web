@@ -24,23 +24,23 @@ const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/ob
 // --- ΧΡΙΣΤΟΥΓΕΝΝΙΑΤΙΚΟ ΕΦΕ & ΠΡΟΓΡΑΜΜΑ ΔΙΑΚΟΠΩΝ ---
 const CHRISTMAS_EFFECT_ENABLED = true;
 
-// Κλειστά μόνο: 24-25 Δεκεμβρίου 2026 και 1-8 Ιανουαρίου 2027
+// Κλειστά: Δευτέρα 21–24 Δεκεμβρίου 2026 και 1–7 Ιανουαρίου 2027
 const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
-  { start: '2026-12-24', end: '2026-12-25' },
-  { start: '2027-01-01', end: '2027-01-08' },
+  { start: '2026-12-21', end: '2026-12-24' },
+  { start: '2027-01-01', end: '2027-01-07' },
 ];
 
 const HOLIDAY_SHUTDOWN_CONFIG = {
   enabled: true,
   banner: {
-    da: '🎄 Juleferie: Lukket 24–25 dec og 1–8 jan.',
-    en: '🎄 Holiday hours: Closed Dec 24–25 and Jan 1–8.',
-    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 24–25 Δεκεμβρίου και 1–8 Ιανουαρίου.',
+    da: '🎄 Juleferie: Lukket 21.–24. dec og 1.–7. jan.',
+    en: '🎄 Holiday hours: Closed Dec 21–24 and Jan 1–7.',
+    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 21–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
   },
   blockAlert: {
-    da: 'Vi holder juleferie (24.–25. dec og 1.–8. jan) og modtager ikke onlinebestillinger i dag.',
-    en: 'We are closed for holidays (Dec 24–25 and Jan 1–8) and do not accept online orders today.',
-    el: 'Το κατάστημα είναι κλειστό για διακοπές (24–25 Δεκ & 1–8 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
+    da: 'Vi holder juleferie (21.–24. dec og 1.–7. jan) og modtager ikke onlinebestillinger i dag.',
+    en: 'We are closed for holidays (Dec 21–24 and Jan 1–7) and do not accept online orders today.',
+    el: 'Το κατάστημα είναι κλειστό για διακοπές (21–24 Δεκ & 1–7 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
   },
 };
 
@@ -337,7 +337,7 @@ export default function OrderPage() {
           ? 'Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
           : lang === 'en'
           ? 'The restaurant is open! After midnight (Fri/Sat night) we only take orders directly at the counter at Ved Stranden 21.'
-          : 'Το κατάστημα είναι ανοιχτό! Μετά τα μεσάνυχτα δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'
+          : 'Το κατάστημα είναι ανοιχτό! Μετά τις 00:00 (Παρ/Σαβ βράδυ) δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'
       );
     }
     if (requestedTime === 'ASAP' && !storeOpen) return alert(ui.closedStore);
