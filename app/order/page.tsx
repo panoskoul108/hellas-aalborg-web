@@ -21,6 +21,55 @@ const MAX_ORDERS = 50;
 const LOCKOUT_MS = 5 * 60 * 1000;
 const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/";
 
+// --- ΧΡΙΣΤΟΥΓΕΝΝΙΑΤΙΚΟ ΕΦΕ & ΠΡΟΓΡΑΜΜΑ ΔΙΑΚΟΠΩΝ ---
+const CHRISTMAS_EFFECT_ENABLED = true;
+
+// Ρύθμισε εδώ τις ακριβείς ημερομηνίες που θα είναι κλειστό το κατάστημα (YYYY-MM-DD)
+const HOLIDAY_SHUTDOWN_CONFIG = {
+  enabled: true,
+  startDate: '2026-12-22',
+  endDate: '2027-01-08',
+  reopenLabel: {
+    da: '27. december',
+    en: 'December 27',
+    el: '27 Δεκεμβρίου',
+  },
+  banner: {
+    da: '🎄 Juleferie: Vi holder lukket fra 24. til 26. december og åbner igen 27. december.',
+    en: '🎄 Holiday closure: We are closed from Dec 24 to Dec 26 and reopen on December 27.',
+    el: '🎄 Πρόγραμμα διακοπών: Θα είμαστε κλειστοί από 24 έως 26 Δεκεμβρίου και επαναλειτουργούμε 27 Δεκεμβρίου.',
+  },
+  blockAlert: {
+    da: 'Vi holder juleferie og modtager ikke onlinebestillinger i denne periode.',
+    en: 'We are on holiday closure and do not accept online orders during this period.',
+    el: 'Βρισκόμαστε σε πρόγραμμα διακοπών και δεν δεχόμαστε online παραγγελίες αυτή την περίοδο.',
+  },
+};
+
+const SNOWFLAKES = [
+  { left: '4%', size: 10, duration: '11s', delay: '0s', opacity: 0.45 },
+  { left: '11%', size: 7, duration: '14s', delay: '-3s', opacity: 0.3 },
+  { left: '18%', size: 12, duration: '12s', delay: '-6s', opacity: 0.5 },
+  { left: '25%', size: 6, duration: '16s', delay: '-2s', opacity: 0.28 },
+  { left: '32%', size: 9, duration: '13s', delay: '-9s', opacity: 0.4 },
+  { left: '39%', size: 11, duration: '15s', delay: '-5s', opacity: 0.38 },
+  { left: '47%', size: 7, duration: '12s', delay: '-11s', opacity: 0.32 },
+  { left: '54%', size: 10, duration: '14s', delay: '-1s', opacity: 0.45 },
+  { left: '62%', size: 8, duration: '17s', delay: '-7s', opacity: 0.35 },
+  { left: '69%', size: 12, duration: '13s', delay: '-4s', opacity: 0.48 },
+  { left: '76%', size: 6, duration: '15s', delay: '-10s', opacity: 0.28 },
+  { left: '83%', size: 10, duration: '12s', delay: '-8s', opacity: 0.42 },
+  { left: '90%', size: 8, duration: '16s', delay: '-3s', opacity: 0.34 },
+  { left: '96%', size: 9, duration: '14s', delay: '-12s', opacity: 0.4 },
+];
+
+const isWithinHolidayShutdown = (now: Date = new Date()) => {
+  if (!HOLIDAY_SHUTDOWN_CONFIG.enabled) return false;
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return todayStr >= HOLIDAY_SHUTDOWN_CONFIG.startDate && todayStr <= HOLIDAY_SHUTDOWN_CONFIG.endDate;
+};
+
 const normalizeCategoryKey = (cat?: string) => (cat || '').toUpperCase().trim();
 
 const ALLERGY_TEXT: Record<'da' | 'en' | 'el', string> = {
@@ -85,6 +134,9 @@ export default function OrderPage() {
 
   // Alert έτοιμης παραγγελίας
   const [showReadyAlert, setShowReadyAlert] = useState(false);
+
+  const isHolidayClosed = isWithinHolidayShutdown();
+  const effectiveStoreOpen = storeOpen && !isHolidayClosed;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -276,6 +328,9 @@ export default function OrderPage() {
 
   const submitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isHolidayClosed) {
+      return alert(HOLIDAY_SHUTDOWN_CONFIG.blockAlert[lang]);
+    }
     if (isMidnightTakeawayClosed) {
       return alert(
         lang === 'da'
@@ -409,7 +464,6 @@ export default function OrderPage() {
     ...new Set(menuItems.map((p) => normalizeCategoryKey(p.category)).filter(Boolean)),
   ];
 
-  // Ταξινόμηση κατηγοριών απευθείας από το sort_order της Supabase (category_translations)
   const uniqueCategories = rawCategories.sort((a, b) => {
     const orderA = categoryMap[a]?.sort_order ?? 999;
     const orderB = categoryMap[b]?.sort_order ?? 999;
@@ -426,7 +480,6 @@ export default function OrderPage() {
     }
   }, [displayCategories, activeCategory]);
 
-  // Εντοπισμός ποια κατηγορία βρίσκεται στο οπτικό πεδίο καθώς ο χρήστης σκρολάρει
   useEffect(() => {
     if (searchQuery || isLoading || displayCategories.length === 0) return;
 
@@ -468,8 +521,72 @@ export default function OrderPage() {
 
   return (
     <div className="min-h-screen font-sans bg-[#0B1120] text-gray-200 selection:bg-[#38BDF8] selection:text-[#0B1120] pb-28 md:pb-12 relative overflow-x-clip">
+      {/* Απαλό χριστουγεννιάτικο background & χιόνι */}
+      {CHRISTMAS_EFFECT_ENABLED && (
+        <>
+          <style jsx global>{`
+            @keyframes hellasSnowFall {
+              0% {
+                transform: translate3d(0, -10vh, 0);
+              }
+              50% {
+                transform: translate3d(14px, 50vh, 0);
+              }
+              100% {
+                transform: translate3d(-10px, 108vh, 0);
+              }
+            }
+            .hellas-snowflake {
+              position: fixed;
+              top: -12vh;
+              border-radius: 9999px;
+              background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(186, 230, 253, 0.45) 100%);
+              box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+              animation-name: hellasSnowFall;
+              animation-timing-function: linear;
+              animation-iteration-count: infinite;
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .hellas-snowflake {
+                animation: none !important;
+                display: none !important;
+              }
+            }
+          `}</style>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+          >
+            <div className="absolute -top-28 -left-24 w-96 h-96 rounded-full bg-rose-500/10 blur-3xl" />
+            <div className="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl" />
+            <div className="absolute bottom-0 left-1/3 w-[32rem] h-72 rounded-full bg-amber-300/5 blur-3xl" />
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
+          >
+            {SNOWFLAKES.map((flake, idx) => (
+              <span
+                key={idx}
+                className="hellas-snowflake"
+                style={{
+                  left: flake.left,
+                  width: `${flake.size}px`,
+                  height: `${flake.size}px`,
+                  opacity: flake.opacity,
+                  animationDuration: flake.duration,
+                  animationDelay: flake.delay,
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
       {/* 1. ΣΤΑΘΕΡΟ HEADER */}
-      <header className="bg-[#0B1120]/85 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-white/5 shadow-sm transition-all duration-300">
+      <header className="bg-[#0B1120]/85 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-rose-400/15 shadow-sm transition-all duration-300">
         <div className="flex items-center gap-3">
           <Link href="/">
             <Image
@@ -480,6 +597,11 @@ export default function OrderPage() {
               className="object-contain cursor-pointer hover:scale-105 transition-transform"
             />
           </Link>
+          {CHRISTMAS_EFFECT_ENABLED && (
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-200 border border-rose-400/30">
+              🎄 {lang === 'da' ? 'Glædelig jul' : lang === 'en' ? 'Merry Christmas' : 'Καλές γιορτές'}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-3 md:gap-5">
@@ -546,22 +668,36 @@ export default function OrderPage() {
           </h1>
 
           <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-400 mb-5">
-            {storeOpen ? (
+            {effectiveStoreOpen ? (
               <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>Open
               </span>
             ) : (
               <span className="flex items-center gap-1.5 text-red-400 font-bold">
                 <span className="w-2 h-2 rounded-full bg-red-400"></span>
-                {isScheduledOpen ? t.paused : t.closed}
+                {isHolidayClosed
+                  ? lang === 'da'
+                    ? 'Juleferie (Lukket)'
+                    : lang === 'en'
+                    ? 'Holiday Closed'
+                    : 'Διακοπές (Κλειστό)'
+                  : isScheduledOpen
+                  ? t.paused
+                  : t.closed}
               </span>
             )}
 
-            {!storeOpen && !isScheduledOpen && <span className="text-gray-600">•</span>}
-            {!storeOpen && !isScheduledOpen && <span>{t.opensAt}</span>}
+            {!effectiveStoreOpen && !isScheduledOpen && !isHolidayClosed && <span className="text-gray-600">•</span>}
+            {!effectiveStoreOpen && !isScheduledOpen && !isHolidayClosed && <span>{t.opensAt}</span>}
           </div>
 
-          {storeOpen && isMidnightTakeawayClosed && (
+          {HOLIDAY_SHUTDOWN_CONFIG.enabled && (
+            <div className="mb-5 bg-rose-950/50 border border-rose-400/35 text-rose-100 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold leading-relaxed shadow-sm">
+              {HOLIDAY_SHUTDOWN_CONFIG.banner[lang]}
+            </div>
+          )}
+
+          {effectiveStoreOpen && isMidnightTakeawayClosed && (
             <div className="mb-5 bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 rounded-xl text-xs font-bold leading-relaxed">
               {lang === 'da'
                 ? '🟢 Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
@@ -907,7 +1043,7 @@ export default function OrderPage() {
         loyaltyDiscount={loyaltyDiscount}
         setLoyaltyDiscount={setLoyaltyDiscount}
         storeSettings={storeSettings}
-        storeOpen={storeOpen}
+        storeOpen={effectiveStoreOpen}
         isMidnightTakeawayClosed={isMidnightTakeawayClosed}
         generateTimeSlots={generateTimeSlots}
         getTimeBounds={getTimeBounds}
