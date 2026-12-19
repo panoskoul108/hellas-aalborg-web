@@ -24,50 +24,50 @@ const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/ob
 // --- ΧΡΙΣΤΟΥΓΕΝΝΙΑΤΙΚΟ ΕΦΕ & ΠΡΟΓΡΑΜΜΑ ΔΙΑΚΟΠΩΝ ---
 const CHRISTMAS_EFFECT_ENABLED = true;
 
-// Ρύθμισε εδώ τις ακριβείς ημερομηνίες που θα είναι κλειστό το κατάστημα (YYYY-MM-DD)
+// Κλειστά μόνο: 24-25 Δεκεμβρίου 2026 και 1-8 Ιανουαρίου 2027
+const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
+  { start: '2026-12-24', end: '2026-12-25' },
+  { start: '2027-01-01', end: '2027-01-08' },
+];
+
 const HOLIDAY_SHUTDOWN_CONFIG = {
   enabled: true,
-  startDate: '2026-12-22',
-  endDate: '2027-01-08',
-  reopenLabel: {
-    da: '27. december',
-    en: 'December 27',
-    el: '27 Δεκεμβρίου',
-  },
   banner: {
-    da: '🎄 Juleferie: Vi holder lukket fra 24. til 26. december og åbner igen 27. december.',
-    en: '🎄 Holiday closure: We are closed from Dec 24 to Dec 26 and reopen on December 27.',
-    el: '🎄 Πρόγραμμα διακοπών: Θα είμαστε κλειστοί από 24 έως 26 Δεκεμβρίου και επαναλειτουργούμε 27 Δεκεμβρίου.',
+    da: '🎄 Juleferie: Lukket 24.–25. dec og 1.–8. jan.',
+    en: '🎄 Holiday hours: Closed Dec 24–25 and Jan 1–8.',
+    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 24–25 Δεκεμβρίου και 1–8 Ιανουαρίου.',
   },
   blockAlert: {
-    da: 'Vi holder juleferie og modtager ikke onlinebestillinger i denne periode.',
-    en: 'We are on holiday closure and do not accept online orders during this period.',
-    el: 'Βρισκόμαστε σε πρόγραμμα διακοπών και δεν δεχόμαστε online παραγγελίες αυτή την περίοδο.',
+    da: 'Vi holder juleferie (24.–25. dec og 1.–8. jan) og modtager ikke onlinebestillinger i dag.',
+    en: 'We are closed for holidays (Dec 24–25 and Jan 1–8) and do not accept online orders today.',
+    el: 'Το κατάστημα είναι κλειστό για διακοπές (24–25 Δεκ & 1–8 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
   },
 };
 
 const SNOWFLAKES = [
-  { left: '4%', size: 10, duration: '11s', delay: '0s', opacity: 0.45 },
-  { left: '11%', size: 7, duration: '14s', delay: '-3s', opacity: 0.3 },
-  { left: '18%', size: 12, duration: '12s', delay: '-6s', opacity: 0.5 },
-  { left: '25%', size: 6, duration: '16s', delay: '-2s', opacity: 0.28 },
-  { left: '32%', size: 9, duration: '13s', delay: '-9s', opacity: 0.4 },
-  { left: '39%', size: 11, duration: '15s', delay: '-5s', opacity: 0.38 },
-  { left: '47%', size: 7, duration: '12s', delay: '-11s', opacity: 0.32 },
-  { left: '54%', size: 10, duration: '14s', delay: '-1s', opacity: 0.45 },
-  { left: '62%', size: 8, duration: '17s', delay: '-7s', opacity: 0.35 },
-  { left: '69%', size: 12, duration: '13s', delay: '-4s', opacity: 0.48 },
-  { left: '76%', size: 6, duration: '15s', delay: '-10s', opacity: 0.28 },
-  { left: '83%', size: 10, duration: '12s', delay: '-8s', opacity: 0.42 },
-  { left: '90%', size: 8, duration: '16s', delay: '-3s', opacity: 0.34 },
-  { left: '96%', size: 9, duration: '14s', delay: '-12s', opacity: 0.4 },
+  { left: '4%', size: 9, duration: '11s', delay: '0s', opacity: 0.55 },
+  { left: '11%', size: 7, duration: '14s', delay: '-3s', opacity: 0.42 },
+  { left: '18%', size: 11, duration: '12s', delay: '-6s', opacity: 0.6 },
+  { left: '25%', size: 6, duration: '15s', delay: '-2s', opacity: 0.38 },
+  { left: '32%', size: 9, duration: '13s', delay: '-9s', opacity: 0.5 },
+  { left: '39%', size: 10, duration: '14s', delay: '-5s', opacity: 0.48 },
+  { left: '47%', size: 7, duration: '12s', delay: '-11s', opacity: 0.42 },
+  { left: '54%', size: 9, duration: '13s', delay: '-1s', opacity: 0.55 },
+  { left: '62%', size: 8, duration: '16s', delay: '-7s', opacity: 0.45 },
+  { left: '69%', size: 11, duration: '12s', delay: '-4s', opacity: 0.58 },
+  { left: '76%', size: 6, duration: '15s', delay: '-10s', opacity: 0.38 },
+  { left: '83%', size: 9, duration: '11s', delay: '-8s', opacity: 0.52 },
+  { left: '90%', size: 8, duration: '15s', delay: '-3s', opacity: 0.44 },
+  { left: '96%', size: 8, duration: '13s', delay: '-12s', opacity: 0.5 },
 ];
 
 const isWithinHolidayShutdown = (now: Date = new Date()) => {
   if (!HOLIDAY_SHUTDOWN_CONFIG.enabled) return false;
   const pad = (n: number) => n.toString().padStart(2, '0');
   const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  return todayStr >= HOLIDAY_SHUTDOWN_CONFIG.startDate && todayStr <= HOLIDAY_SHUTDOWN_CONFIG.endDate;
+  return HOLIDAY_CLOSED_RANGES.some(
+    (range) => todayStr >= range.start && todayStr <= range.end
+  );
 };
 
 const normalizeCategoryKey = (cat?: string) => (cat || '').toUpperCase().trim();
@@ -334,9 +334,9 @@ export default function OrderPage() {
     if (isMidnightTakeawayClosed) {
       return alert(
         lang === 'da'
-          ? 'Butikken er åben! Efter midnat modtager vi kun bestillinger direkte i restauranten på Ved Stranden 21.'
+          ? 'Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
           : lang === 'en'
-          ? 'The restaurant is open! After midnight we only accept walk-in orders directly at Ved Stranden 21.'
+          ? 'The restaurant is open! After midnight (Fri/Sat night) we only take orders directly at the counter at Ved Stranden 21.'
           : 'Το κατάστημα είναι ανοιχτό! Μετά τα μεσάνυχτα δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'
       );
     }
@@ -521,36 +521,31 @@ export default function OrderPage() {
 
   return (
     <div className="min-h-screen font-sans bg-[#0B1120] text-gray-200 selection:bg-[#38BDF8] selection:text-[#0B1120] pb-28 md:pb-12 relative overflow-x-clip">
-      {/* Απαλό χριστουγεννιάτικο background & χιόνι */}
+      {/* Απαλό χριστουγεννιάτικο background & χιόνι (συμβατό με mobile browsers) */}
       {CHRISTMAS_EFFECT_ENABLED && (
         <>
-          <style jsx global>{`
+          <style>{`
             @keyframes hellasSnowFall {
               0% {
-                transform: translate3d(0, -10vh, 0);
+                transform: translate3d(0, -12vh, 0);
               }
               50% {
-                transform: translate3d(14px, 50vh, 0);
+                transform: translate3d(12px, 50vh, 0);
               }
               100% {
-                transform: translate3d(-10px, 108vh, 0);
+                transform: translate3d(-10px, 110vh, 0);
               }
             }
             .hellas-snowflake {
               position: fixed;
               top: -12vh;
               border-radius: 9999px;
-              background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(186, 230, 253, 0.45) 100%);
-              box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+              background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(186, 230, 253, 0.55) 100%);
+              box-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
               animation-name: hellasSnowFall;
               animation-timing-function: linear;
               animation-iteration-count: infinite;
-            }
-            @media (prefers-reduced-motion: reduce) {
-              .hellas-snowflake {
-                animation: none !important;
-                display: none !important;
-              }
+              will-change: transform;
             }
           `}</style>
 
@@ -663,8 +658,25 @@ export default function OrderPage() {
       <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 relative z-10">
         {/* 2. ΠΛΗΡΟΦΟΡΙΕΣ ΚΑΤΑΣΤΗΜΑΤΟΣ */}
         <div className="mb-8">
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-3 text-white tracking-tight">
-            Hellas Aalborg
+          <h1 className="text-4xl md:text-5xl font-extrabold mb-3 text-white tracking-tight pt-2">
+            <span className="relative inline-block">
+              {CHRISTMAS_EFFECT_ENABLED && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 64 48"
+                  className="pointer-events-none absolute -top-5 -left-3.5 w-10 h-8 md:w-12 md:h-9 -rotate-12 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+                >
+                  <path
+                    d="M10 34 C14 14, 34 6, 52 18 C56 21, 59 25, 61 29 L55 31 C52 25, 45 20, 36 20 C25 20, 19 27, 17 35 Z"
+                    fill="#dc2626"
+                  />
+                  <rect x="7" y="32" width="44" height="10" rx="5" fill="#f8fafc" />
+                  <circle cx="58" cy="30" r="5.5" fill="#f8fafc" />
+                </svg>
+              )}
+              H
+            </span>
+            ellas Aalborg
           </h1>
 
           <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-400 mb-5">
