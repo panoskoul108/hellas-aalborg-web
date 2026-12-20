@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import * as Sentry from '@sentry/nextjs';
 import { supabase } from '../supabase';
 import { translateCategory, translateDay } from '../utils/orderTranslations';
 import TvEditorPanel from './TvEditorPanel';
@@ -190,6 +191,7 @@ function TvMenuBoardInner() {
     paramLang === 'en' || paramLang === 'el' ? paramLang : DEFAULT_TV_LAYOUTS[initialTv].lang;
 
   const [tvScreen, setTvScreen] = useState<TvKey>(initialTv);
+  const tvScreenRef = useRef<TvKey>(initialTv);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
   const [storeHours, setStoreHours] = useState<any[]>([]);
@@ -254,11 +256,27 @@ function TvMenuBoardInner() {
   const { activeWeatherPill } = useTvWeatherAndWakeLock(lang);
 
   useEffect(() => {
+    tvScreenRef.current = tvScreen;
+  }, [tvScreen]);
+
+  useEffect(() => {
     const onError = (event: ErrorEvent) => {
       console.error('[TV_WINDOW_ERROR]', event.message, event.filename, event.lineno);
+      const errToCapture = event.error instanceof Error ? event.error : new Error(event.message || 'TV window error');
+      Sentry.captureException(errToCapture, {
+        tags: { area: 'tv', tvScreen: tvScreenRef.current },
+        extra: { filename: event.filename, lineno: event.lineno },
+      });
     };
     const onRejection = (event: PromiseRejectionEvent) => {
       console.error('[TV_UNHANDLED_REJECTION]', event.reason);
+      const errToCapture =
+        event.reason instanceof Error
+          ? event.reason
+          : new Error(typeof event.reason === 'string' ? event.reason : 'TV unhandled rejection');
+      Sentry.captureException(errToCapture, {
+        tags: { area: 'tv', tvScreen: tvScreenRef.current, kind: 'unhandled_rejection' },
+      });
     };
     window.addEventListener('error', onError);
     window.addEventListener('unhandledrejection', onRejection);
@@ -665,6 +683,9 @@ function TvMenuBoardInner() {
       }
     } catch (err) {
       console.error('[TV_FETCH_MENU_ERROR]', err);
+      Sentry.captureException(err, {
+        tags: { area: 'tv', tvScreen: tvScreenRef.current, step: 'fetch_menu' },
+      });
     } finally {
       isSyncingRef.current = false;
       setIsLoading(false);
