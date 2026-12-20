@@ -33,6 +33,43 @@ function sanitizeMenuItemPayload(raw: any) {
   return clean;
 }
 
+export async function logCheckoutErrorAdmin(payload: {
+  step: string;
+  errorMessage: string;
+  errorCode?: string | null;
+  orderType?: string;
+  itemsCount?: number;
+  totalPrice?: number;
+  userAgent?: string;
+  appVersion?: string;
+}) {
+  try {
+    const safePayload = {
+      action_type: 'CHECKOUT_ERROR',
+      order_id: null,
+      details: {
+        company: 'Nordic-mythos 1 ApS',
+        step: String(payload?.step || 'unknown').slice(0, 80),
+        error_message: String(payload?.errorMessage || 'Unknown error').slice(0, 500),
+        error_code: payload?.errorCode ? String(payload.errorCode).slice(0, 60) : null,
+        order_type: payload?.orderType || 'takeaway',
+        items_count: Number(payload?.itemsCount || 0),
+        total_price: Number(payload?.totalPrice || 0),
+        user_agent: payload?.userAgent ? String(payload.userAgent).slice(0, 200) : null,
+        app_version: payload?.appVersion || null,
+        recorded_at: new Date().toISOString(),
+      },
+    };
+
+    const { error } = await supabaseAdmin.from('action_logs').insert([safePayload]);
+    if (error) {
+      console.error('Failed to persist checkout error log:', error.message);
+    }
+  } catch (err) {
+    console.error('logCheckoutErrorAdmin unexpected error:', err);
+  }
+}
+
 export async function updateStoreHours(hoursData: any) {
   const updateData: any = {};
   if (hoursData.open_time !== undefined) updateData.open_time = hoursData.open_time;
