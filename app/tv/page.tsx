@@ -202,6 +202,7 @@ function TvMenuBoardInner() {
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const hasUnsavedRef = useRef<boolean>(false);
+  const isSyncingRef = useRef<boolean>(false);
   const publishedLayoutRef = useRef<TvSavedLayout | null>(null);
   const loadedTvRef = useRef<TvKey | null>(null);
   const [lastSync, setLastSync] = useState('');
@@ -246,11 +247,26 @@ function TvMenuBoardInner() {
     initialTv === '3' ? true : DEFAULT_TV_LAYOUTS[initialTv].showStoreCard
   );
   const [showBottomBar, setShowBottomBar] = useState<boolean>(DEFAULT_TV_LAYOUTS[initialTv].showBottomBar);
-  const [showWeatherCycle, setShowWeatherCycle] = useState<boolean>(initialTv === '2');
+  const [showWeatherCycle, setShowWeatherCycle] = useState<boolean>(tvScreen === '2');
   const [alertBannerText, setAlertBannerText] = useState<string>('');
   const [showAlertBanner, setShowAlertBanner] = useState<boolean>(false);
 
   const { activeWeatherPill } = useTvWeatherAndWakeLock(lang);
+
+  useEffect(() => {
+    const onError = (event: ErrorEvent) => {
+      console.error('[TV_WINDOW_ERROR]', event.message, event.filename, event.lineno);
+    };
+    const onRejection = (event: PromiseRejectionEvent) => {
+      console.error('[TV_UNHANDLED_REJECTION]', event.reason);
+    };
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+    return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+    };
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNowTick(Date.now()), 60000);
@@ -611,6 +627,8 @@ function TvMenuBoardInner() {
   }, [searchParams, loadLayoutForTv, setDirtyFlag]);
 
   const fetchMenu = useCallback(async () => {
+    if (isSyncingRef.current) return;
+    isSyncingRef.current = true;
     try {
       const [{ data }, { data: catTransData }, { data: hoursData }] = await Promise.all([
         supabase.from('menu_items').select('*').order('sort_order', { ascending: true }),
@@ -645,18 +663,44 @@ function TvMenuBoardInner() {
           new Date().toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })
         );
       }
+    } catch (err) {
+      console.error('[TV_FETCH_MENU_ERROR]', err);
     } finally {
+      isSyncingRef.current = false;
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchMenu();
+    let active = true;
+
+    const runSync = async () => {
+      if (!active) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      await fetchMenu();
+      if (!active) return;
+      if (!hasUnsavedRef.current) await loadLayoutForTv(tvScreen);
+    };
+
+    void runSync();
+
     const interval = setInterval(() => {
-      fetchMenu();
-      if (!hasUnsavedRef.current) void loadLayoutForTv(tvScreen);
+      void runSync();
     }, 30000);
-    return () => clearInterval(interval);
+
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void runSync();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [fetchMenu, loadLayoutForTv, tvScreen]);
 
   useEffect(() => {
@@ -1156,10 +1200,19 @@ function TvMenuBoardInner() {
   }, [showcasePhotos, visibleSections, itemOverrides, getItemFields, menuItems]);
 
   useEffect(() => {
+    if (carouselSlides.length === 0) {
+      setCarouselIdx(0);
+      return;
+    }
+    setCarouselIdx((prev) => (prev >= carouselSlides.length ? 0 : prev));
+  }, [carouselSlides.length]);
+
+  useEffect(() => {
     const isCarouselActive = layoutStyle === 'carousel' || layoutStyle === 'split_carousel';
     if (!isCarouselActive || carouselSlides.length <= 1) return;
     const ms = Math.max(2000, (carouselIntervalSec || 6) * 1000);
     const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       setCarouselIdx((prev) => (prev + 1) % carouselSlides.length);
     }, ms);
     return () => clearInterval(timer);
