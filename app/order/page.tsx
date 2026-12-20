@@ -24,23 +24,23 @@ const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/ob
 // --- ΧΡΙΣΤΟΥΓΕΝΝΙΑΤΙΚΟ ΕΦΕ & ΠΡΟΓΡΑΜΜΑ ΔΙΑΚΟΠΩΝ ---
 const CHRISTMAS_EFFECT_ENABLED = true;
 
-// Κλειστά: Δευτέρα 21–24 Δεκεμβρίου 2026 και 1–7 Ιανουαρίου 2027
+// Κλειστά: 22–24 Δεκεμβρίου 2026 και 1–7 Ιανουαρίου 2027
 const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
-  { start: '2026-12-21', end: '2026-12-24' },
+  { start: '2026-12-22', end: '2026-12-24' },
   { start: '2027-01-01', end: '2027-01-07' },
 ];
 
 const HOLIDAY_SHUTDOWN_CONFIG = {
   enabled: true,
   banner: {
-    da: '🎄 Juleferie: Lukket 21–24 dec og 1–7 jan.',
-    en: '🎄 Holiday hours: Closed Dec 21–24 and Jan 1–7.',
-    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 21–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
+    da: '🎄 Juleferie: Lukket 22–24 dec og 1–7 jan.',
+    en: '🎄 Holiday hours: Closed Dec 22–24 and Jan 1–7.',
+    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 22–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
   },
   blockAlert: {
-    da: 'Vi holder juleferie (21.–24. dec og 1.–7. jan) og modtager ikke onlinebestillinger i dag.',
-    en: 'We are closed for holidays (Dec 21–24 and Jan 1–7) and do not accept online orders today.',
-    el: 'Το κατάστημα είναι κλειστό για διακοπές (21–24 Δεκ & 1–7 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
+    da: 'Vi holder juleferie (22.–24. dec og 1.–7. jan) og modtager ikke onlinebestillinger i dag.',
+    en: 'We are closed for holidays (Dec 22–24 and Jan 1–7) and do not accept online orders today.',
+    el: 'Το κατάστημα είναι κλειστό για διακοπές (22–24 Δεκ & 1–7 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
   },
 };
 
