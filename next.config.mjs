@@ -1,4 +1,16 @@
-import { withSentryConfig } from '@sentry/nextjs';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+let withSentryConfig = (cfg) => cfg;
+
+try {
+  const sentryModule = require('@sentry/nextjs');
+  if (typeof sentryModule?.withSentryConfig === 'function') {
+    withSentryConfig = sentryModule.withSentryConfig;
+  }
+} catch {
+  // Αν δεν είναι διαθέσιμο στο build step, προχωράει κανονικά το Next config
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
