@@ -3,6 +3,7 @@ import Script from 'next/script';
 import './globals.css';
 import CookieBanner from '@/components/CookieBanner';
 import SentryClientInit from '@/components/SentryClientInit';
+import PostHogClientInit from '@/components/PostHogClientInit';
 
 const GOOGLE_ADS_TAG_ID = 'G-XM1BVGHM2R';
 const GA_ANALYTICS_ID = 'G-QX0S5XEP3Y';
@@ -70,6 +71,7 @@ export default function RootLayout({
         />
 
         <SentryClientInit />
+        <PostHogClientInit />
         {children}
         <CookieBanner />
 
