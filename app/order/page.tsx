@@ -5,6 +5,7 @@ import Link from 'next/link';
 import * as Sentry from '@sentry/nextjs';
 import { supabase } from '../supabase';
 import { logCheckoutErrorAdmin } from '../actions/storeActions';
+import { trackCheckoutEvent } from '@/lib/analytics';
 import ProductModal from './ProductModal';
 import CheckoutSidebar from '../../components/order/CheckoutSidebar';
 import RestaurantInfoModal from '../../components/order/RestaurantInfoModal';
@@ -139,6 +140,21 @@ export default function OrderPage() {
 
   const isHolidayClosed = isWithinHolidayShutdown();
   const effectiveStoreOpen = storeOpen && !isHolidayClosed;
+
+  const openCartDrawer = (step?: 'cart' | 'auth' | 'checkout' | 'success' | 'review' | 'profile') => {
+    const nextStep = step ?? checkoutStep;
+    if (step) setCheckoutStep(step);
+    setIsCartOpen(true);
+
+    if (nextStep === 'cart' || nextStep === 'checkout') {
+      trackCheckoutEvent('checkout_opened', {
+        lang,
+        step: nextStep,
+        items_count: cart.reduce((sum, item) => sum + item.quantity, 0),
+        total_dkk: Number(finalTotal.toFixed(2)),
+      });
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -354,6 +370,16 @@ export default function OrderPage() {
     }
     if (isLocked) return alert('Limit reached.');
     if (!auth.customerName || !auth.customerPhone) return alert('Missing details.');
+
+    const itemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+    trackCheckoutEvent('submit_order_clicked', {
+      lang,
+      payment_method: paymentMethod,
+      requested_time: requestedTime,
+      items_count: itemsCount,
+      total_dkk: Number(finalTotal.toFixed(2)),
+    });
+
     setIsSubmitting(true);
     try {
       const payload = {
@@ -385,6 +411,16 @@ export default function OrderPage() {
         .select()
         .single();
       if (orderError) throw orderError;
+
+      trackCheckoutEvent('order_created', {
+        order_id: orderData.id,
+        lang,
+        payment_method: paymentMethod,
+        requested_time: requestedTime,
+        items_count: itemsCount,
+        total_dkk: Number(finalTotal.toFixed(2)),
+      });
+
       setPlacedOrder(orderData);
       localStorage.setItem('hellas_active_order', orderData.id);
       await supabase.from('action_logs').insert([
@@ -430,6 +466,15 @@ export default function OrderPage() {
       const errorMessage = error?.message || 'Unknown checkout error';
       const errorCode = error?.code || null;
 
+      trackCheckoutEvent('order_insert_failed', {
+        error_code: errorCode || 'unknown',
+        lang,
+        payment_method: paymentMethod,
+        requested_time: requestedTime,
+        items_count: itemsCount,
+        total_dkk: Number(finalTotal.toFixed(2)),
+      });
+
       Sentry.captureException(error instanceof Error ? error : new Error(errorMessage), {
         tags: {
           area: 'checkout',
@@ -441,7 +486,7 @@ export default function OrderPage() {
           errorCode,
           orderType: 'takeaway',
           requestedTime,
-          itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+          itemsCount,
           totalPrice: finalTotal,
           hasUser: Boolean(auth.user?.id),
         },
@@ -453,7 +498,7 @@ export default function OrderPage() {
           errorMessage,
           errorCode,
           orderType: 'takeaway',
-          itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+          itemsCount,
           totalPrice: finalTotal,
           userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
         });
@@ -671,8 +716,7 @@ export default function OrderPage() {
 
           <button
             onClick={() => {
-              auth.user ? openProfile() : setCheckoutStep('auth');
-              setIsCartOpen(true);
+              auth.user ? openProfile() : openCartDrawer('auth');
             }}
             className="w-10 h-10 bg-slate-800/50 rounded-full flex items-center justify-center text-gray-300 border border-white/5 hover:bg-slate-700 hover:text-white transition-all duration-300"
           >
@@ -680,7 +724,7 @@ export default function OrderPage() {
           </button>
 
           <button
-            onClick={() => setIsCartOpen(true)}
+            onClick={() => openCartDrawer()}
             className="hidden md:flex bg-[#38BDF8] text-[#0B1120] px-5 py-2.5 rounded-full font-bold items-center gap-2 transition-all duration-300 hover:bg-sky-400 active:scale-95"
           >
             <Icons.Cart />{' '}
@@ -775,8 +819,7 @@ export default function OrderPage() {
             {!auth.user && (
               <button
                 onClick={() => {
-                  setIsCartOpen(true);
-                  setCheckoutStep('auth');
+                  openCartDrawer('auth');
                 }}
                 className="flex items-center gap-1.5 bg-[#38BDF8]/10 text-[#38BDF8] px-4 py-2 rounded-lg border border-[#38BDF8]/20 hover:bg-[#38BDF8]/20 transition-colors"
               >
@@ -1036,7 +1079,7 @@ export default function OrderPage() {
       {cart.length > 0 && !isCartOpen && (
         <div className="fixed bottom-6 left-4 right-4 z-40 md:hidden animate-fade-in-up">
           <button
-            onClick={() => setIsCartOpen(true)}
+            onClick={() => openCartDrawer()}
             className="w-full bg-[#38BDF8] text-[#0B1120] py-4 rounded-2xl font-bold uppercase tracking-wide shadow-xl flex justify-between items-center px-5 transition-transform active:scale-95"
           >
             <span className="bg-[#0B1120] text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">
