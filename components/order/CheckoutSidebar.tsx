@@ -8,6 +8,7 @@ import AuthCheckoutStep from './AuthCheckoutStep';
 import OrderTrackingView from './OrderTrackingView';
 import { Icons } from '../Icons';
 import { supabase } from '../../app/supabase';
+import { trackCheckoutEvent } from '@/lib/analytics';
 
 const CHAT_UI_DICT: Record<string, any> = {
   da: {
@@ -138,6 +139,17 @@ export default function CheckoutSidebar({
     setActiveChatOrderId(orderId);
     setHasUnreadStoreMsg(false);
     setIsChatOpen(true);
+  };
+
+  const goToCheckoutStep = () => {
+    const itemsCount = cart.reduce((sum: number, item: any) => sum + item.quantity, 0);
+    trackCheckoutEvent('checkout_opened', {
+      lang,
+      step: 'checkout',
+      items_count: itemsCount,
+      total_dkk: Number(finalTotal.toFixed(2)),
+    });
+    setCheckoutStep('checkout');
   };
 
   if (!isCartOpen) return null;
@@ -328,7 +340,7 @@ export default function CheckoutSidebar({
                   t={t}
                   chatUi={chatUi}
                   auth={auth}
-                  onProceedToCheckout={() => setCheckoutStep('checkout')}
+                  onProceedToCheckout={goToCheckoutStep}
                 />
               ) : cart.length === 0 ? (
                 <div className="text-center text-gray-500 mt-24 flex flex-col items-center">
@@ -651,7 +663,7 @@ export default function CheckoutSidebar({
                   ) : checkoutStep === 'cart' ? (
                     <button
                       onClick={() =>
-                        auth.user ? setCheckoutStep('checkout') : setCheckoutStep('auth')
+                        auth.user ? goToCheckoutStep() : setCheckoutStep('auth')
                       }
                       className="w-full bg-[#38BDF8] text-[#0B1120] font-bold uppercase tracking-wide py-3.5 rounded-xl hover:bg-sky-400 transition-colors"
                     >
