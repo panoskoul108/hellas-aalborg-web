@@ -7,6 +7,17 @@ let isPostHogInitialized = false;
 
 export default function PostHogClientInit() {
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const path = window.location.pathname || '';
+    // Εξαιρούμε τις οθόνες TV και το Admin panel από analytics / session replay
+    if (path.startsWith('/tv') || path.startsWith('/admin')) {
+      if (isPostHogInitialized) {
+        posthog.opt_out_capturing();
+      }
+      return;
+    }
+
     const apiKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
     const apiHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com';
 
