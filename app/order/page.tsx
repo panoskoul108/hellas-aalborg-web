@@ -2,7 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import * as Sentry from '@sentry/nextjs';
 import { supabase } from '../supabase';
+import { logCheckoutErrorAdmin } from '../actions/storeActions';
 import ProductModal from './ProductModal';
 import CheckoutSidebar from '../../components/order/CheckoutSidebar';
 import RestaurantInfoModal from '../../components/order/RestaurantInfoModal';
@@ -425,7 +427,41 @@ export default function OrderPage() {
       setCheckoutStep('success');
       setOrderNote('');
     } catch (error: any) {
-      alert('Σφάλμα: ' + error.message);
+      const errorMessage = error?.message || 'Unknown checkout error';
+      const errorCode = error?.code || null;
+
+      Sentry.captureException(error instanceof Error ? error : new Error(errorMessage), {
+        tags: {
+          area: 'checkout',
+          step: 'orders_insert',
+          payment_method: paymentMethod,
+          lang,
+        },
+        extra: {
+          errorCode,
+          orderType: 'takeaway',
+          requestedTime,
+          itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+          totalPrice: finalTotal,
+          hasUser: Boolean(auth.user?.id),
+        },
+      });
+
+      try {
+        await logCheckoutErrorAdmin({
+          step: 'orders_insert',
+          errorMessage,
+          errorCode,
+          orderType: 'takeaway',
+          itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+          totalPrice: finalTotal,
+          userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
+        });
+      } catch (logErr) {
+        console.error('Failed to invoke logCheckoutErrorAdmin:', logErr);
+      }
+
+      alert('Σφάλμα: ' + errorMessage);
     } finally {
       setIsSubmitting(false);
     }
