@@ -27,9 +27,9 @@ const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/ob
 // --- ΧΡΙΣΤΟΥΓΕΝΝΙΑΤΙΚΟ ΕΦΕ & ΠΡΟΓΡΑΜΜΑ ΔΙΑΚΟΠΩΝ ---
 const CHRISTMAS_EFFECT_ENABLED = true;
 
-// Κλειστά: 22–24 Δεκεμβρίου 2026 και 1–7 Ιανουαρίου 2027
+// Κλειστά: 23–24 Δεκεμβρίου 2026 και 1–7 Ιανουαρίου 2027
 const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
-  { start: '2026-12-22', end: '2026-12-24' },
+  { start: '2026-12-23', end: '2026-12-24' },
   { start: '2027-01-01', end: '2027-01-07' },
 ];
 
