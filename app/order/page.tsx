@@ -36,14 +36,14 @@ const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
 const HOLIDAY_SHUTDOWN_CONFIG = {
   enabled: true,
   banner: {
-    da: '🎄 Juleferie: Lukket 22–24 dec og 1–7 jan.',
-    en: '🎄 Holiday hours: Closed Dec 22–24 and Jan 1–7.',
-    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 22–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
+    da: '🎄 Juleferie: Lukket 23–24 dec og 1–7 jan.',
+    en: '🎄 Holiday hours: Closed Dec 23–24 and Jan 1–7.',
+    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 23–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
   },
   blockAlert: {
-    da: 'Vi holder juleferie (22.–24. dec og 1.–7. jan) og modtager ikke onlinebestillinger i dag.',
-    en: 'We are closed for holidays (Dec 22–24 and Jan 1–7) and do not accept online orders today.',
-    el: 'Το κατάστημα είναι κλειστό για διακοπές (22–24 Δεκ & 1–7 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
+    da: 'Vi holder juleferie (23.–24. dec og 1.–7. jan) og modtager ikke onlinebestillinger i dag.',
+    en: 'We are closed for holidays (Dec 23–24 and Jan 1–7) and do not accept online orders today.',
+    el: 'Το κατάστημα είναι κλειστό για διακοπές (23–24 Δεκ & 1–7 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
   },
 };
 
