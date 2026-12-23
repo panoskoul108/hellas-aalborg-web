@@ -21,6 +21,26 @@ interface GoogleReviewItem {
   relativeTime?: string;
 }
 
+function StarRating({ rating, sizeClass = 'text-sm' }: { rating: number; sizeClass?: string }) {
+  const safeRating = Math.max(0, Math.min(5, rating));
+  const fillPct = (safeRating / 5) * 100;
+
+  return (
+    <span
+      className={`relative inline-flex leading-none select-none ${sizeClass}`}
+      aria-label={`${safeRating.toFixed(1)} out of 5 stars`}
+    >
+      <span className="text-[#BAE6FD]">★★★★★</span>
+      <span
+        className="absolute inset-y-0 left-0 overflow-hidden text-amber-500 whitespace-nowrap"
+        style={{ width: `${fillPct}%` }}
+      >
+        ★★★★★
+      </span>
+    </span>
+  );
+}
+
 const translations = {
   da: {
     menu: 'Menu',
@@ -647,10 +667,13 @@ export default function Home() {
         <div className="inline-flex items-center gap-2 bg-white border border-[#BAE6FD] px-3.5 py-1 rounded-full text-xs font-extrabold mb-4 shadow-sm">
           <span className={`w-2 h-2 rounded-full ${scheduleStatus.isOpen ? 'bg-emerald-500' : 'bg-rose-600'}`} />
           <span>{statusText}</span>
-          {googleRating && (
+          {typeof googleRating === 'number' && (
             <>
               <span className="text-[#0C2D48]/30">·</span>
-              <span className="text-[#0E7490]">★ {googleRating.toFixed(1)}</span>
+              <span className="inline-flex items-center gap-1.5 text-[#0E7490]">
+                <StarRating rating={googleRating} sizeClass="text-xs" />
+                <span>{googleRating.toFixed(1)}</span>
+              </span>
             </>
           )}
         </div>
@@ -930,10 +953,18 @@ export default function Home() {
           <div className="flex items-end justify-between gap-3 mb-5">
             <div>
               <h2 className="text-2xl sm:text-3xl font-black text-[#0C2D48]">{t.reviewsTitle}</h2>
-              <p className="text-xs sm:text-sm text-[#0C2D48]/70">
-                {googleRating ? `★ ${googleRating.toFixed(1)}` : '★ Google'}
-                {googleReviewCount ? ` (${googleReviewCount})` : ''} — {t.reviewsSub}
-              </p>
+              <div className="text-xs sm:text-sm text-[#0C2D48]/70 flex items-center flex-wrap gap-2 mt-1">
+                {typeof googleRating === 'number' ? (
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0C2D48]">
+                    <StarRating rating={googleRating} sizeClass="text-sm" />
+                    <span>{googleRating.toFixed(1)}</span>
+                  </span>
+                ) : (
+                  <span className="font-bold">Google</span>
+                )}
+                {typeof googleReviewCount === 'number' && <span>({googleReviewCount})</span>}
+                <span>— {t.reviewsSub}</span>
+              </div>
             </div>
             <a
               href={GOOGLE_REVIEW_URL}
@@ -951,9 +982,7 @@ export default function Home() {
                 <div key={`${rev.author}-${i}`} className="shrink-0 w-72 md:w-auto bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl p-4">
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="font-black text-xs sm:text-sm text-[#0C2D48]">{rev.author}</span>
-                    <span className="text-amber-500 font-black text-xs">
-                      {'★'.repeat(Math.max(1, Math.min(5, Math.round(rev.rating || 5))))}
-                    </span>
+                    {typeof rev.rating === 'number' && <StarRating rating={rev.rating} sizeClass="text-xs" />}
                   </div>
                   <p className="text-xs sm:text-sm text-[#0C2D48]/85 leading-relaxed">{rev.text}</p>
                 </div>
