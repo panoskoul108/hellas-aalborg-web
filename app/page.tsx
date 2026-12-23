@@ -87,7 +87,7 @@ const translations = {
       'Store bestillinger får særlige priser, og vi hjælper gerne med events i Aalborg.',
     getQuote: 'Få et tilbud',
     callStore: 'Ring 42 17 77 54',
-    storyTitle: 'Fra Lesbos til Ved Stranden',
+    storyTitle: 'Fra Lesbos til Aalborg',
     storyDesc:
       'Hellas drives af Spyros og Nikolaos. Spyros har boet i Danmark i mange år og savnede ægte kvalitet. Nikolaos kommer fra Lesbos og driver også restauranter i Grækenland.',
     moreAboutFood: 'Læs mere om maden',
@@ -188,7 +188,7 @@ const translations = {
     cateringDesc: 'Large orders get special prices, and we can help with events in Aalborg.',
     getQuote: 'Get a quote',
     callStore: 'Call 42 17 77 54',
-    storyTitle: 'From Lesbos to Ved Stranden',
+    storyTitle: 'From Lesbos to Aalborg',
     storyDesc:
       'Hellas is run by Spyros and Nikolaos. Spyros has lived in Denmark for many years and was tired of poor-quality fast food. Nikolaos comes from Lesbos and also has restaurants in Greece.',
     moreAboutFood: 'More about the food',
@@ -289,7 +289,7 @@ const translations = {
     cateringDesc: 'Μεγάλες παραγγελίες με ειδικές τιμές και εξυπηρέτηση για events στο Aalborg.',
     getQuote: 'Ζητήστε προσφορά',
     callStore: 'Κλήση 42 17 77 54',
-    storyTitle: 'Από τη Λέσβο στο Ved Stranden',
+    storyTitle: 'Από τη Λέσβο στο Aalborg',
     storyDesc:
       'Το Hellas λειτουργεί από τον Σπύρο και τον Νικόλαο, μεταφέροντας την αυθεντική γεύση της Λέσβου στο Aalborg.',
     moreAboutFood: 'Περισσότερα για το φαγητό',
@@ -643,54 +643,54 @@ export default function Home() {
   const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
 
   return (
-    <div className="min-h-screen bg-[#DDF0FB] text-[#0D2557] font-sans pb-28 md:pb-12">
-      <nav className="sticky top-0 z-50 bg-[#DDF0FB]/95 backdrop-blur-md border-b border-[#0D2557]/10">
+    <div className="min-h-screen bg-[#E6F6FC] text-[#0C2D48] font-sans pb-28 md:pb-12">
+      <nav className="sticky top-0 z-50 bg-[#E6F6FC]/95 backdrop-blur-md border-b border-[#BAE6FD]">
         <div className="max-w-6xl mx-auto px-4 md:px-6 h-20 flex items-center justify-between gap-4">
-          <a href="#" className="flex items-center gap-3 shrink-0">
+          <a href="#" className="flex items-center gap-3 shrink-0 min-w-0">
             <Image
               src="/logo.png"
               alt="Hellas Aalborg"
-              width={56}
-              height={56}
+              width={52}
+              height={52}
               priority
-              className="rounded-full object-contain bg-white p-0.5 shadow-sm"
+              className="rounded-full object-contain bg-white p-0.5 shadow-sm border border-[#BAE6FD]"
             />
-            <span className="hidden sm:inline font-black tracking-tight text-[#0D2557] text-lg">
+            <span className="hidden sm:inline font-black tracking-tight text-[#0C2D48] text-lg whitespace-nowrap">
               Hellas Aalborg
             </span>
           </a>
 
-          <div className="hidden md:flex items-center gap-7 font-bold text-sm text-[#0D2557]">
-            <a href="#menu" className="hover:text-[#1E56B0] transition-colors">
+          <div className="hidden md:flex items-center gap-7 font-bold text-sm text-[#0C2D48]">
+            <a href="#menu" className="hover:text-[#0284C7] transition-colors whitespace-nowrap">
               {t.menu}
             </a>
-            <a href="#reviews" className="hover:text-[#1E56B0] transition-colors">
+            <a href="#reviews" className="hover:text-[#0284C7] transition-colors whitespace-nowrap">
               {t.reviewsNav}
             </a>
-            <a href="#compare" className="hover:text-[#1E56B0] transition-colors">
+            <a href="#compare" className="hover:text-[#0284C7] transition-colors whitespace-nowrap">
               {t.yourSum}
             </a>
             <a
               href={MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#1E56B0] transition-colors"
+              className="hover:text-[#0284C7] transition-colors whitespace-nowrap"
             >
               {t.location}
             </a>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center bg-white/80 rounded-full p-1 border border-[#0D2557]/15">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center bg-white rounded-full p-1 border border-[#BAE6FD] shrink-0">
               {(['da', 'en', 'el'] as const).map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setLang(code)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-black uppercase transition-colors ${
+                  className={`px-2.5 py-1 rounded-full text-xs font-black uppercase transition-colors whitespace-nowrap ${
                     lang === code
-                      ? 'bg-[#0D2557] text-white'
-                      : 'text-[#0D2557]/70 hover:text-[#0D2557]'
+                      ? 'bg-[#0284C7] text-white'
+                      : 'text-[#0C2D48]/70 hover:text-[#0C2D48]'
                   }`}
                 >
                   {code}
@@ -701,7 +701,7 @@ export default function Home() {
             <a
               href="/order"
               onClick={handleProceedToOrder}
-              className="hidden md:inline-flex bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold text-sm px-5 py-2.5 rounded-full transition-colors"
+              className="hidden md:inline-flex bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm px-5 py-2.5 rounded-full transition-colors whitespace-nowrap shrink-0"
             >
               {t.orderTakeaway}
             </a>
@@ -710,7 +710,7 @@ export default function Home() {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Menu"
-              className="md:hidden w-10 h-10 rounded-full bg-white/80 border border-[#0D2557]/15 flex items-center justify-center font-black text-[#0D2557]"
+              className="md:hidden w-10 h-10 rounded-full bg-white border border-[#BAE6FD] flex items-center justify-center font-black text-[#0C2D48] shrink-0"
             >
               {mobileMenuOpen ? '✕' : '☰'}
             </button>
@@ -718,7 +718,7 @@ export default function Home() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden bg-[#EAF6FD] border-t border-[#0D2557]/10 px-4 py-4 flex flex-col gap-3 font-bold text-sm">
+          <div className="md:hidden bg-[#F4FAFF] border-t border-[#BAE6FD] px-4 py-4 flex flex-col gap-3 font-bold text-sm">
             <a href="#menu" onClick={() => setMobileMenuOpen(false)}>
               {t.menu}
             </a>
@@ -742,17 +742,17 @@ export default function Home() {
 
       <header className="max-w-6xl mx-auto px-4 md:px-6 pt-8 pb-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6">
-            <h1 className="text-5xl sm:text-6xl font-black tracking-tight leading-[1.02] text-[#0D2557] mb-5">
+          <div className="lg:col-span-6 min-w-0">
+            <h1 className="text-5xl sm:text-6xl font-black tracking-tight leading-[1.02] text-[#0C2D48] mb-5">
               {t.heroTitle}
             </h1>
-            <p className="text-base sm:text-lg text-[#0D2557]/80 leading-relaxed mb-7 max-w-xl">
+            <p className="text-base sm:text-lg text-[#0C2D48]/80 leading-relaxed mb-7 max-w-xl">
               {t.heroSubtitle}{' '}
               <a
                 href={MAPS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline font-extrabold text-[#0D2557] hover:text-[#1E56B0]"
+                className="underline font-extrabold text-[#0E7490] hover:text-[#0369A1]"
               >
                 {t.addressText}
               </a>
@@ -763,19 +763,19 @@ export default function Home() {
               <a
                 href="/order"
                 onClick={handleProceedToOrder}
-                className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold px-7 py-3.5 rounded-full shadow-md transition-colors"
+                className="inline-flex items-center justify-center whitespace-nowrap shrink-0 bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold px-7 py-3.5 rounded-full shadow-md transition-colors"
               >
                 {t.orderTakeaway}
               </a>
               <a
                 href="#menu"
-                className="bg-white hover:bg-[#F3FAFE] text-[#0D2557] border-2 border-[#0D2557] font-extrabold px-7 py-3.5 rounded-full transition-colors"
+                className="inline-flex items-center justify-center whitespace-nowrap shrink-0 bg-white hover:bg-[#F4FAFF] text-[#0C2D48] border-2 border-[#0284C7] font-extrabold px-7 py-3.5 rounded-full transition-colors"
               >
                 {t.seeMenu}
               </a>
             </div>
 
-            <div className="inline-flex items-center gap-2 text-sm font-bold text-[#0D2557]">
+            <div className="inline-flex items-center gap-2 text-sm font-bold text-[#0C2D48]">
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
                   scheduleStatus.isOpen ? 'bg-emerald-500' : 'bg-rose-600'
@@ -785,9 +785,9 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="lg:col-span-6 flex justify-center">
-            <div className="relative w-full max-w-md aspect-square rounded-full bg-[#36A2E8] p-5 shadow-xl border-4 border-[#0D2557]/15 flex items-center justify-center">
-              <div className="w-full h-full rounded-full overflow-hidden border-8 border-white bg-[#1E56B0] relative">
+          <div className="lg:col-span-6 flex justify-center min-w-0">
+            <div className="relative w-72 h-72 sm:w-96 sm:h-96 max-w-full shrink-0 rounded-full bg-[#38BDF8]/30 p-4 shadow-xl border-4 border-[#BAE6FD] flex items-center justify-center">
+              <div className="w-full h-full rounded-full overflow-hidden border-8 border-white bg-[#0284C7] relative">
                 {validHeroSlides.map((src, idx) => (
                   <img
                     key={src}
@@ -802,27 +802,27 @@ export default function Home() {
                   />
                 ))}
               </div>
-              <div className="hidden sm:flex flex-col items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-[#0D2557] shadow-lg absolute -bottom-2 -left-2 text-center p-2">
-                <span className="text-[10px] font-black uppercase text-[#1E56B0]">Tzatziki</span>
-                <span className="text-xs font-black text-[#0D2557]">Fresh</span>
+              <div className="hidden sm:flex flex-col items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-[#0284C7] shadow-lg absolute -bottom-2 -left-2 text-center p-2">
+                <span className="text-[10px] font-black uppercase text-[#0E7490]">Tzatziki</span>
+                <span className="text-xs font-black text-[#0C2D48]">Fresh</span>
               </div>
-              <div className="hidden sm:flex flex-col items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-[#0D2557] shadow-lg absolute -top-2 -right-2 text-center p-2">
-                <span className="text-[10px] font-black uppercase text-[#1E56B0]">Fries</span>
-                <span className="text-xs font-black text-[#0D2557]">Crispy</span>
+              <div className="hidden sm:flex flex-col items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-[#0284C7] shadow-lg absolute -top-2 -right-2 text-center p-2">
+                <span className="text-[10px] font-black uppercase text-[#0E7490]">Fries</span>
+                <span className="text-xs font-black text-[#0C2D48]">Crispy</span>
               </div>
             </div>
           </div>
         </div>
       </header>
 
-      <section className="bg-white/60 border-y border-[#0D2557]/10 py-14">
+      <section className="bg-white/75 border-y border-[#BAE6FD] py-14">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
             <div>
-              <h2 className="text-3xl font-black text-[#0D2557]">{t.featuredTitle}</h2>
-              <p className="text-sm text-[#0D2557]/75">{t.featuredSub}</p>
+              <h2 className="text-3xl font-black text-[#0C2D48]">{t.featuredTitle}</h2>
+              <p className="text-sm text-[#0C2D48]/75">{t.featuredSub}</p>
             </div>
-            <a href="#menu" className="text-sm font-black underline text-[#0D2557]">
+            <a href="#menu" className="text-sm font-black underline text-[#0E7490]">
               {t.seeMenu} →
             </a>
           </div>
@@ -839,10 +839,10 @@ export default function Home() {
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedItem(item)}
-                  className="text-left group flex flex-col items-center bg-white rounded-3xl p-5 border border-[#0D2557]/10 shadow-sm hover:shadow-md transition-all"
+                  className="text-left group flex flex-col items-center bg-white rounded-3xl p-5 border border-[#BAE6FD] shadow-sm hover:shadow-md transition-all"
                 >
-                  <div className="w-32 h-32 rounded-full p-1.5 bg-[#46A9EC] mb-4 overflow-hidden">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-[#1E56B0]">
+                  <div className="w-32 h-32 rounded-full p-1.5 bg-[#E6F6FC] border border-[#BAE6FD] mb-4 overflow-hidden">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-[#0284C7]">
                       {item.imagePath && (
                         <img
                           src={`${SUPABASE_IMAGE_URL}${item.imagePath}`}
@@ -852,10 +852,10 @@ export default function Home() {
                       )}
                     </div>
                   </div>
-                  <h3 className="font-black text-base text-[#0D2557] text-center">{title}</h3>
-                  <p className="font-black text-sm text-[#1E56B0] mt-1">DKK {mainPrice}</p>
+                  <h3 className="font-black text-base text-[#0C2D48] text-center">{title}</h3>
+                  <p className="font-black text-sm text-[#0E7490] mt-1">DKK {mainPrice}</p>
                   {item.priceTakeaway !== item.priceDelivery && (
-                    <p className="text-[11px] font-bold mt-0.5 text-[#0D2557]/70">
+                    <p className="text-[11px] font-bold mt-0.5 text-[#0C2D48]/70">
                       {menuType === 'takeaway' ? (
                         <span className="line-through text-rose-600/80">Wolt: {altPrice} DKK</span>
                       ) : (
@@ -864,7 +864,7 @@ export default function Home() {
                     </p>
                   )}
                   {desc && (
-                    <p className="text-xs text-[#0D2557]/70 text-center line-clamp-2 mt-1.5">
+                    <p className="text-xs text-[#0C2D48]/70 text-center line-clamp-2 mt-1.5">
                       {desc}
                     </p>
                   )}
@@ -875,11 +875,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="quiz" className="py-16 bg-[#39A4EC] text-[#0D2557]">
+      <section id="quiz" className="py-16 bg-[#F4FAFF] border-b border-[#BAE6FD] text-[#0C2D48]">
         <div className="max-w-5xl mx-auto px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7">
             <h2 className="text-4xl font-black mb-6">{t.quizTitle}</h2>
-            <p className="text-xs font-black uppercase tracking-wider mb-2.5">
+            <p className="text-xs font-black uppercase tracking-wider text-[#0E7490] mb-2.5">
               {t.quizMoodLabel}
             </p>
             <div className="grid grid-cols-2 gap-3 mb-6">
@@ -890,15 +890,15 @@ export default function Home() {
                   onClick={() => setMood(m.id)}
                   className={`py-3 px-4 rounded-full font-extrabold text-sm border-2 transition-all ${
                     mood === m.id
-                      ? 'bg-[#0D2557] text-white border-[#0D2557]'
-                      : 'bg-[#7AC4F4] text-[#0D2557] border-[#0D2557]/30 hover:bg-white/70'
+                      ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                      : 'bg-white text-[#0C2D48] border-[#BAE6FD] hover:bg-[#E6F6FC]'
                   }`}
                 >
                   {m.label}
                 </button>
               ))}
             </div>
-            <p className="text-xs font-black uppercase tracking-wider mb-2.5">
+            <p className="text-xs font-black uppercase tracking-wider text-[#0E7490] mb-2.5">
               {t.quizHungerLabel}
             </p>
             <div className="grid grid-cols-2 gap-3">
@@ -909,8 +909,8 @@ export default function Home() {
                   onClick={() => setHunger(h.id)}
                   className={`py-3 px-4 rounded-full font-extrabold text-sm border-2 transition-all ${
                     hunger === h.id
-                      ? 'bg-[#0D2557] text-white border-[#0D2557]'
-                      : 'bg-[#7AC4F4] text-[#0D2557] border-[#0D2557]/30 hover:bg-white/70'
+                      ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                      : 'bg-white text-[#0C2D48] border-[#BAE6FD] hover:bg-[#E6F6FC]'
                   }`}
                 >
                   {h.label}
@@ -920,10 +920,10 @@ export default function Home() {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="bg-white rounded-3xl p-6 shadow-xl border border-[#0D2557]/10">
+            <div className="bg-white rounded-3xl p-6 shadow-md border border-[#BAE6FD]">
               {quizMatch && (
                 <>
-                  <div className="w-44 h-44 mx-auto rounded-full overflow-hidden border-4 border-[#39A4EC] mb-4 bg-[#1E56B0]">
+                  <div className="w-44 h-44 mx-auto rounded-full overflow-hidden border-4 border-[#E6F6FC] mb-4 bg-[#0284C7]">
                     {quizMatch.imagePath && (
                       <img
                         src={`${SUPABASE_IMAGE_URL}${quizMatch.imagePath}`}
@@ -932,18 +932,18 @@ export default function Home() {
                       />
                     )}
                   </div>
-                  <h3 className="text-2xl font-black text-center text-[#0D2557]">
+                  <h3 className="text-2xl font-black text-center text-[#0C2D48]">
                     {quizMatch.title?.[lang] || quizMatch.title?.da}
                   </h3>
-                  <p className="text-sm text-center text-[#0D2557]/75 mt-1 mb-4">
+                  <p className="text-sm text-center text-[#0C2D48]/75 mt-1 mb-4">
                     {quizMatch.desc?.[lang] || quizMatch.desc?.da}
                   </p>
-                  <div className="flex items-center justify-between bg-[#EEF8FE] rounded-2xl px-4 py-3 mb-4">
-                    <span className="text-xs font-black uppercase text-[#1E56B0]">
+                  <div className="flex items-center justify-between bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl px-4 py-3 mb-4">
+                    <span className="text-xs font-black uppercase text-[#0E7490]">
                       {t.takeawayLabel}
                     </span>
                     <div className="text-right">
-                      <span className="text-xl font-black text-[#0D2557]">
+                      <span className="text-xl font-black text-[#0C2D48]">
                         DKK {quizMatch.priceTakeaway}
                       </span>
                       {quizMatch.priceDelivery !== quizMatch.priceTakeaway && (
@@ -960,7 +960,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={(e) => adjustSumQty(quizMatch.id, 1, e)}
-                    className="px-4 py-3.5 rounded-full border-2 border-[#0D2557] text-[#0D2557] font-extrabold text-sm hover:bg-[#EEF8FE] transition-colors shrink-0"
+                    className="px-4 py-3.5 rounded-full border-2 border-[#0284C7] text-[#0C2D48] font-extrabold text-sm hover:bg-[#E6F6FC] transition-colors shrink-0"
                   >
                     {t.addToSum}
                   </button>
@@ -968,7 +968,7 @@ export default function Home() {
                 <a
                   href="/order"
                   onClick={handleProceedToOrder}
-                  className="flex-1 text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-3.5 rounded-full transition-colors"
+                  className="flex-1 text-center bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold py-3.5 rounded-full transition-colors"
                 >
                   {t.orderTakeaway}
                 </a>
@@ -978,10 +978,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="compare" className="py-14 bg-[#DDF0FB]">
+      <section id="compare" className="py-14 bg-[#E6F6FC]">
         <div className="max-w-2xl mx-auto px-4 md:px-6">
-          <p className="text-sm text-[#0D2557]/80 text-center mb-6">{t.compareNote}</p>
-          <div className="bg-[#BEE3F8] rounded-3xl p-6 md:p-8 border border-[#0D2557]/15 shadow-md">
+          <p className="text-sm text-[#0C2D48]/80 text-center mb-6">{t.compareNote}</p>
+          <div className="bg-white rounded-3xl p-6 md:p-8 border border-[#BAE6FD] shadow-sm">
             <div className="flex items-center justify-between gap-3 mb-5">
               <div className="flex items-center gap-3">
                 <Image
@@ -989,39 +989,39 @@ export default function Home() {
                   alt="Hellas"
                   width={44}
                   height={44}
-                  className="rounded-full bg-white p-0.5"
+                  className="rounded-full bg-[#F4FAFF] p-0.5 border border-[#BAE6FD]"
                 />
-                <h3 className="text-2xl font-black text-[#0D2557]">{t.yourSum}</h3>
+                <h3 className="text-2xl font-black text-[#0C2D48]">{t.yourSum}</h3>
               </div>
               {selectedSumRows.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setSumQuantities({})}
-                  className="text-xs font-extrabold underline text-[#0D2557]"
+                  className="text-xs font-extrabold underline text-[#0E7490]"
                 >
                   {t.resetSum}
                 </button>
               )}
             </div>
 
-            <div className="space-y-3 border-b border-dashed border-[#0D2557]/30 pb-5 mb-5">
+            <div className="space-y-3 border-b border-dashed border-[#BAE6FD] pb-5 mb-5">
               {selectedSumRows.length === 0 ? (
-                <p className="text-sm font-medium text-[#0D2557]/75 py-3">{t.emptySum}</p>
+                <p className="text-sm font-medium text-[#0C2D48]/70 py-3">{t.emptySum}</p>
               ) : (
                 selectedSumRows.map(({ item, qty }) => (
                   <div
                     key={item.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/60 rounded-2xl px-3.5 py-3"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl px-3.5 py-3"
                   >
-                    <span className="font-bold text-sm sm:text-base text-[#0D2557]">
+                    <span className="font-bold text-sm sm:text-base text-[#0C2D48]">
                       {item.title?.[lang] || item.title?.da}
                     </span>
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                      <div className="inline-flex items-center bg-white rounded-full border border-[#0D2557]/20">
+                      <div className="inline-flex items-center bg-white rounded-full border border-[#BAE6FD]">
                         <button
                           type="button"
                           onClick={() => adjustSumQty(item.id, -1)}
-                          className="w-8 h-8 font-black text-[#0D2557]"
+                          className="w-8 h-8 font-black text-[#0C2D48]"
                         >
                           −
                         </button>
@@ -1029,7 +1029,7 @@ export default function Home() {
                         <button
                           type="button"
                           onClick={() => adjustSumQty(item.id, 1)}
-                          className="w-8 h-8 font-black text-[#0D2557]"
+                          className="w-8 h-8 font-black text-[#0C2D48]"
                         >
                           +
                         </button>
@@ -1044,10 +1044,10 @@ export default function Home() {
             </div>
 
             <div className="flex items-baseline justify-between mb-1">
-              <span className="font-black text-sm text-[#0D2557]">{t.atHellas}</span>
-              <span className="text-3xl font-black text-[#0D2557]">DKK {hellasSum}</span>
+              <span className="font-black text-sm text-[#0C2D48]">{t.atHellas}</span>
+              <span className="text-3xl font-black text-[#0C2D48]">DKK {hellasSum}</span>
             </div>
-            <div className="flex justify-between text-sm text-[#0D2557]/75 mb-4">
+            <div className="flex justify-between text-sm text-[#0C2D48]/70 mb-4">
               <span>{t.sameOnWolt}</span>
               <span className="line-through">DKK {woltSum}</span>
             </div>
@@ -1068,21 +1068,21 @@ export default function Home() {
             <a
               href="/order"
               onClick={handleProceedToOrder}
-              className="block w-full text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-4 rounded-2xl transition-colors"
+              className="block w-full text-center bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold py-4 rounded-2xl transition-colors"
             >
               {t.goToOrder}
             </a>
-            <p className="text-xs text-center text-[#0D2557]/70 mt-2.5">{t.pickOnOrder}</p>
+            <p className="text-xs text-center text-[#0C2D48]/70 mt-2.5">{t.pickOnOrder}</p>
           </div>
         </div>
       </section>
 
-      <section className="py-14 bg-[#B8E0F7] border-y border-[#0D2557]/10">
+      <section className="py-14 bg-[#F4FAFF] border-y border-[#BAE6FD]">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
-          <h2 className="text-4xl font-black text-[#0D2557] mb-3">{t.nightTitle}</h2>
-          <p className="text-base text-[#0D2557]/80 mb-5">{t.nightSub}</p>
+          <h2 className="text-4xl font-black text-[#0C2D48] mb-3">{t.nightTitle}</h2>
+          <p className="text-base text-[#0C2D48]/80 mb-5">{t.nightSub}</p>
 
-          <div className="bg-white rounded-2xl px-5 py-4 font-bold text-sm text-[#0D2557] mb-6 border border-[#0D2557]/10">
+          <div className="bg-white rounded-2xl px-5 py-4 font-bold text-sm text-[#0C2D48] mb-6 border border-[#BAE6FD]">
             {t.holidayBanner}
           </div>
 
@@ -1090,7 +1090,7 @@ export default function Home() {
             href={MAPS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex bg-[#0D2557] text-white font-extrabold px-6 py-3 rounded-full mb-8"
+            className="inline-flex bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold px-6 py-3 rounded-full mb-8 transition-colors"
           >
             {t.findUs}
           </a>
@@ -1115,17 +1115,17 @@ export default function Home() {
                   key={dayNum}
                   className="grid grid-cols-12 items-center gap-3 text-sm font-bold"
                 >
-                  <span className="col-span-4 sm:col-span-3 text-[#0D2557]">
+                  <span className="col-span-4 sm:col-span-3 text-[#0C2D48]">
                     {t.days[dayNum - 1]}
                   </span>
-                  <div className="col-span-4 sm:col-span-6 h-3 rounded-full bg-white/80 overflow-hidden">
+                  <div className="col-span-4 sm:col-span-6 h-3 rounded-full bg-white border border-[#BAE6FD] overflow-hidden">
                     <div
                       className={`h-full rounded-full ${
-                        isClosed ? 'w-0' : isLate ? 'w-full bg-[#0D2557]' : 'w-3/5 bg-[#1E56B0]'
+                        isClosed ? 'w-0' : isLate ? 'w-full bg-[#0284C7]' : 'w-3/5 bg-[#0E7490]'
                       }`}
                     />
                   </div>
-                  <span className="col-span-4 sm:col-span-3 text-right text-[#0D2557]">
+                  <span className="col-span-4 sm:col-span-3 text-right text-[#0C2D48]">
                     {hoursLabel}
                   </span>
                 </div>
@@ -1135,20 +1135,20 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-12 bg-[#36A2E8] text-white">
+      <section className="py-12 bg-[#0284C7] text-white">
         <div className="max-w-5xl mx-auto px-4 md:px-6 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div>
-            <div className="text-7xl sm:text-8xl font-black tracking-tight text-[#0D2557] leading-none">
+            <div className="text-7xl sm:text-8xl font-black tracking-tight text-white leading-none">
               Opa
             </div>
-            <p className="text-lg font-bold text-[#0D2557] mt-2">
+            <p className="text-lg font-bold text-white/95 mt-2">
               {t.opaTagline} {statusText}
             </p>
           </div>
           <a
             href="/order"
             onClick={handleProceedToOrder}
-            className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold px-8 py-4 rounded-full shadow-lg transition-colors"
+            className="bg-white hover:bg-[#F4FAFF] text-[#0C2D48] font-extrabold px-8 py-4 rounded-full shadow-lg transition-colors"
           >
             {t.orderTakeaway}
           </a>
@@ -1158,16 +1158,16 @@ export default function Home() {
       <section id="menu" className="py-16 max-w-6xl mx-auto px-4 md:px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-4xl font-black text-[#0D2557]">{t.menuTitle}</h2>
-            <p className="text-sm text-[#0D2557]/75 mt-1">{t.menuDesc}</p>
+            <h2 className="text-4xl font-black text-[#0C2D48]">{t.menuTitle}</h2>
+            <p className="text-sm text-[#0C2D48]/75 mt-1">{t.menuDesc}</p>
           </div>
 
-          <div className="inline-flex bg-white p-1 rounded-full border border-[#0D2557]/15 self-start">
+          <div className="inline-flex bg-white p-1 rounded-full border border-[#BAE6FD] self-start">
             <button
               type="button"
               onClick={() => setMenuType('takeaway')}
               className={`px-5 py-2 rounded-full text-sm font-extrabold transition-colors ${
-                menuType === 'takeaway' ? 'bg-[#0D2557] text-white' : 'text-[#0D2557]'
+                menuType === 'takeaway' ? 'bg-[#0284C7] text-white' : 'text-[#0C2D48]'
               }`}
             >
               {t.tabTakeaway}
@@ -1176,7 +1176,7 @@ export default function Home() {
               type="button"
               onClick={() => setMenuType('wolt')}
               className={`px-5 py-2 rounded-full text-sm font-extrabold transition-colors ${
-                menuType === 'wolt' ? 'bg-[#009de0] text-white' : 'text-[#0D2557]'
+                menuType === 'wolt' ? 'bg-[#0E7490] text-white' : 'text-[#0C2D48]'
               }`}
             >
               {t.tabDelivery}
@@ -1185,12 +1185,12 @@ export default function Home() {
         </div>
 
         {!isLoading && groupedCategories.length > 0 && (
-          <div className="sticky top-20 z-30 bg-[#DDF0FB]/95 backdrop-blur-md py-3 mb-8 border-b border-[#0D2557]/10">
+          <div className="sticky top-20 z-30 bg-[#E6F6FC]/95 backdrop-blur-md py-3 mb-8 border-b border-[#BAE6FD]">
             <div className="relative max-w-xs">
               <button
                 type="button"
                 onClick={() => setIsCategoryDropdownOpen((p) => !p)}
-                className="w-full bg-white border border-[#0D2557]/20 rounded-xl px-4 py-2.5 text-sm font-extrabold text-[#0D2557] flex items-center justify-between"
+                className="w-full bg-white border border-[#BAE6FD] rounded-xl px-4 py-2.5 text-sm font-extrabold text-[#0C2D48] flex items-center justify-between"
               >
                 <span className="truncate">
                   {t.categoryLabel}: {translateCategory(currentActiveKey, lang, categoryMap)}
@@ -1198,13 +1198,13 @@ export default function Home() {
                 <span>▼</span>
               </button>
               {isCategoryDropdownOpen && (
-                <div className="absolute left-0 mt-2 w-full max-h-64 overflow-y-auto rounded-xl bg-white border border-[#0D2557]/15 shadow-xl py-1 z-40">
+                <div className="absolute left-0 mt-2 w-full max-h-64 overflow-y-auto rounded-xl bg-white border border-[#BAE6FD] shadow-xl py-1 z-40">
                   {groupedCategories.map((g) => (
                     <button
                       key={g.key}
                       type="button"
                       onClick={() => scrollToCategory(g.key)}
-                      className="w-full px-4 py-2 text-left text-sm font-bold text-[#0D2557] hover:bg-[#EEF8FE] flex justify-between"
+                      className="w-full px-4 py-2 text-left text-sm font-bold text-[#0C2D48] hover:bg-[#F4FAFF] flex justify-between"
                     >
                       <span>{g.label}</span>
                       <span className="text-xs opacity-60">{g.items.length}</span>
@@ -1217,12 +1217,12 @@ export default function Home() {
         )}
 
         {isLoading ? (
-          <div className="py-16 text-center font-extrabold text-[#0D2557]">Loading menu...</div>
+          <div className="py-16 text-center font-extrabold text-[#0C2D48]">Loading menu...</div>
         ) : (
           <div className="space-y-10">
             {groupedCategories.map((group) => (
               <div key={group.key} id={`landing-cat-${group.key}`} className="scroll-mt-32">
-                <h3 className="text-2xl font-black text-[#0D2557] border-b border-[#0D2557]/15 pb-2 mb-4">
+                <h3 className="text-2xl font-black text-[#0C2D48] border-b border-[#BAE6FD] pb-2 mb-4">
                   {group.label}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1237,9 +1237,9 @@ export default function Home() {
                       <div
                         key={item.id}
                         onClick={() => item.isAvailable && setSelectedItem(item)}
-                        className={`text-left bg-white rounded-2xl p-4 border border-[#0D2557]/10 flex items-start justify-between gap-4 transition-colors ${
+                        className={`text-left bg-white rounded-2xl p-4 border border-[#BAE6FD] flex items-start justify-between gap-4 transition-colors ${
                           item.isAvailable
-                            ? 'cursor-pointer hover:bg-[#F7FCFF]'
+                            ? 'cursor-pointer hover:bg-[#F4FAFF]'
                             : 'opacity-60 grayscale'
                         }`}
                       >
@@ -1248,7 +1248,7 @@ export default function Home() {
                             <img
                               src={`${SUPABASE_IMAGE_URL}${item.imagePath}`}
                               alt={title}
-                              className="w-16 h-16 rounded-full object-cover border-2 border-[#39A4EC] shrink-0"
+                              className="w-16 h-16 rounded-full object-cover border-2 border-[#BAE6FD] shrink-0"
                             />
                           )}
                           <div className="min-w-0">
@@ -1259,7 +1259,7 @@ export default function Home() {
                                 </span>
                               )}
                               {item.popular && (
-                                <span className="text-[10px] font-black uppercase bg-[#DDF0FB] text-[#0D2557] px-2 py-0.5 rounded-full">
+                                <span className="text-[10px] font-black uppercase bg-[#E6F6FC] text-[#0E7490] px-2 py-0.5 rounded-full">
                                   {t.popular}
                                 </span>
                               )}
@@ -1269,9 +1269,9 @@ export default function Home() {
                                 </span>
                               )}
                             </div>
-                            <h4 className="font-black text-base text-[#0D2557]">{title}</h4>
+                            <h4 className="font-black text-base text-[#0C2D48]">{title}</h4>
                             {desc && (
-                              <p className="text-xs text-[#0D2557]/70 line-clamp-2 mt-0.5">
+                              <p className="text-xs text-[#0C2D48]/70 line-clamp-2 mt-0.5">
                                 {desc}
                               </p>
                             )}
@@ -1280,8 +1280,8 @@ export default function Home() {
 
                         <div className="flex flex-col items-end gap-2 shrink-0">
                           <div className="text-right">
-                            <div className="font-black text-base text-[#0D2557]">DKK {price}</div>
-                            <div className="text-[10px] font-bold uppercase text-[#1E56B0]">
+                            <div className="font-black text-base text-[#0C2D48]">DKK {price}</div>
+                            <div className="text-[10px] font-bold uppercase text-[#0E7490]">
                               {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
                             </div>
                             {item.priceTakeaway !== item.priceDelivery && (
@@ -1304,14 +1304,14 @@ export default function Home() {
                               <button
                                 type="button"
                                 onClick={(e) => adjustSumQty(item.id, 1, e)}
-                                className="bg-[#DDF0FB] hover:bg-[#BEE3F8] text-[#0D2557] border border-[#0D2557]/20 text-[11px] font-black px-3 py-1 rounded-full"
+                                className="bg-[#E6F6FC] hover:bg-[#BAE6FD]/60 text-[#0C2D48] border border-[#BAE6FD] text-[11px] font-black px-3 py-1 rounded-full"
                               >
                                 {t.addToSum}
                               </button>
                             ) : (
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center bg-[#0D2557] text-white rounded-full text-xs font-black"
+                                className="inline-flex items-center bg-[#0284C7] text-white rounded-full text-xs font-black"
                               >
                                 <button
                                   type="button"
@@ -1340,15 +1340,15 @@ export default function Home() {
           </div>
         )}
 
-        <p className="text-xs text-center text-[#0D2557]/70 mt-10">{t.allergies}</p>
+        <p className="text-xs text-center text-[#0C2D48]/70 mt-10">{t.allergies}</p>
       </section>
 
-      <section id="reviews" className="py-14 bg-white border-y border-[#0D2557]/10">
+      <section id="reviews" className="py-14 bg-white border-y border-[#BAE6FD]">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <h2 className="text-3xl font-black text-[#0D2557]">{t.reviewsTitle}</h2>
-              <p className="text-sm text-[#0D2557]/75 mt-1">
+              <h2 className="text-3xl font-black text-[#0C2D48]">{t.reviewsTitle}</h2>
+              <p className="text-sm text-[#0C2D48]/75 mt-1">
                 {googleRating ? `★ ${googleRating.toFixed(1)}` : '★ Google'}
                 {googleReviewCount ? ` (${googleReviewCount})` : ''} — {t.reviewsSub}
               </p>
@@ -1357,7 +1357,7 @@ export default function Home() {
               href={GOOGLE_REVIEW_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold text-sm px-5 py-3 rounded-full self-start sm:self-auto"
+              className="bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm px-5 py-3 rounded-full self-start sm:self-auto"
             >
               {t.writeReview}
             </a>
@@ -1368,29 +1368,29 @@ export default function Home() {
               {googleReviews.map((rev, i) => (
                 <div
                   key={`${rev.author}-${i}`}
-                  className="bg-[#EEF8FE] border border-[#0D2557]/10 rounded-3xl p-5"
+                  className="bg-[#F4FAFF] border border-[#BAE6FD] rounded-3xl p-5"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-black text-sm text-[#0D2557]">{rev.author}</span>
+                    <span className="font-black text-sm text-[#0C2D48]">{rev.author}</span>
                     <span className="text-amber-500 font-black text-sm">
                       {'★'.repeat(Math.max(1, Math.min(5, Math.round(rev.rating || 5))))}
                     </span>
                   </div>
-                  <p className="text-sm text-[#0D2557]/85 leading-relaxed">{rev.text}</p>
+                  <p className="text-sm text-[#0C2D48]/85 leading-relaxed">{rev.text}</p>
                   {rev.relativeTime && (
-                    <p className="text-xs text-[#0D2557]/60 mt-3">{rev.relativeTime}</p>
+                    <p className="text-xs text-[#0C2D48]/60 mt-3">{rev.relativeTime}</p>
                   )}
                 </div>
               ))}
             </div>
           ) : (
-            <div className="bg-[#EEF8FE] border border-[#0D2557]/10 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p className="text-sm font-bold text-[#0D2557]/85">{t.reviewsSub}</p>
+            <div className="bg-[#F4FAFF] border border-[#BAE6FD] rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-sm font-bold text-[#0C2D48]/85">{t.reviewsSub}</p>
               <a
                 href={MAPS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline font-extrabold text-sm text-[#1E56B0]"
+                className="underline font-extrabold text-sm text-[#0E7490]"
               >
                 Google Maps →
               </a>
@@ -1399,32 +1399,33 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-14 bg-[#39A4EC] text-white">
-        <div className="max-w-4xl mx-auto px-4 md:px-6 space-y-8">
-          <div className="bg-white/15 rounded-3xl p-7 backdrop-blur-sm">
-            <h2 className="text-3xl font-black text-[#0D2557] mb-3">{t.storyTitle}</h2>
-            <p className="text-base text-[#0D2557]/90 leading-relaxed mb-5">{t.storyDesc}</p>
+      {/* STORY & CATERING */}
+      <section className="py-14 bg-[#E6F6FC] text-[#0C2D48]">
+        <div className="max-w-4xl mx-auto px-4 md:px-6 space-y-6">
+          <div className="bg-white rounded-3xl p-7 border border-[#BAE6FD] shadow-sm">
+            <h2 className="text-3xl font-black text-[#0C2D48] mb-3">{t.storyTitle}</h2>
+            <p className="text-base text-[#0C2D48]/80 leading-relaxed mb-5">{t.storyDesc}</p>
             <a
               href="#menu"
-              className="inline-flex bg-[#0D2557] text-white font-extrabold px-6 py-3 rounded-full text-sm"
+              className="inline-flex bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold px-6 py-3 rounded-full text-sm transition-colors"
             >
               {t.moreAboutFood}
             </a>
           </div>
 
-          <div className="bg-[#0D2557] rounded-3xl p-7 text-white">
+          <div className="bg-[#0284C7] rounded-3xl p-7 text-white shadow-md">
             <h2 className="text-3xl font-black mb-3">{t.cateringTitle}</h2>
-            <p className="text-sm text-white/80 mb-6">{t.cateringDesc}</p>
+            <p className="text-sm text-white/90 mb-6">{t.cateringDesc}</p>
             <div className="flex flex-wrap gap-3">
               <a
                 href="tel:+4542177754"
-                className="bg-white text-[#0D2557] font-extrabold px-6 py-3 rounded-full text-sm"
+                className="bg-white hover:bg-[#F4FAFF] text-[#0C2D48] font-extrabold px-6 py-3 rounded-full text-sm transition-colors"
               >
                 {t.getQuote}
               </a>
               <a
                 href="tel:+4542177754"
-                className="border border-white/40 text-white font-extrabold px-6 py-3 rounded-full text-sm"
+                className="border-2 border-white/70 hover:bg-white/15 text-white font-extrabold px-6 py-3 rounded-full text-sm transition-colors"
               >
                 {t.callStore}
               </a>
@@ -1433,10 +1434,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-14 bg-white">
+      <section className="py-14 bg-white border-t border-[#BAE6FD]">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
-          <h2 className="text-3xl font-black text-[#0D2557] mb-6">{t.faqTitle}</h2>
-          <div className="divide-y divide-[#0D2557]/15 border-y border-[#0D2557]/15">
+          <h2 className="text-3xl font-black text-[#0C2D48] mb-6">{t.faqTitle}</h2>
+          <div className="divide-y divide-[#BAE6FD] border-y border-[#BAE6FD]">
             {t.faqs.map((faq, idx) => {
               const open = openFaqIdx === idx;
               return (
@@ -1444,13 +1445,13 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(open ? null : idx)}
-                    className="w-full flex items-center justify-between text-left font-black text-lg text-[#0D2557]"
+                    className="w-full flex items-center justify-between text-left font-black text-lg text-[#0C2D48]"
                   >
                     <span>{faq.q}</span>
                     <span className="text-2xl leading-none">{open ? '−' : '+'}</span>
                   </button>
                   {open && (
-                    <p className="text-sm text-[#0D2557]/80 mt-2 pr-8 leading-relaxed">{faq.a}</p>
+                    <p className="text-sm text-[#0C2D48]/80 mt-2 pr-8 leading-relaxed">{faq.a}</p>
                   )}
                 </div>
               );
@@ -1459,7 +1460,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer id="location" className="bg-[#0B2252] text-white pt-14 pb-28 md:pb-12">
+      <footer id="location" className="bg-[#0C2D48] text-white pt-14 pb-28 md:pb-12">
         <div className="max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-10">
           <div>
             <Image
@@ -1474,7 +1475,7 @@ export default function Home() {
               href={MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline text-sm text-white/90 hover:text-[#7AC4F4] block mb-3"
+              className="underline text-sm text-white/90 hover:text-[#7DD3FC] block mb-3"
             >
               {t.addressText}
             </a>
@@ -1482,7 +1483,7 @@ export default function Home() {
               href={MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline text-sm font-bold text-[#7AC4F4] block mb-3"
+              className="underline text-sm font-bold text-[#7DD3FC] block mb-3"
             >
               {t.showOnMap}
             </a>
@@ -1572,16 +1573,16 @@ export default function Home() {
         </div>
       </footer>
 
-      <div className="md:hidden fixed bottom-3 left-3 right-3 z-40 bg-[#0D2557] rounded-full p-2 shadow-2xl flex items-center gap-2 border border-white/15">
+      <div className="md:hidden fixed bottom-3 left-3 right-3 z-40 bg-[#0284C7] rounded-full p-2 shadow-2xl flex items-center gap-2 border border-white/25">
         <a
           href="/order"
           onClick={handleProceedToOrder}
-          className="relative flex-1 bg-white text-[#0D2557] font-black text-sm py-3 px-4 rounded-full text-center"
+          className="relative flex-1 bg-white text-[#0C2D48] font-black text-sm py-3 px-4 rounded-full text-center whitespace-nowrap"
         >
           <span className="hidden xs:inline mr-1">[{t.badgeLine1}]</span>
           {t.orderTakeaway}
           {selectedSumRows.length > 0 && (
-            <span className="ml-2 inline-flex items-center justify-center bg-[#0D2557] text-white text-[11px] px-2 py-0.5 rounded-full">
+            <span className="ml-2 inline-flex items-center justify-center bg-[#0284C7] text-white text-[11px] px-2 py-0.5 rounded-full">
               {selectedSumRows.reduce((s, r) => s + r.qty, 0)}
             </span>
           )}
@@ -1589,7 +1590,7 @@ export default function Home() {
         <a
           href="tel:+4542177754"
           aria-label="Call store"
-          className="w-11 h-11 rounded-full bg-[#36A2E8] text-white flex items-center justify-center font-black shrink-0"
+          className="w-11 h-11 rounded-full bg-white text-[#0284C7] flex items-center justify-center font-black shrink-0"
         >
           ☎
         </a>
@@ -1598,7 +1599,7 @@ export default function Home() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Map"
-          className="w-11 h-11 rounded-full bg-[#36A2E8] text-white flex items-center justify-center font-black shrink-0"
+          className="w-11 h-11 rounded-full bg-white text-[#0284C7] flex items-center justify-center font-black shrink-0"
         >
           ⌖
         </a>
@@ -1606,15 +1607,15 @@ export default function Home() {
 
       {selectedItem && (
         <div
-          className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-[#0C2D48]/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setSelectedItem(null)}
         >
           <div
-            className="bg-white text-[#0D2557] rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl"
+            className="bg-white text-[#0C2D48] rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#BAE6FD]"
             onClick={(e) => e.stopPropagation()}
           >
             {selectedItem.imagePath && (
-              <div className="h-56 bg-[#0D2557] relative">
+              <div className="h-56 bg-[#E6F6FC] relative">
                 <img
                   src={`${SUPABASE_IMAGE_URL}${selectedItem.imagePath}`}
                   alt={selectedItem.title?.[lang] || selectedItem.title?.da}
@@ -1623,28 +1624,28 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setSelectedItem(null)}
-                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white font-black"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 text-[#0C2D48] font-black shadow"
                 >
                   ✕
                 </button>
               </div>
             )}
             <div className="p-6">
-              <div className="text-xs font-black uppercase text-[#1E56B0] mb-1">
+              <div className="text-xs font-black uppercase text-[#0E7490] mb-1">
                 {translateCategory(selectedItem.category, lang, categoryMap)}
               </div>
               <h3 className="text-2xl font-black mb-2">
                 {selectedItem.title?.[lang] || selectedItem.title?.da}
               </h3>
-              <p className="text-sm text-[#0D2557]/80 mb-5">
+              <p className="text-sm text-[#0C2D48]/80 mb-5">
                 {selectedItem.desc?.[lang] || selectedItem.desc?.da}
               </p>
-              <div className="flex items-center justify-between border-t border-[#0D2557]/10 pt-4 gap-3">
+              <div className="flex items-center justify-between border-t border-[#BAE6FD] pt-4 gap-3">
                 <div>
-                  <div className="text-[11px] font-black uppercase text-[#0D2557]/60">
+                  <div className="text-[11px] font-black uppercase text-[#0C2D48]/60">
                     {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
                   </div>
-                  <div className="text-2xl font-black text-[#0D2557]">
+                  <div className="text-2xl font-black text-[#0C2D48]">
                     DKK{' '}
                     {menuType === 'takeaway'
                       ? selectedItem.priceTakeaway
@@ -1668,7 +1669,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={(e) => adjustSumQty(selectedItem.id, 1, e)}
-                    className="border-2 border-[#0D2557] text-[#0D2557] font-extrabold px-4 py-3 rounded-full text-sm"
+                    className="border-2 border-[#0284C7] text-[#0C2D48] font-extrabold px-4 py-3 rounded-full text-sm"
                   >
                     {t.addToSum}
                   </button>
@@ -1677,7 +1678,7 @@ export default function Home() {
                     target={menuType === 'wolt' ? '_blank' : undefined}
                     rel={menuType === 'wolt' ? 'noopener noreferrer' : undefined}
                     onClick={menuType === 'wolt' ? undefined : handleProceedToOrder}
-                    className="bg-[#0D2557] text-white font-extrabold px-5 py-3 rounded-full text-sm"
+                    className="bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold px-5 py-3 rounded-full text-sm transition-colors"
                   >
                     {menuType === 'wolt' ? t.orderWolt : t.orderTakeaway}
                   </a>
