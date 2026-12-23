@@ -3,15 +3,12 @@
 :root {
   --background: #e6f6fc;
   --foreground: #0c2d48;
-
+  --surface-panel: #f4faff;
   --surface-card: #ffffff;
-  --surface-soft: #f4faff;
   --border-sea: #bae6fd;
-
-  --brand-primary: #0284c7;
-  --brand-primary-hover: #0369a1;
-  --brand-accent: #0e7490;
-  --brand-ink: #0c2d48;
+  --sea-primary: #0284c7;
+  --sea-primary-hover: #0369a1;
+  --sea-accent: #0e7490;
 }
 
 @theme inline {
