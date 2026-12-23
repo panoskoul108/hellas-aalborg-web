@@ -12,78 +12,118 @@ import { trackCheckoutEvent } from '@/lib/analytics';
 
 const CHAT_UI_DICT: Record<string, any> = {
   da: {
-    needHelp: "Brug for hjælp?",
-    support: "Kundeservice",
-    typeMsg: "Skriv en besked...",
-    send: "Send",
-    you: "Dig",
-    store: "Hellas Aalborg",
-    empty: "Skriv dit problem her, så svarer vi hurtigst muligt!",
-    callUs: "RING TIL OS",
-    takeawayTag: "TAKEAWAY - AFHENT I BUTIK",
-    forgotPass: "Glemt adgangskode?",
-    resetTitle: "Nulstil adgangskode",
-    resetDesc: "Indtast din e-mailadresse, så sender vi et link til at vælge en ny adgangskode.",
-    sendResetLink: "Send nulstillingslink",
-    sendingLink: "Sender...",
-    resetSuccess: "Hvis der findes en konto med denne e-mail, er der sendt et link til nulstilling af adgangskoden.",
-    backToLogin: "Tilbage til login",
-    missingEmail: "Indtast venligst din e-mailadresse.",
-    chooseExactTime: "Vælg tidspunkt",
-    invalidTimeMsg: "Butikken er lukket på dette tidspunkt. Vælg et gyldigt tidspunkt inden for åbningstiden."
+    needHelp: 'Brug for hjælp?',
+    support: 'Kundeservice',
+    typeMsg: 'Skriv en besked...',
+    send: 'Send',
+    you: 'Dig',
+    store: 'Hellas Aalborg',
+    empty: 'Skriv dit problem her, så svarer vi hurtigst muligt!',
+    callUs: 'RING TIL OS',
+    takeawayTag: 'TAKEAWAY - AFHENT I BUTIK',
+    forgotPass: 'Glemt adgangskode?',
+    resetTitle: 'Nulstil adgangskode',
+    resetDesc:
+      'Indtast din e-mailadresse, så sender vi et link til at vælge en ny adgangskode.',
+    sendResetLink: 'Send nulstillingslink',
+    sendingLink: 'Sender...',
+    resetSuccess:
+      'Hvis der findes en konto med denne e-mail, er der sendt et link til nulstilling af adgangskoden.',
+    backToLogin: 'Tilbage til login',
+    missingEmail: 'Indtast venligst din e-mailadresse.',
+    chooseExactTime: 'Vælg tidspunkt',
+    invalidTimeMsg:
+      'Butikken er lukket på dette tidspunkt. Vælg et gyldigt tidspunkt inden for åbningstiden.',
   },
   en: {
-    needHelp: "Report a problem",
-    support: "Support Chat",
-    typeMsg: "Type a message...",
-    send: "Send",
-    you: "You",
-    store: "Hellas Aalborg",
+    needHelp: 'Report a problem',
+    support: 'Support Chat',
+    typeMsg: 'Type a message...',
+    send: 'Send',
+    you: 'You',
+    store: 'Hellas Aalborg',
     empty: "Describe your issue here and we'll reply ASAP!",
-    callUs: "CALL STORE",
-    takeawayTag: "TAKEAWAY - STORE PICKUP",
-    forgotPass: "Forgot password?",
-    resetTitle: "Reset Password",
-    resetDesc: "Enter your email address and we will send you a link to set a new password.",
-    sendResetLink: "Send reset link",
-    sendingLink: "Sending...",
-    resetSuccess: "If an account exists for this email, a password reset link has been sent.",
-    backToLogin: "Back to login",
-    missingEmail: "Please enter your email address.",
-    chooseExactTime: "Choose exact time",
-    invalidTimeMsg: "Store is closed at this time. Please choose a valid time within opening hours."
+    callUs: 'CALL STORE',
+    takeawayTag: 'TAKEAWAY - STORE PICKUP',
+    forgotPass: 'Forgot password?',
+    resetTitle: 'Reset Password',
+    resetDesc:
+      'Enter your email address and we will send you a link to set a new password.',
+    sendResetLink: 'Send reset link',
+    sendingLink: 'Sending...',
+    resetSuccess:
+      'If an account exists for this email, a password reset link has been sent.',
+    backToLogin: 'Back to login',
+    missingEmail: 'Please enter your email address.',
+    chooseExactTime: 'Choose exact time',
+    invalidTimeMsg:
+      'Store is closed at this time. Please choose a valid time within opening hours.',
   },
   el: {
-    needHelp: "Αναφορά Προβλήματος",
-    support: "Συνομιλία Υποστήριξης",
-    typeMsg: "Γράψτε το μήνυμά σας...",
-    send: "Αποστολή",
-    you: "Εσείς",
-    store: "Hellas Aalborg",
-    empty: "Γράψτε μας το πρόβλημά σας και θα απαντήσουμε άμεσα!",
-    callUs: "ΚΛΗΣΗ ΚΑΤΑΣΤΗΜΑΤΟΣ",
-    takeawayTag: "TAKEAWAY - ΠΑΡΑΛΑΒΗ ΑΠΟ ΚΑΤΑΣΤΗΜΑ",
-    forgotPass: "Ξέχασα τον κωδικό μου",
-    resetTitle: "Επαναφορά Κωδικού",
-    resetDesc: "Γράψε το email του λογαριασμού σου για να σου στείλουμε σύνδεσμο ορισμού νέου κωδικού.",
-    sendResetLink: "Αποστολή συνδέσμου",
-    sendingLink: "Αποστολή...",
-    resetSuccess: "Αν υπάρχει λογαριασμός με αυτό το email, στάλθηκε σύνδεσμος επαναφοράς κωδικού.",
-    backToLogin: "Επιστροφή στη σύνδεση",
-    missingEmail: "Παρακαλώ εισάγετε το email σας.",
-    chooseExactTime: "Ακριβής ώρα",
-    invalidTimeMsg: "Το κατάστημα είναι κλειστό αυτή την ώρα. Επιλέξτε έγκυρη ώρα εντός ωραρίου."
-  }
+    needHelp: 'Αναφορά Προβλήματος',
+    support: 'Συνομιλία Υποστήριξης',
+    typeMsg: 'Γράψτε το μήνυμά σας...',
+    send: 'Αποστολή',
+    you: 'Εσείς',
+    store: 'Hellas Aalborg',
+    empty: 'Γράψτε μας το πρόβλημά σας και θα απαντήσουμε άμεσα!',
+    callUs: 'ΚΛΗΣΗ ΚΑΤΑΣΤΗΜΑΤΟΣ',
+    takeawayTag: 'TAKEAWAY - ΠΑΡΑΛΑΒΗ ΑΠΟ ΚΑΤΑΣΤΗΜΑ',
+    forgotPass: 'Ξέχασα τον κωδικό μου',
+    resetTitle: 'Επαναφορά Κωδικού',
+    resetDesc:
+      'Γράψε το email του λογαριασμού σου για να σου στείλουμε σύνδεσμο ορισμού νέου κωδικού.',
+    sendResetLink: 'Αποστολή συνδέσμου',
+    sendingLink: 'Αποστολή...',
+    resetSuccess:
+      'Αν υπάρχει λογαριασμός με αυτό το email, στάλθηκε σύνδεσμος επαναφοράς κωδικού.',
+    backToLogin: 'Επιστροφή στη σύνδεση',
+    missingEmail: 'Παρακαλώ εισάγετε το email σας.',
+    chooseExactTime: 'Ακριβής ώρα',
+    invalidTimeMsg:
+      'Το κατάστημα είναι κλειστό αυτή την ώρα. Επιλέξτε έγκυρη ώρα εντός ωραρίου.',
+  },
 };
 
 export default function CheckoutSidebar({
-  isCartOpen, setIsCartOpen, checkoutStep, setCheckoutStep, lang, ui, t, auth, cart,
-  updateQuantity, removeFromCart, addToCart, setActiveProduct, getItemPrice,
-  subtotal, finalTotal, loyaltyDiscount, setLoyaltyDiscount, storeSettings,
-  storeOpen, isMidnightTakeawayClosed = false, getTimeBounds, isValidScheduledTime,
-  requestedTime, setRequestedTime, orderNote, setOrderNote, paymentMethod,
-  setPaymentMethod, submitOrder, isSubmitting, placedOrder, handleCustomerPickup,
-  handleRepeatOrder, getLocaleDateString, menuItems, onEditItem, onAddNewItem
+  isCartOpen,
+  setIsCartOpen,
+  checkoutStep,
+  setCheckoutStep,
+  lang,
+  ui,
+  t,
+  auth,
+  cart,
+  updateQuantity,
+  removeFromCart,
+  addToCart,
+  setActiveProduct,
+  getItemPrice,
+  subtotal,
+  finalTotal,
+  loyaltyDiscount,
+  setLoyaltyDiscount,
+  storeSettings,
+  storeOpen,
+  isMidnightTakeawayClosed = false,
+  getTimeBounds,
+  isValidScheduledTime,
+  requestedTime,
+  setRequestedTime,
+  orderNote,
+  setOrderNote,
+  paymentMethod,
+  setPaymentMethod,
+  submitOrder,
+  isSubmitting,
+  placedOrder,
+  handleCustomerPickup,
+  handleRepeatOrder,
+  getLocaleDateString,
+  menuItems,
+  onEditItem,
+  onAddNewItem,
 }: any) {
   const [cooldown, setCooldown] = useState(0);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -94,7 +134,7 @@ export default function CheckoutSidebar({
 
   useEffect(() => {
     const checkCooldown = () => {
-      const lastTime = localStorage.getItem("servato_time");
+      const lastTime = localStorage.getItem('servato_time');
       if (lastTime) {
         const elapsed = Date.now() - parseInt(lastTime, 10);
         const remaining = 180000 - elapsed;
@@ -124,7 +164,7 @@ export default function CheckoutSidebar({
           if (payload.new.is_store) {
             setHasUnreadStoreMsg(true);
             const audio = new Audio('/chat-alert.mp3.wav');
-            audio.play().catch(() => console.log("Audio blocked by browser"));
+            audio.play().catch(() => console.log('Audio blocked by browser'));
           }
         }
       )
@@ -161,14 +201,16 @@ export default function CheckoutSidebar({
   const isCustomTime = requestedTime !== 'ASAP';
   const isSelectedTimeValid = !isCustomTime
     ? canTakeawayNow
-    : (isValidScheduledTime ? isValidScheduledTime(requestedTime) : false);
+    : isValidScheduledTime
+    ? isValidScheduledTime(requestedTime)
+    : false;
   const canSubmitWithTime =
     !isMidnightTakeawayClosed &&
-    (isCustomTime ? (bounds.canSchedule && isSelectedTimeValid) : canTakeawayNow);
+    (isCustomTime ? bounds.canSchedule && isSelectedTimeValid : canTakeawayNow);
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex justify-end">
-      <div className="w-full md:max-w-md bg-[#0F172A] h-full flex flex-col shadow-2xl md:border-l border-white/10 animate-fade-in-up md:animate-slide-in-right relative overflow-hidden">
+    <div className="fixed inset-0 bg-[#0F2942]/60 backdrop-blur-sm z-50 flex justify-end">
+      <div className="w-full md:max-w-md bg-[#F4FAFF] text-[#0F2942] h-full flex flex-col shadow-2xl md:border-l border-[#0D2557]/15 relative overflow-hidden">
         {isChatOpen && activeChatOrderId ? (
           <SupportChatView
             orderId={activeChatOrderId}
@@ -179,17 +221,19 @@ export default function CheckoutSidebar({
         ) : (
           <>
             {/* HEADER ΚΑΛΑΘΙΟΥ */}
-            <div className="p-4 md:p-5 border-b border-white/5 flex justify-between items-center bg-slate-900 shrink-0">
-              <h2 className="text-lg font-bold text-white uppercase tracking-wide">
+            <div className="p-4 md:p-5 border-b border-[#0D2557]/12 flex justify-between items-center bg-white shrink-0">
+              <h2 className="text-lg font-black text-[#0F2942] uppercase tracking-wide">
                 {checkoutStep === 'profile' ? ui.profileTitle : ui.cartTitle}
               </h2>
               {checkoutStep !== 'success' && (
                 <button
+                  type="button"
                   onClick={() => {
                     setIsCartOpen(false);
-                    if (checkoutStep === 'review' || checkoutStep === 'profile') setCheckoutStep('cart');
+                    if (checkoutStep === 'review' || checkoutStep === 'profile')
+                      setCheckoutStep('cart');
                   }}
-                  className="text-gray-400 hover:text-white transition-colors p-1"
+                  className="text-[#0F2942]/65 hover:text-[#0F2942] transition-colors p-1.5 rounded-lg hover:bg-[#EEF8FE]"
                 >
                   <Icons.Close />
                 </button>
@@ -199,15 +243,15 @@ export default function CheckoutSidebar({
             {/* ΣΩΜΑ ΚΑΛΑΘΙΟΥ */}
             <div className="flex-1 overflow-y-auto p-4 md:p-5 pb-8">
               {checkoutStep === 'profile' ? (
-                <div className="flex flex-col gap-6 animate-fade-in">
+                <div className="flex flex-col gap-6">
                   <div className="text-center mb-2">
-                    <div className="w-16 h-16 bg-slate-800 rounded-full mx-auto flex items-center justify-center text-gray-400 mb-3">
+                    <div className="w-16 h-16 bg-white border border-[#0D2557]/15 rounded-full mx-auto flex items-center justify-center text-[#163A82] mb-3 shadow-sm">
                       <Icons.User />
                     </div>
-                    <h3 className="text-lg font-bold text-white">
+                    <h3 className="text-lg font-black text-[#0F2942]">
                       {auth.customerName || auth.user?.email}
                     </h3>
-                    <p className="text-sm text-gray-400">{auth.customerPhone}</p>
+                    <p className="text-sm text-[#0F2942]/70">{auth.customerPhone}</p>
                   </div>
                   <LoyaltyWallet
                     userId={auth.user?.id}
@@ -216,28 +260,28 @@ export default function CheckoutSidebar({
                     onApplyDiscount={() => {}}
                     settings={storeSettings}
                   />
-                  <div className="bg-slate-800/30 rounded-2xl border border-white/5 p-5">
-                    <h4 className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-4 border-b border-white/5 pb-2">
+                  <div className="bg-white rounded-2xl border border-[#0D2557]/12 p-5 shadow-sm">
+                    <h4 className="text-xs text-[#0F2942]/65 font-black uppercase tracking-wider mb-4 border-b border-[#0D2557]/10 pb-2">
                       {ui.myOrders}
                     </h4>
                     {auth.userOrderHistory.length === 0 ? (
-                      <p className="text-sm text-gray-500 font-medium">No orders yet.</p>
+                      <p className="text-sm text-[#0F2942]/60 font-medium">No orders yet.</p>
                     ) : (
                       <ul className="space-y-4">
                         {auth.userOrderHistory.map((o: any) => (
                           <li
                             key={o.id}
-                            className="flex flex-col gap-3 border-b border-white/5 pb-4 last:border-0 last:pb-0"
+                            className="flex flex-col gap-3 border-b border-[#0D2557]/10 pb-4 last:border-0 last:pb-0"
                           >
-                            <div className="flex justify-between items-start">
+                            <div className="flex justify-between items-start gap-2">
                               <div>
-                                <p className="font-bold text-white text-sm">
+                                <p className="font-black text-[#0F2942] text-sm">
                                   #{o.order_number || o.id.toString().slice(-4)}
                                 </p>
-                                <p className="text-xs text-gray-400 mt-1">
+                                <p className="text-xs text-[#0F2942]/70 mt-1">
                                   {getLocaleDateString(o.created_at, lang)} - {o.total_price} kr.
                                 </p>
-                                <p className="text-xs text-gray-500 mt-2 leading-relaxed line-clamp-2">
+                                <p className="text-xs text-[#0F2942]/60 mt-2 leading-relaxed line-clamp-2">
                                   {o.items
                                     ?.map(
                                       (i: any) =>
@@ -248,12 +292,12 @@ export default function CheckoutSidebar({
                                     .join(', ')}
                                 </p>
                               </div>
-                              <div className="flex flex-col items-end gap-2">
+                              <div className="flex flex-col items-end gap-2 shrink-0">
                                 <span
-                                  className={`text-[10px] px-2.5 py-1 rounded font-bold uppercase tracking-wide ${
+                                  className={`text-[10px] px-2.5 py-1 rounded font-black uppercase tracking-wide ${
                                     o.status === 'completed'
-                                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                      : 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
+                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                      : 'bg-amber-100 text-amber-800 border border-amber-200'
                                   }`}
                                 >
                                   {o.status}
@@ -261,15 +305,17 @@ export default function CheckoutSidebar({
 
                                 <div className="flex items-center gap-1.5">
                                   <button
+                                    type="button"
                                     onClick={() => openSupportChat(o.id)}
-                                    className="bg-slate-700 hover:bg-slate-600 text-gray-300 w-8 h-8 rounded-lg flex items-center justify-center transition-colors border border-transparent hover:border-slate-500"
+                                    className="bg-[#EEF8FE] hover:bg-[#DDF0FB] text-[#0F2942] w-8 h-8 rounded-lg flex items-center justify-center transition-colors border border-[#0D2557]/15"
                                     title={chatUi.needHelp}
                                   >
                                     💬
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={() => handleRepeatOrder(o)}
-                                    className="text-[#38BDF8] hover:bg-[#38BDF8]/10 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 border border-transparent hover:border-[#38BDF8]/20"
+                                    className="text-[#163A82] bg-[#EEF8FE] hover:bg-[#DDF0FB] px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors flex items-center gap-1.5 border border-[#0D2557]/15"
                                   >
                                     <Icons.Repeat /> {t.repeatOrder}
                                   </button>
@@ -282,42 +328,44 @@ export default function CheckoutSidebar({
                     )}
                   </div>
                   <button
+                    type="button"
                     onClick={() =>
                       auth.logout(() => {
                         setIsCartOpen(false);
                         setCheckoutStep('cart');
                       })
                     }
-                    className="w-full text-red-400 hover:bg-red-500/10 font-bold py-3.5 rounded-xl transition-colors mt-2 text-sm uppercase tracking-wide"
+                    className="w-full text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 font-extrabold py-3.5 rounded-xl transition-colors mt-2 text-sm uppercase tracking-wide"
                   >
                     {ui.logout}
                   </button>
                 </div>
               ) : checkoutStep === 'review' ? (
-                <div className="flex flex-col items-center justify-center py-10 h-full text-center animate-fade-in">
-                  <div className="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center text-[#38BDF8] mb-6">
+                <div className="flex flex-col items-center justify-center py-10 h-full text-center">
+                  <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 mb-6">
                     <Icons.Check />
                   </div>
-                  <h2 className="text-2xl font-bold text-white mb-3 uppercase tracking-wide">
+                  <h2 className="text-2xl font-black text-[#0F2942] mb-3 uppercase tracking-wide">
                     {ui.thankYou}
                   </h2>
-                  <p className="text-gray-400 text-sm mb-10 px-4 leading-relaxed">
+                  <p className="text-[#0F2942]/75 text-sm mb-10 px-4 leading-relaxed">
                     {ui.reviewPrompt}
                   </p>
                   <a
                     href="https://g.page/r/CaZD18AavndqEBM/review"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full bg-[#38BDF8] text-[#0B1120] font-bold uppercase tracking-wide py-4 rounded-xl mb-4 block"
+                    className="w-full bg-[#163A82] hover:bg-[#1E56B0] text-white font-extrabold uppercase tracking-wide py-4 rounded-xl mb-4 block"
                   >
                     {ui.leaveReview}
                   </a>
                   <button
+                    type="button"
                     onClick={() => {
                       setCheckoutStep('cart');
                       setIsCartOpen(false);
                     }}
-                    className="w-full bg-slate-800 text-gray-300 font-bold uppercase tracking-wide py-4 rounded-xl hover:bg-slate-700 transition-colors"
+                    className="w-full bg-white text-[#0F2942] border border-[#0D2557]/20 font-extrabold uppercase tracking-wide py-4 rounded-xl hover:bg-[#EEF8FE] transition-colors"
                   >
                     {ui.close}
                   </button>
@@ -343,16 +391,16 @@ export default function CheckoutSidebar({
                   onProceedToCheckout={goToCheckoutStep}
                 />
               ) : cart.length === 0 ? (
-                <div className="text-center text-gray-500 mt-24 flex flex-col items-center">
-                  <div className="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center text-gray-400 mb-4">
+                <div className="text-center text-[#0F2942]/60 mt-24 flex flex-col items-center">
+                  <div className="w-16 h-16 rounded-full bg-white border border-[#0D2557]/15 flex items-center justify-center text-[#163A82] mb-4">
                     <Icons.Cart />
                   </div>
-                  <p className="font-medium text-lg">{ui.emptyCart}</p>
+                  <p className="font-semibold text-lg">{ui.emptyCart}</p>
                 </div>
               ) : checkoutStep === 'cart' ? (
                 <div className="flex flex-col gap-4">
-                  <div className="mb-2 flex items-center justify-center gap-2 p-3 rounded-2xl bg-sky-900/30 border border-sky-800/50 -mt-2">
-                    <span className="font-black text-[11px] text-sky-400 tracking-wider flex items-center gap-2 uppercase">
+                  <div className="mb-2 flex items-center justify-center gap-2 p-3 rounded-2xl bg-white border border-[#0D2557]/15 -mt-2 shadow-sm">
+                    <span className="font-black text-[11px] text-[#163A82] tracking-wider flex items-center gap-2 uppercase">
                       🛍️ {chatUi.takeawayTag}
                     </span>
                   </div>
@@ -378,18 +426,18 @@ export default function CheckoutSidebar({
                   {cart.map((cartItem: any, idx: number) => (
                     <div
                       key={idx}
-                      className="flex flex-col bg-slate-800/30 p-4 rounded-2xl border border-white/5"
+                      className="flex flex-col bg-white p-4 rounded-2xl border border-[#0D2557]/12 shadow-sm"
                     >
                       <div className="flex justify-between items-center mb-3">
                         <div
-                          className="flex-1 pr-3 cursor-pointer group flex flex-col items-start"
+                          className="flex-1 pr-3 cursor-pointer group flex flex-col items-start min-w-0"
                           onClick={() => onEditItem && onEditItem(cartItem)}
                         >
                           <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <p className="font-bold text-white text-sm leading-tight group-hover:text-[#38BDF8] transition-colors">
+                            <p className="font-black text-[#0F2942] text-sm leading-tight group-hover:text-[#163A82] transition-colors">
                               {cartItem.item[`title_${lang}`] || cartItem.item.name}
                             </p>
-                            <span className="text-[10px] font-black uppercase tracking-wider text-[#38BDF8] bg-[#38BDF8]/10 px-2 py-0.5 rounded border border-[#38BDF8]/30 group-hover:bg-[#38BDF8] group-hover:text-[#0B1120] transition-colors shadow-sm">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-[#163A82] bg-[#DDF0FB] px-2 py-0.5 rounded border border-[#0D2557]/15 group-hover:bg-[#163A82] group-hover:text-white transition-colors">
                               ✎{' '}
                               {lang === 'da'
                                 ? 'Ret'
@@ -398,53 +446,56 @@ export default function CheckoutSidebar({
                                 : 'Επεξεργασία'}
                             </span>
                           </div>
-                          <p className="text-sm font-bold text-[#38BDF8]">
+                          <p className="text-sm font-extrabold text-[#1E56B0]">
                             {getItemPrice(cartItem.item)} DKK
                           </p>
                         </div>
-                        <div className="flex items-center gap-3 bg-slate-900 rounded-lg p-1 border border-white/5">
+                        <div className="flex items-center gap-2 bg-[#EEF8FE] rounded-lg p-1 border border-[#0D2557]/15 shrink-0">
                           <button
+                            type="button"
                             onClick={() => updateQuantity(cartItem.cartId, -1)}
-                            className="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-white hover:bg-slate-800 rounded-md font-bold transition-colors"
+                            className="w-8 h-8 flex items-center justify-center text-[#0F2942] hover:bg-[#DDF0FB] rounded-md font-black transition-colors"
                           >
                             -
                           </button>
-                          <span className="font-bold text-sm w-4 text-center">
+                          <span className="font-black text-sm w-4 text-center text-[#0F2942]">
                             {cartItem.quantity}
                           </span>
                           <button
+                            type="button"
                             onClick={() => updateQuantity(cartItem.cartId, 1)}
-                            className="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-white hover:bg-slate-800 rounded-md font-bold transition-colors"
+                            className="w-8 h-8 flex items-center justify-center text-[#0F2942] hover:bg-[#DDF0FB] rounded-md font-black transition-colors"
                           >
                             +
                           </button>
                         </div>
-                        <div className="ml-3">
+                        <div className="ml-2 shrink-0">
                           <button
+                            type="button"
                             onClick={() => removeFromCart(cartItem.cartId)}
-                            className="text-gray-500 hover:text-red-400 p-2 transition-colors"
+                            className="text-[#0F2942]/45 hover:text-rose-600 p-2 transition-colors"
                           >
                             <Icons.Close />
                           </button>
                         </div>
                       </div>
                       {cartItem.item.selectedOptions?.length > 0 && (
-                        <p className="text-xs text-gray-400 border-t border-white/5 pt-3 mt-1">
+                        <p className="text-xs text-[#0F2942]/75 border-t border-[#0D2557]/10 pt-3 mt-1">
                           + {cartItem.item.selectedOptions.join(', ')}
                         </p>
                       )}
                       {cartItem.item.note && (
-                        <p className="text-xs text-gray-400 italic mt-2">
+                        <p className="text-xs text-[#0F2942]/65 italic mt-2">
                           Note: {cartItem.item.note}
                         </p>
                       )}
                     </div>
                   ))}
 
-                  <div className="mt-4 pt-4 border-t border-white/5 flex gap-3">
+                  <div className="mt-4 pt-4 border-t border-[#0D2557]/12 flex gap-3">
                     <a
                       href="tel:+4542177754"
-                      className="flex-1 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 text-[10px] font-black uppercase tracking-widest py-3 rounded-xl flex items-center justify-center gap-2 transition-colors"
+                      className="flex-1 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-300 text-[10px] font-black uppercase tracking-widest py-3 rounded-xl flex items-center justify-center gap-2 transition-colors"
                     >
                       📞 {chatUi.callUs}
                     </a>
@@ -452,7 +503,7 @@ export default function CheckoutSidebar({
                 </div>
               ) : (
                 <form id="checkoutForm" onSubmit={submitOrder} className="flex flex-col gap-6">
-                  <h3 className="font-bold text-lg text-white border-b border-white/10 pb-3 uppercase tracking-wide">
+                  <h3 className="font-black text-lg text-[#0F2942] border-b border-[#0D2557]/12 pb-3 uppercase tracking-wide">
                     {ui.detailsTitle}
                   </h3>
                   <LoyaltyWallet
@@ -463,7 +514,7 @@ export default function CheckoutSidebar({
                     settings={storeSettings}
                   />
                   <div>
-                    <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
+                    <label className="text-xs text-[#0F2942]/70 font-black uppercase tracking-wider block mb-2">
                       {ui.nameLabel}
                     </label>
                     <input
@@ -471,11 +522,11 @@ export default function CheckoutSidebar({
                       value={auth.customerName}
                       onChange={(e) => auth.setCustomerName(e.target.value)}
                       required
-                      className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 transition-colors"
+                      className="w-full bg-white border border-[#0D2557]/15 rounded-xl p-4 text-[#0F2942] text-sm font-semibold outline-none focus:border-[#163A82] transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
+                    <label className="text-xs text-[#0F2942]/70 font-black uppercase tracking-wider block mb-2">
                       {ui.phoneLabel}
                     </label>
                     <input
@@ -483,13 +534,13 @@ export default function CheckoutSidebar({
                       value={auth.customerPhone}
                       onChange={(e) => auth.setCustomerPhone(e.target.value)}
                       required
-                      className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 transition-colors"
+                      className="w-full bg-white border border-[#0D2557]/15 rounded-xl p-4 text-[#0F2942] text-sm font-semibold outline-none focus:border-[#163A82] transition-colors"
                     />
                   </div>
 
                   {(canTakeawayNow || bounds.canSchedule) && (
                     <div>
-                      <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
+                      <label className="text-xs text-[#0F2942]/70 font-black uppercase tracking-wider block mb-2">
                         {ui.timeLabel}
                       </label>
                       <div className="grid grid-cols-2 gap-2.5 mb-3">
@@ -497,10 +548,10 @@ export default function CheckoutSidebar({
                           type="button"
                           disabled={!canTakeawayNow}
                           onClick={() => setRequestedTime('ASAP')}
-                          className={`p-3.5 rounded-xl border text-center transition-colors font-bold uppercase tracking-wide text-xs ${
+                          className={`p-3.5 rounded-xl border text-center transition-colors font-extrabold uppercase tracking-wide text-xs ${
                             requestedTime === 'ASAP' && canTakeawayNow
-                              ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-[#38BDF8]'
-                              : 'bg-slate-900 border-white/5 text-gray-400 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed'
+                              ? 'bg-[#DDF0FB] border-[#163A82] text-[#163A82]'
+                              : 'bg-white border-[#0D2557]/15 text-[#0F2942]/75 hover:bg-[#EEF8FE] disabled:opacity-40 disabled:cursor-not-allowed'
                           }`}
                         >
                           ⚡ {ui?.asap || 'ASAP'}
@@ -514,10 +565,10 @@ export default function CheckoutSidebar({
                               setRequestedTime(bounds.minTime || '18:00');
                             }
                           }}
-                          className={`p-3.5 rounded-xl border text-center transition-colors font-bold uppercase tracking-wide text-xs ${
+                          className={`p-3.5 rounded-xl border text-center transition-colors font-extrabold uppercase tracking-wide text-xs ${
                             isCustomTime
-                              ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-[#38BDF8]'
-                              : 'bg-slate-900 border-white/5 text-gray-400 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed'
+                              ? 'bg-[#DDF0FB] border-[#163A82] text-[#163A82]'
+                              : 'bg-white border-[#0D2557]/15 text-[#0F2942]/75 hover:bg-[#EEF8FE] disabled:opacity-40 disabled:cursor-not-allowed'
                           }`}
                         >
                           🕒 {chatUi.chooseExactTime}
@@ -525,7 +576,7 @@ export default function CheckoutSidebar({
                       </div>
 
                       {isCustomTime && bounds.canSchedule && (
-                        <div className="bg-slate-900/90 border border-white/10 rounded-xl p-3.5 flex flex-col gap-2 animate-fade-in">
+                        <div className="bg-white border border-[#0D2557]/15 rounded-xl p-3.5 flex flex-col gap-2">
                           <div className="flex items-center justify-between gap-3">
                             <input
                               type="time"
@@ -535,15 +586,15 @@ export default function CheckoutSidebar({
                               value={requestedTime}
                               onChange={(e) => setRequestedTime(e.target.value)}
                               required
-                              className="flex-1 bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white font-bold text-base outline-none focus:border-[#38BDF8]"
+                              className="flex-1 bg-[#EEF8FE] border border-[#0D2557]/15 rounded-xl px-4 py-3 text-[#0F2942] font-bold text-base outline-none focus:border-[#163A82]"
                             />
-                            <span className="text-[11px] font-bold text-gray-400 whitespace-nowrap">
+                            <span className="text-[11px] font-bold text-[#0F2942]/70 whitespace-nowrap">
                               {bounds.openDisplay} - {bounds.closeDisplay}
                             </span>
                           </div>
 
                           {!isSelectedTimeValid && (
-                            <p className="text-xs text-red-400 font-bold">
+                            <p className="text-xs text-rose-700 font-bold">
                               {chatUi.invalidTimeMsg}
                             </p>
                           )}
@@ -553,7 +604,7 @@ export default function CheckoutSidebar({
                   )}
 
                   <div>
-                    <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
+                    <label className="text-xs text-[#0F2942]/70 font-black uppercase tracking-wider block mb-2">
                       {ui.orderNoteTitle}
                     </label>
                     <textarea
@@ -561,30 +612,30 @@ export default function CheckoutSidebar({
                       onChange={(e) => setOrderNote(e.target.value)}
                       placeholder={ui.orderNotePlh}
                       rows={2}
-                      className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 resize-none transition-colors"
-                    ></textarea>
+                      className="w-full bg-white border border-[#0D2557]/15 rounded-xl p-4 text-[#0F2942] text-sm outline-none focus:border-[#163A82] resize-none transition-colors"
+                    />
                   </div>
                   <div className="mt-2">
-                    <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-3">
+                    <label className="text-xs text-[#0F2942]/70 font-black uppercase tracking-wider block mb-3">
                       {ui.payLabel}
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                       <div
                         onClick={() => setPaymentMethod('card')}
-                        className={`cursor-pointer p-4 rounded-xl border text-center transition-colors font-bold uppercase tracking-wide text-xs ${
+                        className={`cursor-pointer p-4 rounded-xl border text-center transition-colors font-extrabold uppercase tracking-wide text-xs ${
                           paymentMethod === 'card'
-                            ? 'bg-[#38BDF8]/10 border-[#38BDF8] text-[#38BDF8]'
-                            : 'bg-slate-900 border-white/5 text-gray-400 hover:bg-slate-800'
+                            ? 'bg-[#DDF0FB] border-[#163A82] text-[#163A82]'
+                            : 'bg-white border-[#0D2557]/15 text-[#0F2942]/75 hover:bg-[#EEF8FE]'
                         }`}
                       >
                         {t.card}
                       </div>
                       <div
                         onClick={() => setPaymentMethod('cash')}
-                        className={`cursor-pointer p-4 rounded-xl border text-center transition-colors font-bold uppercase tracking-wide text-xs ${
+                        className={`cursor-pointer p-4 rounded-xl border text-center transition-colors font-extrabold uppercase tracking-wide text-xs ${
                           paymentMethod === 'cash'
-                            ? 'bg-[#38BDF8]/10 border-[#38BDF8] text-[#38BDF8]'
-                            : 'bg-slate-900 border-white/5 text-gray-400 hover:bg-slate-800'
+                            ? 'bg-[#DDF0FB] border-[#163A82] text-[#163A82]'
+                            : 'bg-white border-[#0D2557]/15 text-[#0F2942]/75 hover:bg-[#EEF8FE]'
                         }`}
                       >
                         {t.cash}
@@ -600,31 +651,32 @@ export default function CheckoutSidebar({
               checkoutStep !== 'success' &&
               checkoutStep !== 'review' &&
               checkoutStep !== 'profile' && (
-                <div className="p-4 md:p-5 bg-slate-900 border-t border-white/5 shrink-0 flex flex-col z-20 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
+                <div className="p-4 md:p-5 bg-white border-t border-[#0D2557]/15 shrink-0 flex flex-col z-20 shadow-[0_-10px_25px_rgba(13,37,87,0.08)]">
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-gray-400 text-sm">{ui.subtotal}</span>
-                    <span className="text-white font-bold">{subtotal} kr.</span>
+                    <span className="text-[#0F2942]/70 text-sm">{ui.subtotal}</span>
+                    <span className="text-[#0F2942] font-bold">{subtotal} kr.</span>
                   </div>
                   {loyaltyDiscount > 0 && (
-                    <div className="flex justify-between items-center mb-2 text-[#38BDF8]">
-                      <span className="text-sm">{ui.loyaltyDiscount}</span>
+                    <div className="flex justify-between items-center mb-2 text-emerald-700">
+                      <span className="text-sm font-semibold">{ui.loyaltyDiscount}</span>
                       <span className="font-bold">-{loyaltyDiscount.toFixed(2)} kr.</span>
                     </div>
                   )}
-                  <div className="flex justify-between items-center mt-2 mb-5 border-t border-white/5 pt-3">
-                    <span className="text-white font-bold uppercase tracking-wide">
+                  <div className="flex justify-between items-center mt-2 mb-5 border-t border-[#0D2557]/10 pt-3">
+                    <span className="text-[#0F2942] font-black uppercase tracking-wide">
                       {ui.totalPay}
                     </span>
-                    <span className="text-2xl font-bold text-[#38BDF8]">
+                    <span className="text-2xl font-black text-[#163A82]">
                       {finalTotal.toFixed(2)} kr.
                     </span>
                   </div>
 
                   {isMidnightTakeawayClosed ? (
-                    <div className="flex flex-col gap-2 animate-fade-in-up">
+                    <div className="flex flex-col gap-2">
                       <button
+                        type="button"
                         disabled
-                        className="w-full bg-amber-500/20 text-amber-300 font-black uppercase tracking-widest py-3.5 rounded-xl border border-amber-500/40 cursor-not-allowed text-xs"
+                        className="w-full bg-amber-100 text-amber-900 font-black uppercase tracking-widest py-3.5 rounded-xl border border-amber-300 cursor-not-allowed text-xs"
                       >
                         {lang === 'da'
                           ? 'BUTIKKEN ER ÅBEN — KUN BESTILLING I BUTIK'
@@ -632,7 +684,7 @@ export default function CheckoutSidebar({
                           ? 'STORE IS OPEN — WALK-IN ORDERS ONLY'
                           : 'ΤΟ ΚΑΤΑΣΤΗΜΑ ΕΙΝΑΙ ΑΝΟΙΧΤΟ — ΜΟΝΟ ΣΤΟ ΚΑΤΑΣΤΗΜΑ'}
                       </button>
-                      <p className="text-xs text-amber-200/90 font-bold text-center leading-relaxed">
+                      <p className="text-xs text-amber-900 font-bold text-center leading-relaxed">
                         {lang === 'da'
                           ? 'Efter midnat (fre/lør nat) er online takeaway lukket. Kom forbi Ved Stranden 21 — vi har åbent!'
                           : lang === 'en'
@@ -641,10 +693,11 @@ export default function CheckoutSidebar({
                       </p>
                     </div>
                   ) : !storeOpen && !bounds.canSchedule ? (
-                    <div className="flex flex-col gap-2 animate-fade-in-up">
+                    <div className="flex flex-col gap-2">
                       <button
+                        type="button"
                         disabled
-                        className="w-full bg-red-900/50 text-red-300 font-black uppercase tracking-widest py-3.5 rounded-xl border border-red-500/30 cursor-not-allowed"
+                        className="w-full bg-rose-100 text-rose-800 font-black uppercase tracking-widest py-3.5 rounded-xl border border-rose-300 cursor-not-allowed"
                       >
                         {lang === 'da'
                           ? 'MIDLERTIDIGT LUKKET'
@@ -652,7 +705,7 @@ export default function CheckoutSidebar({
                           ? 'TEMPORARILY CLOSED'
                           : 'ΠΡΟΣΩΡΙΝΑ ΚΛΕΙΣΤΟ'}
                       </button>
-                      <p className="text-xs text-red-400 font-bold text-center italic">
+                      <p className="text-xs text-rose-700 font-bold text-center italic">
                         {lang === 'da'
                           ? 'På grund af travlhed modtager vi i øjeblikket ikke nye ordrer. Prøv venligst igen senere!'
                           : lang === 'en'
@@ -662,10 +715,11 @@ export default function CheckoutSidebar({
                     </div>
                   ) : checkoutStep === 'cart' ? (
                     <button
+                      type="button"
                       onClick={() =>
                         auth.user ? goToCheckoutStep() : setCheckoutStep('auth')
                       }
-                      className="w-full bg-[#38BDF8] text-[#0B1120] font-bold uppercase tracking-wide py-3.5 rounded-xl hover:bg-sky-400 transition-colors"
+                      className="w-full bg-[#163A82] hover:bg-[#1E56B0] text-white font-extrabold uppercase tracking-wide py-3.5 rounded-xl transition-colors"
                     >
                       {ui.toCheckout}
                     </button>
@@ -673,7 +727,7 @@ export default function CheckoutSidebar({
                     <button
                       type="button"
                       onClick={() => setCheckoutStep('cart')}
-                      className="w-full bg-slate-800 text-white font-bold py-3.5 rounded-xl hover:bg-slate-700 uppercase tracking-wide transition-colors"
+                      className="w-full bg-[#EEF8FE] text-[#0F2942] border border-[#0D2557]/20 font-extrabold py-3.5 rounded-xl hover:bg-[#DDF0FB] uppercase tracking-wide transition-colors"
                     >
                       {ui.backToCart}
                     </button>
@@ -682,7 +736,7 @@ export default function CheckoutSidebar({
                       <button
                         type="button"
                         onClick={() => setCheckoutStep('cart')}
-                        className="px-5 py-3.5 rounded-xl bg-slate-800 text-white font-bold uppercase tracking-wide hover:bg-slate-700 transition-colors"
+                        className="px-5 py-3.5 rounded-xl bg-[#EEF8FE] text-[#0F2942] border border-[#0D2557]/20 font-extrabold uppercase tracking-wide hover:bg-[#DDF0FB] transition-colors"
                       >
                         {ui.back}
                       </button>
@@ -690,7 +744,7 @@ export default function CheckoutSidebar({
                         type="submit"
                         form="checkoutForm"
                         disabled={isSubmitting || cooldown > 0 || !canSubmitWithTime}
-                        className="flex-1 bg-[#38BDF8] hover:bg-sky-400 text-[#0B1120] font-bold py-3.5 rounded-xl disabled:opacity-50 uppercase tracking-wide transition-colors"
+                        className="flex-1 bg-[#163A82] hover:bg-[#1E56B0] text-white font-extrabold py-3.5 rounded-xl disabled:opacity-50 uppercase tracking-wide transition-colors"
                       >
                         {cooldown > 0
                           ? lang === 'da'
@@ -708,7 +762,7 @@ export default function CheckoutSidebar({
                   <div className="text-center mt-3">
                     <Link
                       href="/privacy"
-                      className="text-[9px] font-bold uppercase tracking-widest text-gray-500 hover:text-gray-300 transition-colors"
+                      className="text-[9px] font-bold uppercase tracking-widest text-[#0F2942]/55 hover:text-[#0F2942] transition-colors"
                     >
                       Privacy Policy & Terms (Nordic-mythos 1 ApS)
                     </Link>
