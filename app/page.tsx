@@ -9,8 +9,8 @@ const WOLT_URL = 'https://wolt.com/da/dnk/aalborg/restaurant/hellas-food1';
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
-// Σταθερή φωτογραφία πίτας για το hero (χωρίς εναλλαγή και χωρίς fallback στο logo)
-const HERO_PITA_IMAGE = '/foto1.jpg';
+const HERO_SLIDES = ['/foto1.jpg', '/foto2.jpg', '/foto3.jpg', '/foto4.jpg'];
+const DRAFT_CART_STORAGE_KEY = 'hellas_landing_draft_cart';
 
 const translations = {
   da: {
@@ -43,22 +43,17 @@ const translations = {
       { id: 'two', label: 'Til to' },
     ],
     compareNote:
-      'Byg din egen kurv herunder og se forskellen mellem direkte afhentning og Wolt.',
+      'Tilføj retter direkte fra menuen herunder — så tager vi din kurv med til /order.',
     yourSum: 'Dit overblik',
+    addToSum: '+ Overblik',
     resetSum: 'Ryd kurv',
-    searchPlaceholder: 'Søg efter ret i beregneren...',
-    allCats: 'Alle',
-    presetsLabel: 'Hurtige pakker:',
-    presetSingle: '1× Gyros',
-    presetDuo: '2× Gyros + 2× Fries',
-    presetCombo: 'Combo-pakke',
-    emptySum: 'Klik på en ret til venstre eller vælg en hurtig pakke for at beregne.',
+    emptySum: 'Brug "+ Overblik" på menuen herunder for at bygge din kurv.',
     atHellas: 'Hos Hellas (Takeaway)',
     sameOnWolt: 'Samme retter på Wolt',
     savePrefix: 'Du sparer',
     saveSuffix: 'ved afhentning',
     goToOrder: 'Gå til bestilling',
-    pickOnOrder: 'Du fuldfører og tilpasser din bestilling på /order.',
+    pickOnOrder: 'Din kurv gemmes og åbnes klar på /order.',
     nightTitle: 'Gyros til kl. 05 om natten',
     nightSub: 'Fredag og lørdag holder vi åbent hele natten. Resten af ugen til kl. 22.',
     holidayBanner: 'Juleferie: Lukket 23–24 december og 1–7 januar.',
@@ -146,22 +141,17 @@ const translations = {
       { id: 'two', label: 'Two of us' },
     ],
     compareNote:
-      'Build your own basket below and compare direct pickup against Wolt.',
+      'Add dishes directly from the menu below — your basket carries straight over to /order.',
     yourSum: 'Your sum',
+    addToSum: '+ Sum',
     resetSum: 'Clear',
-    searchPlaceholder: 'Search a dish in calculator...',
-    allCats: 'All',
-    presetsLabel: 'Quick presets:',
-    presetSingle: '1× Gyros',
-    presetDuo: '2× Gyros + 2× Fries',
-    presetCombo: 'Combo deal',
-    emptySum: 'Pick dishes on the left or tap a preset to compare.',
+    emptySum: 'Tap "+ Sum" on any menu item below to build your basket.',
     atHellas: 'At Hellas (Takeaway)',
     sameOnWolt: 'Same dishes on Wolt',
     savePrefix: 'You save',
     saveSuffix: 'by picking up',
     goToOrder: 'Go to ordering',
-    pickOnOrder: 'You customize and complete your order on /order.',
+    pickOnOrder: 'Your basket is saved and ready on /order.',
     nightTitle: 'Gyros until five in the morning',
     nightSub: 'On Friday and Saturday we stay open through the night. The rest of the week until 10 pm.',
     holidayBanner: 'Holiday: closed 23–24 December and 1–7 January.',
@@ -248,22 +238,17 @@ const translations = {
       { id: 'two', label: 'Για δύο άτομα' },
     ],
     compareNote:
-      'Φτιάξε το δικό σου καλάθι σύγκρισης και δες τη διαφορά ανάμεσα σε παραλαβή και Wolt.',
+      'Πρόσθεσε πιάτα απευθείας από το μενού παρακάτω — το καλάθι σου μεταφέρεται έτοιμο στο /order.',
     yourSum: 'Η σύνοψη σου',
+    addToSum: '+ Σύνοψη',
     resetSum: 'Καθαρισμός',
-    searchPlaceholder: 'Αναζήτηση πιάτου στον υπολογιστή...',
-    allCats: 'Όλα',
-    presetsLabel: 'Γρήγορα πακέτα:',
-    presetSingle: '1× Γύρος',
-    presetDuo: '2× Γύρος + 2× Πατάτες',
-    presetCombo: 'Πακέτο Combo',
-    emptySum: 'Επίλεξε πιάτα αριστερά ή ένα γρήγορο πακέτο για να δεις σύγκριση.',
+    emptySum: 'Πάτησε "+ Σύνοψη" σε πιάτα του μενού παρακάτω για να χτίσεις το καλάθι σου.',
     atHellas: 'Στο Hellas (Takeaway)',
     sameOnWolt: 'Ίδια πιάτα στη Wolt',
     savePrefix: 'Κερδίζεις',
     saveSuffix: 'με παραλαβή',
     goToOrder: 'Μετάβαση στην παραγγελία',
-    pickOnOrder: 'Ολοκληρώνεις και προσαρμόζεις την παραγγελία σου στο /order.',
+    pickOnOrder: 'Το καλάθι σου αποθηκεύεται και ανοίγει έτοιμο στο /order.',
     nightTitle: 'Γύρος μέχρι τις 5 το πρωί',
     nightSub: 'Παρασκευή και Σάββατο μένουμε ανοιχτά όλη τη νύχτα. Τις υπόλοιπες μέρες έως τις 22:00.',
     holidayBanner: 'Γιορτές: Κλειστά 23–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
@@ -346,15 +331,25 @@ export default function Home() {
   const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
   const [storeHours, setStoreHours] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [brokenSlides, setBrokenSlides] = useState<Record<string, boolean>>({});
   const [selectedItem, setSelectedItem] = useState<any>(null);
 
-  // Νέος «εγκέφαλος» για το Your sum (basket builder)
+  // Καλάθι σύγκρισης που χτίζεται απευθείας από το μενού
   const [sumQuantities, setSumQuantities] = useState<Record<string, number>>({});
-  const [sumSearch, setSumSearch] = useState('');
-  const [sumCategory, setSumCategory] = useState<string>('ALL');
 
   const t = translations[lang];
+
+  // Εναλλαγή φωτογραφίας hero κάθε 3 δευτερόλεπτα
+  useEffect(() => {
+    const validSlides = HERO_SLIDES.filter((src) => !brokenSlides[src]);
+    if (validSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % validSlides.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [brokenSlides]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -385,6 +380,7 @@ export default function Home() {
             vegetarian: Boolean(item.vegetarian),
             featured: Boolean(item.featured),
             imagePath: item.image_path,
+            raw: item,
           }))
         );
       }
@@ -501,7 +497,8 @@ export default function Home() {
     }
   };
 
-  const adjustSumQty = (itemId: string | number, delta: number) => {
+  const adjustSumQty = (itemId: string | number, delta: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
     const key = String(itemId);
     setSumQuantities((prev) => {
       const nextQty = Math.max(0, (prev[key] || 0) + delta);
@@ -511,37 +508,6 @@ export default function Home() {
       return copy;
     });
   };
-
-  const applyPreset = (type: 'single' | 'duo' | 'combo') => {
-    const textOf = (i: any) =>
-      `${i.title?.en || ''} ${i.title?.da || ''} ${i.title?.el || ''}`.toLowerCase();
-    const gyros = menuItems.find((i) => textOf(i).includes('gyros'));
-    const fries = menuItems.find((i) => textOf(i).includes('fries') || textOf(i).includes('pommes'));
-    const combo = menuItems.find((i) => textOf(i).includes('combo') || textOf(i).includes('kombo'));
-
-    const next: Record<string, number> = {};
-    if (type === 'single' && gyros) next[String(gyros.id)] = 1;
-    if (type === 'duo') {
-      if (gyros) next[String(gyros.id)] = 2;
-      if (fries) next[String(fries.id)] = 2;
-    }
-    if (type === 'combo') {
-      if (combo) next[String(combo.id)] = 1;
-      else if (gyros) next[String(gyros.id)] = 1;
-    }
-    setSumQuantities(next);
-  };
-
-  const filteredCalculatorItems = useMemo(() => {
-    const q = sumSearch.trim().toLowerCase();
-    return menuItems.filter((item) => {
-      const matchesCat = sumCategory === 'ALL' || normalizeCategoryKey(item.category) === sumCategory;
-      if (!matchesCat) return false;
-      if (!q) return true;
-      const hay = `${item.title?.da || ''} ${item.title?.en || ''} ${item.title?.el || ''}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [menuItems, sumSearch, sumCategory]);
 
   const selectedSumRows = useMemo(() => {
     return Object.entries(sumQuantities)
@@ -557,6 +523,37 @@ export default function Home() {
   const woltSum = selectedSumRows.reduce((acc, { item, qty }) => acc + item.priceDelivery * qty, 0);
   const savingsDkk = Math.max(0, woltSum - hellasSum);
   const savingsPct = woltSum > 0 ? Math.round((savingsDkk / woltSum) * 100) : 0;
+
+  const handleProceedToOrder = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (selectedSumRows.length === 0) return;
+    e.preventDefault();
+    try {
+      const draftCart = selectedSumRows.map(({ item, qty }) => ({
+        cartId: `landing-${item.id}`,
+        quantity: qty,
+        item: {
+          ...(item.raw || {}),
+          id: item.id,
+          title_da: item.title?.da,
+          title_en: item.title?.en,
+          title_el: item.title?.el,
+          price_takeaway: item.priceTakeaway,
+          price_delivery: item.priceDelivery,
+          final_price: item.priceTakeaway,
+          selectedOptions: [],
+          note: '',
+        },
+      }));
+      localStorage.setItem(DRAFT_CART_STORAGE_KEY, JSON.stringify(draftCart));
+    } catch {
+      // Αγνοούμε σφάλμα αποθήκευσης σε private mode
+    }
+    window.location.href = '/order';
+  };
+
+  const validHeroSlides = HERO_SLIDES.filter((src) => !brokenSlides[src]);
+  const activeHeroSrc =
+    validHeroSlides.length > 0 ? validHeroSlides[heroSlideIdx % validHeroSlides.length] : null;
   const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
 
   return (
@@ -586,7 +583,7 @@ export default function Home() {
               {t.quizTitle}
             </a>
             <a href="#compare" className="hover:text-[#1E56B0] transition-colors">
-              Wolt vs Direct
+              {t.yourSum}
             </a>
             <a href="#location" className="hover:text-[#1E56B0] transition-colors">
               {t.location}
@@ -613,6 +610,7 @@ export default function Home() {
 
             <a
               href="/order"
+              onClick={handleProceedToOrder}
               className="hidden md:inline-flex bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold text-sm px-5 py-2.5 rounded-full transition-colors"
             >
               {t.orderTakeaway}
@@ -638,7 +636,7 @@ export default function Home() {
               {t.quizTitle}
             </a>
             <a href="#compare" onClick={() => setMobileMenuOpen(false)}>
-              Wolt vs Direct
+              {t.yourSum}
             </a>
             <a href="#location" onClick={() => setMobileMenuOpen(false)}>
               {t.location}
@@ -647,7 +645,7 @@ export default function Home() {
         )}
       </nav>
 
-      {/* HERO (Σταθερή φωτογραφία πίτας) */}
+      {/* HERO (Εναλλαγή φωτογραφίας κάθε 3 δευτερόλεπτα) */}
       <header className="max-w-6xl mx-auto px-4 md:px-6 pt-8 pb-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6">
@@ -661,6 +659,7 @@ export default function Home() {
             <div className="flex flex-wrap gap-3 mb-5">
               <a
                 href="/order"
+                onClick={handleProceedToOrder}
                 className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold px-7 py-3.5 rounded-full shadow-md transition-colors"
               >
                 {t.orderTakeaway}
@@ -686,12 +685,15 @@ export default function Home() {
           <div className="lg:col-span-6 flex justify-center">
             <div className="relative w-full max-w-md aspect-square rounded-full bg-[#36A2E8] p-5 shadow-xl border-4 border-[#0D2557]/15 flex items-center justify-center">
               <div className="w-full h-full rounded-full overflow-hidden border-8 border-white bg-[#1E56B0] relative">
-                {!heroImgFailed && (
+                {activeHeroSrc && (
                   <img
-                    src={HERO_PITA_IMAGE}
-                    alt="Hellas Aalborg Gyros Pita"
-                    onError={() => setHeroImgFailed(true)}
-                    className="w-full h-full object-cover"
+                    key={activeHeroSrc}
+                    src={activeHeroSrc}
+                    alt="Hellas Aalborg"
+                    onError={() =>
+                      setBrokenSlides((prev) => ({ ...prev, [activeHeroSrc]: true }))
+                    }
+                    className="w-full h-full object-cover transition-opacity duration-500"
                   />
                 )}
               </div>
@@ -856,14 +858,15 @@ export default function Home() {
                 {quizMatch && (
                   <button
                     type="button"
-                    onClick={() => adjustSumQty(quizMatch.id, 1)}
+                    onClick={(e) => adjustSumQty(quizMatch.id, 1, e)}
                     className="px-4 py-3.5 rounded-full border-2 border-[#0D2557] text-[#0D2557] font-extrabold text-sm hover:bg-[#EEF8FE] transition-colors shrink-0"
                   >
-                    + {t.yourSum}
+                    {t.addToSum}
                   </button>
                 )}
                 <a
                   href="/order"
+                  onClick={handleProceedToOrder}
                   className="flex-1 text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-3.5 rounded-full transition-colors"
                 >
                   {t.orderTakeaway}
@@ -874,209 +877,103 @@ export default function Home() {
         </div>
       </section>
 
-      {/* NEW BASKET BUILDER / CALCULATOR (YOUR SUM) */}
-      <section id="compare" className="py-16 bg-[#DDF0FB]">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-8">
-            <h2 className="text-3xl md:text-4xl font-black text-[#0D2557] mb-2">{t.yourSum}</h2>
-            <p className="text-sm text-[#0D2557]/80">{t.compareNote}</p>
-          </div>
+      {/* YOUR SUM (Σύνοψη χωρίς δεύτερο picker — γεμίζει από το μενού) */}
+      <section id="compare" className="py-14 bg-[#DDF0FB]">
+        <div className="max-w-2xl mx-auto px-4 md:px-6">
+          <p className="text-sm text-[#0D2557]/80 text-center mb-6">{t.compareNote}</p>
 
-          {/* Presets */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
-            <span className="text-xs font-black uppercase text-[#0D2557]/70 mr-1">
-              {t.presetsLabel}
-            </span>
-            <button
-              type="button"
-              onClick={() => applyPreset('single')}
-              className="bg-white hover:bg-[#EEF8FE] text-[#0D2557] border border-[#0D2557]/20 px-4 py-2 rounded-full text-xs font-extrabold"
-            >
-              {t.presetSingle}
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('duo')}
-              className="bg-white hover:bg-[#EEF8FE] text-[#0D2557] border border-[#0D2557]/20 px-4 py-2 rounded-full text-xs font-extrabold"
-            >
-              {t.presetDuo}
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('combo')}
-              className="bg-white hover:bg-[#EEF8FE] text-[#0D2557] border border-[#0D2557]/20 px-4 py-2 rounded-full text-xs font-extrabold"
-            >
-              {t.presetCombo}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left: Dish Picker */}
-            <div className="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border border-[#0D2557]/15 shadow-sm">
-              <div className="flex flex-col sm:flex-row gap-3 mb-4">
-                <input
-                  type="text"
-                  value={sumSearch}
-                  onChange={(e) => setSumSearch(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  className="flex-1 bg-[#EEF8FE] border border-[#0D2557]/15 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#0D2557] outline-none focus:border-[#0D2557]"
+          <div className="bg-[#BEE3F8] rounded-3xl p-6 md:p-8 border border-[#0D2557]/15 shadow-md">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="flex items-center gap-3">
+                <Image
+                  src="/logo.png"
+                  alt="Hellas"
+                  width={44}
+                  height={44}
+                  className="rounded-full bg-white p-0.5"
                 />
-                <select
-                  value={sumCategory}
-                  onChange={(e) => setSumCategory(e.target.value)}
-                  className="bg-[#EEF8FE] border border-[#0D2557]/15 rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#0D2557] outline-none"
-                >
-                  <option value="ALL">{t.allCats}</option>
-                  {groupedCategories.map((g) => (
-                    <option key={g.key} value={g.key}>
-                      {g.label}
-                    </option>
-                  ))}
-                </select>
+                <h3 className="text-2xl font-black text-[#0D2557]">{t.yourSum}</h3>
               </div>
+              {selectedSumRows.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSumQuantities({})}
+                  className="text-xs font-extrabold underline text-[#0D2557]"
+                >
+                  {t.resetSum}
+                </button>
+              )}
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto pr-1">
-                {filteredCalculatorItems.map((item) => {
-                  const qty = sumQuantities[String(item.id)] || 0;
-                  const title = item.title?.[lang] || item.title?.da;
-                  return (
-                    <div
-                      key={item.id}
-                      className={`rounded-2xl p-3 border flex items-center justify-between gap-2 transition-colors ${
-                        qty > 0
-                          ? 'bg-[#EEF8FE] border-[#0D2557]'
-                          : 'bg-[#F9FCFF] border-[#0D2557]/10'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-extrabold text-[#0D2557] truncate">{title}</p>
-                        <p className="text-[11px] font-bold text-[#1E56B0]">
-                          {item.priceTakeaway} DKK{' '}
-                          {item.priceDelivery !== item.priceTakeaway && (
-                            <span className="text-rose-600/80 line-through ml-1">
-                              {item.priceDelivery}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-
-                      {qty === 0 ? (
+            <div className="space-y-3 border-b border-dashed border-[#0D2557]/30 pb-5 mb-5">
+              {selectedSumRows.length === 0 ? (
+                <p className="text-sm font-medium text-[#0D2557]/75 py-3">{t.emptySum}</p>
+              ) : (
+                selectedSumRows.map(({ item, qty }) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/60 rounded-2xl px-3.5 py-3"
+                  >
+                    <span className="font-bold text-sm sm:text-base text-[#0D2557]">
+                      {item.title?.[lang] || item.title?.da}
+                    </span>
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                      <div className="inline-flex items-center bg-white rounded-full border border-[#0D2557]/20">
+                        <button
+                          type="button"
+                          onClick={() => adjustSumQty(item.id, -1)}
+                          className="w-8 h-8 font-black text-[#0D2557]"
+                        >
+                          −
+                        </button>
+                        <span className="px-2.5 text-sm font-black">{qty}</span>
                         <button
                           type="button"
                           onClick={() => adjustSumQty(item.id, 1)}
-                          className="shrink-0 bg-[#0D2557] hover:bg-[#163A82] text-white text-xs font-black px-3.5 py-2 rounded-full"
+                          className="w-8 h-8 font-black text-[#0D2557]"
                         >
                           +
                         </button>
-                      ) : (
-                        <div className="inline-flex items-center bg-white rounded-full border border-[#0D2557]/25 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => adjustSumQty(item.id, -1)}
-                            className="w-7 h-7 font-black text-[#0D2557]"
-                          >
-                            −
-                          </button>
-                          <span className="px-2 text-xs font-black">{qty}</span>
-                          <button
-                            type="button"
-                            onClick={() => adjustSumQty(item.id, 1)}
-                            className="w-7 h-7 font-black text-[#0D2557]"
-                          >
-                            +
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Right: Receipt Comparison */}
-            <div className="lg:col-span-5 bg-[#BEE3F8] rounded-3xl p-6 border border-[#0D2557]/15 shadow-md lg:sticky lg:top-24">
-              <div className="flex items-center justify-between gap-3 mb-5">
-                <div className="flex items-center gap-2.5">
-                  <Image
-                    src="/logo.png"
-                    alt="Hellas"
-                    width={40}
-                    height={40}
-                    className="rounded-full bg-white p-0.5"
-                  />
-                  <h3 className="text-xl font-black text-[#0D2557]">{t.yourSum}</h3>
-                </div>
-                {selectedSumRows.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSumQuantities({})}
-                    className="text-xs font-extrabold underline text-[#0D2557]"
-                  >
-                    {t.resetSum}
-                  </button>
-                )}
-              </div>
-
-              <div className="space-y-3 border-b border-dashed border-[#0D2557]/30 pb-4 mb-4 max-h-60 overflow-y-auto">
-                {selectedSumRows.length === 0 ? (
-                  <p className="text-sm font-medium text-[#0D2557]/75 py-4">{t.emptySum}</p>
-                ) : (
-                  selectedSumRows.map(({ item, qty }) => (
-                    <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
-                      <div className="min-w-0">
-                        <span className="font-black text-[#0D2557]">{qty}× </span>
-                        <span className="font-bold text-[#0D2557]">
-                          {item.title?.[lang] || item.title?.da}
-                        </span>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-black text-[#0D2557]">
-                          {item.priceTakeaway * qty} DKK
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => adjustSumQty(item.id, -qty)}
-                          aria-label="Remove"
-                          className="text-xs font-black text-rose-700 px-1.5"
-                        >
-                          ✕
-                        </button>
-                      </div>
+                      <span className="font-black text-sm sm:text-base min-w-[76px] text-right">
+                        DKK {item.priceTakeaway * qty}
+                      </span>
                     </div>
-                  ))
-                )}
-              </div>
-
-              <div className="flex items-baseline justify-between mb-1">
-                <span className="font-black text-sm text-[#0D2557]">{t.atHellas}</span>
-                <span className="text-3xl font-black text-[#0D2557]">DKK {hellasSum}</span>
-              </div>
-              <div className="flex justify-between text-sm text-[#0D2557]/75 mb-4">
-                <span>{t.sameOnWolt}</span>
-                <span className="line-through">DKK {woltSum}</span>
-              </div>
-
-              {savingsDkk > 0 && (
-                <div className="bg-emerald-600 text-white rounded-2xl px-4 py-3 mb-4 flex items-center justify-between">
-                  <span className="text-sm font-black">
-                    {t.savePrefix} DKK {savingsDkk} {t.saveSuffix}
-                  </span>
-                  {savingsPct > 0 && (
-                    <span className="text-xs font-black bg-white/20 px-2.5 py-1 rounded-full">
-                      -{savingsPct}%
-                    </span>
-                  )}
-                </div>
+                  </div>
+                ))
               )}
-
-              <a
-                href="/order"
-                className="block w-full text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-4 rounded-2xl transition-colors"
-              >
-                {t.goToOrder}
-              </a>
-              <p className="text-xs text-center text-[#0D2557]/70 mt-2.5">{t.pickOnOrder}</p>
             </div>
+
+            <div className="flex items-baseline justify-between mb-1">
+              <span className="font-black text-sm text-[#0D2557]">{t.atHellas}</span>
+              <span className="text-3xl font-black text-[#0D2557]">DKK {hellasSum}</span>
+            </div>
+            <div className="flex justify-between text-sm text-[#0D2557]/75 mb-4">
+              <span>{t.sameOnWolt}</span>
+              <span className="line-through">DKK {woltSum}</span>
+            </div>
+
+            {savingsDkk > 0 && (
+              <div className="bg-emerald-600 text-white rounded-2xl px-4 py-3 mb-4 flex items-center justify-between">
+                <span className="text-sm font-black">
+                  {t.savePrefix} DKK {savingsDkk} {t.saveSuffix}
+                </span>
+                {savingsPct > 0 && (
+                  <span className="text-xs font-black bg-white/20 px-2.5 py-1 rounded-full">
+                    -{savingsPct}%
+                  </span>
+                )}
+              </div>
+            )}
+
+            <a
+              href="/order"
+              onClick={handleProceedToOrder}
+              className="block w-full text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-4 rounded-2xl transition-colors"
+            >
+              {t.goToOrder}
+            </a>
+            <p className="text-xs text-center text-[#0D2557]/70 mt-2.5">{t.pickOnOrder}</p>
           </div>
         </div>
       </section>
@@ -1151,6 +1048,7 @@ export default function Home() {
           </div>
           <a
             href="/order"
+            onClick={handleProceedToOrder}
             className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold px-8 py-4 rounded-full shadow-lg transition-colors"
           >
             {t.orderTakeaway}
@@ -1158,7 +1056,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FULL SUPABASE MENU */}
+      {/* FULL SUPABASE MENU (με άμεσο + / - προς το Your sum) */}
       <section id="menu" className="py-16 max-w-6xl mx-auto px-4 md:px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
@@ -1235,13 +1133,13 @@ export default function Home() {
                     const desc = item.desc?.[lang] || item.desc?.da;
                     const price = menuType === 'takeaway' ? item.priceTakeaway : item.priceDelivery;
                     const altPrice = menuType === 'takeaway' ? item.priceDelivery : item.priceTakeaway;
+                    const qty = sumQuantities[String(item.id)] || 0;
 
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
                         onClick={() => setSelectedItem(item)}
-                        className="text-left bg-white hover:bg-[#F7FCFF] rounded-2xl p-4 border border-[#0D2557]/10 flex items-start justify-between gap-4 transition-colors"
+                        className="cursor-pointer text-left bg-white hover:bg-[#F7FCFF] rounded-2xl p-4 border border-[#0D2557]/10 flex items-start justify-between gap-4 transition-colors"
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           {item.imagePath && (
@@ -1272,26 +1170,60 @@ export default function Home() {
                             )}
                           </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <div className="font-black text-base text-[#0D2557]">DKK {price}</div>
-                          <div className="text-[10px] font-bold uppercase text-[#1E56B0]">
-                            {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
+
+                        <div className="flex flex-col items-end gap-2 shrink-0">
+                          <div className="text-right">
+                            <div className="font-black text-base text-[#0D2557]">DKK {price}</div>
+                            <div className="text-[10px] font-bold uppercase text-[#1E56B0]">
+                              {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
+                            </div>
+                            {item.priceTakeaway !== item.priceDelivery && (
+                              <div className="text-[10px] font-bold mt-0.5">
+                                {menuType === 'takeaway' ? (
+                                  <span className="line-through text-rose-600/80">
+                                    Wolt: {altPrice} DKK
+                                  </span>
+                                ) : (
+                                  <span className="text-emerald-700">
+                                    Takeaway: {altPrice} DKK
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </div>
-                          {item.priceTakeaway !== item.priceDelivery && (
-                            <div className="text-[10px] font-bold mt-1">
-                              {menuType === 'takeaway' ? (
-                                <span className="line-through text-rose-600/80">
-                                  Wolt: {altPrice} DKK
-                                </span>
-                              ) : (
-                                <span className="text-emerald-700">
-                                  Takeaway: {altPrice} DKK
-                                </span>
-                              )}
+
+                          {qty === 0 ? (
+                            <button
+                              type="button"
+                              onClick={(e) => adjustSumQty(item.id, 1, e)}
+                              className="bg-[#DDF0FB] hover:bg-[#BEE3F8] text-[#0D2557] border border-[#0D2557]/20 text-[11px] font-black px-3 py-1 rounded-full"
+                            >
+                              {t.addToSum}
+                            </button>
+                          ) : (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center bg-[#0D2557] text-white rounded-full text-xs font-black"
+                            >
+                              <button
+                                type="button"
+                                onClick={(e) => adjustSumQty(item.id, -1, e)}
+                                className="w-7 h-7"
+                              >
+                                −
+                              </button>
+                              <span className="px-2">{qty}</span>
+                              <button
+                                type="button"
+                                onClick={(e) => adjustSumQty(item.id, 1, e)}
+                                className="w-7 h-7"
+                              >
+                                +
+                              </button>
                             </div>
                           )}
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -1439,7 +1371,7 @@ export default function Home() {
             <h3 className="font-black text-lg mb-3">{t.foodHeading}</h3>
             <ul className="space-y-2 text-sm text-white/85">
               <li>
-                <a href="/order" className="underline">
+                <a href="/order" onClick={handleProceedToOrder} className="underline">
                   {t.orderTakeaway}
                 </a>
               </li>
@@ -1477,10 +1409,16 @@ export default function Home() {
       <div className="md:hidden fixed bottom-3 left-3 right-3 z-40 bg-[#0D2557] rounded-full p-2 shadow-2xl flex items-center gap-2 border border-white/15">
         <a
           href="/order"
+          onClick={handleProceedToOrder}
           className="relative flex-1 bg-white text-[#0D2557] font-black text-sm py-3 px-4 rounded-full text-center"
         >
           <span className="hidden xs:inline mr-1">[{t.badgeLine1}]</span>
           {t.orderTakeaway}
+          {selectedSumRows.length > 0 && (
+            <span className="ml-2 inline-flex items-center justify-center bg-[#0D2557] text-white text-[11px] px-2 py-0.5 rounded-full">
+              {selectedSumRows.reduce((s, r) => s + r.qty, 0)}
+            </span>
+          )}
         </a>
         <a
           href="tel:+4542177754"
@@ -1536,7 +1474,7 @@ export default function Home() {
               <p className="text-sm text-[#0D2557]/80 mb-5">
                 {selectedItem.desc?.[lang] || selectedItem.desc?.da}
               </p>
-              <div className="flex items-center justify-between border-t border-[#0D2557]/10 pt-4">
+              <div className="flex items-center justify-between border-t border-[#0D2557]/10 pt-4 gap-3">
                 <div>
                   <div className="text-[11px] font-black uppercase text-[#0D2557]/60">
                     {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
@@ -1561,14 +1499,24 @@ export default function Home() {
                     </div>
                   )}
                 </div>
-                <a
-                  href={menuType === 'wolt' ? WOLT_URL : '/order'}
-                  target={menuType === 'wolt' ? '_blank' : undefined}
-                  rel={menuType === 'wolt' ? 'noopener noreferrer' : undefined}
-                  className="bg-[#0D2557] text-white font-extrabold px-6 py-3 rounded-full text-sm"
-                >
-                  {menuType === 'wolt' ? t.orderWolt : t.orderTakeaway}
-                </a>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => adjustSumQty(selectedItem.id, 1, e)}
+                    className="border-2 border-[#0D2557] text-[#0D2557] font-extrabold px-4 py-3 rounded-full text-sm"
+                  >
+                    {t.addToSum}
+                  </button>
+                  <a
+                    href={menuType === 'wolt' ? WOLT_URL : '/order'}
+                    target={menuType === 'wolt' ? '_blank' : undefined}
+                    rel={menuType === 'wolt' ? 'noopener noreferrer' : undefined}
+                    onClick={menuType === 'wolt' ? undefined : handleProceedToOrder}
+                    className="bg-[#0D2557] text-white font-extrabold px-5 py-3 rounded-full text-sm"
+                  >
+                    {menuType === 'wolt' ? t.orderWolt : t.orderTakeaway}
+                  </a>
+                </div>
               </div>
             </div>
           </div>
