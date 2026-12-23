@@ -1130,11 +1130,11 @@ export default function Home() {
       {/* ITEM MODAL */}
       {selectedItem && (
         <div
-          className="fixed inset-0 z-[100] bg-[#0C2D48]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4"
+          className="fixed inset-0 z-[100] bg-[#0C2D48]/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
           onClick={() => setSelectedItem(null)}
         >
           <div
-            className="bg-white text-[#0C2D48] rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-[#BAE6FD]"
+            className="bg-white text-[#0C2D48] rounded-3xl max-w-lg w-full max-h-[86dvh] overflow-y-auto shadow-2xl border border-[#BAE6FD]"
             onClick={(e) => e.stopPropagation()}
           >
             {selectedItem.imagePath && (
