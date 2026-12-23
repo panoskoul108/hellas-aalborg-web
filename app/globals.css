@@ -1,26 +1,20 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --sea-bg: #e6f6fc;
+  --sea-surface: #f4faff;
+  --sea-card: #ffffff;
+  --sea-ink: #0c2d48;
+  --sea-primary: #0284c7;
+  --sea-primary-hover: #0369a1;
+  --sea-accent: #0e7490;
+  --sea-border: rgba(2, 132, 199, 0.22);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--sea-bg);
+  color: var(--sea-ink);
 }
