@@ -474,7 +474,7 @@ export default function Home() {
     setIsCategoryDropdownOpen(false);
     const el = document.getElementById(`landing-cat-${catKey}`);
     if (el) {
-      const y = el.getBoundingClientRect().top + window.scrollY - 116;
+      const y = el.getBoundingClientRect().top + window.scrollY - 124;
       window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
     }
   };
@@ -503,42 +503,43 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#E6F6FC] text-[#0C2D48] font-sans pb-24 md:pb-12">
-      {/* TOP BAR WITH 3-LINE TRIGGER */}
+      {/* TOP BAR WITH LARGER LOGO, FLAGS & 3-LINE TRIGGER */}
       <nav className="sticky top-0 z-50 bg-[#E6F6FC]/95 backdrop-blur-md border-b border-[#BAE6FD]">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-3">
-          <a href="#" className="flex items-center gap-2 shrink-0">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 h-18 flex items-center justify-between gap-3">
+          <a href="#" className="flex items-center gap-3 shrink-0">
             <Image
               src="/logo.png"
               alt="Hellas Aalborg"
-              width={38}
-              height={38}
+              width={54}
+              height={54}
               priority
-              className="rounded-full object-contain bg-white p-0.5 border border-[#BAE6FD]"
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white p-0.5 border border-[#BAE6FD] shadow-sm"
             />
-            <span className="font-black tracking-tight text-[#0C2D48] text-sm sm:text-base whitespace-nowrap">
+            <span className="font-black tracking-tight text-[#0C2D48] text-base sm:text-lg whitespace-nowrap">
               Hellas Aalborg
             </span>
           </a>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center bg-white rounded-full p-0.5 border border-[#BAE6FD]">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <div className="flex items-center gap-1 text-base bg-white p-1 rounded-full border border-[#BAE6FD]">
               {(['da', 'en', 'el'] as const).map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setLang(code)}
-                  className={`px-2 py-1 rounded-full text-[11px] font-black uppercase ${
-                    lang === code ? 'bg-[#0284C7] text-white' : 'text-[#0C2D48]/70'
+                  aria-label={code.toUpperCase()}
+                  className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
+                    lang === code ? 'bg-[#0284C7] text-white shadow-sm' : 'opacity-65 hover:opacity-100'
                   }`}
                 >
-                  {code}
+                  {code === 'da' ? '🇩🇰' : code === 'en' ? '🇬🇧' : '🇬🇷'}
                 </button>
               ))}
             </div>
 
             <Link
               href="/order"
-              className="hidden sm:inline-flex min-h-[38px] items-center bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-xs sm:text-sm px-4 py-2 rounded-full whitespace-nowrap"
+              className="hidden sm:inline-flex min-h-[40px] items-center bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-xs sm:text-sm px-4 py-2 rounded-full whitespace-nowrap"
             >
               {t.orderTakeaway}
             </Link>
@@ -824,7 +825,7 @@ export default function Home() {
         </div>
 
         {!isLoading && groupedCategories.length > 0 && (
-          <div className="sticky top-16 z-30 bg-[#E6F6FC]/95 backdrop-blur-md py-2.5 mb-6 border-b border-[#BAE6FD]">
+          <div className="sticky top-18 z-30 bg-[#E6F6FC]/95 backdrop-blur-md py-2.5 mb-6 border-b border-[#BAE6FD]">
             <div className="relative max-w-xs">
               <button
                 type="button"
@@ -1063,7 +1064,7 @@ export default function Home() {
       <footer id="location" className="bg-[#0C2D48] text-white pt-10 pb-24 md:pb-8">
         <div className="max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
-            <Image src="/logo.png" alt="Hellas Aalborg" width={48} height={48} className="rounded-full bg-white p-0.5 mb-2" />
+            <Image src="/logo.png" alt="Hellas Aalborg" width={54} height={54} className="rounded-full bg-white p-0.5 mb-2" />
             <p className="text-xs sm:text-sm font-bold">{t.addressText}</p>
             <a href="tel:+4542177754" className="underline text-xs sm:text-sm text-[#7DD3FC] block mt-1">
               42 17 77 54
