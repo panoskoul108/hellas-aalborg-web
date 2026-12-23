@@ -80,20 +80,20 @@ export default function AuthCheckoutStep({
   };
 
   return (
-    <div className="flex flex-col gap-6 animate-fade-in py-2">
-      <div className="bg-[#38BDF8]/10 border border-[#38BDF8]/20 rounded-2xl p-5 flex items-center gap-4">
-        <div className="w-10 h-10 rounded-full bg-[#38BDF8]/20 text-[#38BDF8] flex items-center justify-center shrink-0">
+    <div className="flex flex-col gap-6 py-2">
+      <div className="bg-white border border-[#BAE6FD] rounded-2xl p-5 flex items-center gap-4 shadow-sm">
+        <div className="w-10 h-10 rounded-full bg-[#E6F6FC] text-[#0284C7] flex items-center justify-center shrink-0 border border-[#BAE6FD]">
           <Icons.Gift />
         </div>
         <div>
-          <h4 className="font-bold text-white text-sm mb-1">
+          <h4 className="font-bold text-[#0C2D48] text-sm mb-1">
             {lang === 'da'
               ? 'Opret konto & få 35 DKK!'
               : lang === 'en'
               ? 'Create an account & get 35 DKK!'
               : 'Φτιάξε λογαριασμό & κέρδισε 35 DKK!'}
           </h4>
-          <p className="text-xs text-gray-400 leading-relaxed">
+          <p className="text-xs text-[#0C2D48]/70 leading-relaxed">
             {lang === 'da'
               ? 'Saml point og spar på dine næste ordrer.'
               : lang === 'en'
@@ -104,22 +104,22 @@ export default function AuthCheckoutStep({
       </div>
 
       {auth.verificationSent ? (
-        <div className="flex flex-col gap-4 animate-fade-in">
-          <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-6 text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto text-2xl">
+        <div className="flex flex-col gap-4">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl">
               ✉️
             </div>
-            <h3 className="text-base font-black text-white uppercase tracking-wide">
+            <h3 className="text-base font-black text-[#0C2D48] uppercase tracking-wide">
               {verifyTexts.title}
             </h3>
-            <p className="text-xs text-gray-300 leading-relaxed">{verifyTexts.desc}</p>
+            <p className="text-xs text-[#0C2D48]/80 leading-relaxed">{verifyTexts.desc}</p>
             <button
               type="button"
               onClick={() => {
                 auth.setVerificationSent(false);
                 auth.setAuthMode('login');
               }}
-              className="w-full bg-[#38BDF8] hover:bg-sky-400 text-[#0B1120] font-bold py-3.5 rounded-xl text-xs uppercase tracking-wide transition-colors"
+              className="w-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold py-3.5 rounded-xl text-xs uppercase tracking-wide transition-colors"
             >
               {verifyTexts.goToLogin}
             </button>
@@ -128,16 +128,17 @@ export default function AuthCheckoutStep({
           <button
             type="button"
             onClick={onProceedToCheckout}
-            className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 rounded-xl border border-white/5 uppercase tracking-wide transition-colors"
+            className="w-full bg-white hover:bg-[#F4FAFF] text-[#0C2D48] font-bold py-4 rounded-xl border border-[#0284C7]/35 uppercase tracking-wide transition-colors"
           >
             {ui.guestCheckout}
           </button>
         </div>
       ) : !showAuthForm ? (
-        <div className="flex flex-col gap-4 mt-2 animate-fade-in">
+        <div className="flex flex-col gap-4 mt-2">
           <button
+            type="button"
             onClick={() => setShowAuthForm(true)}
-            className="w-full bg-[#38BDF8] hover:bg-sky-400 text-[#0B1120] font-black py-4 rounded-xl uppercase tracking-wide transition-transform active:scale-95 shadow-md"
+            className="w-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-black py-4 rounded-xl uppercase tracking-wide transition-transform active:scale-95 shadow-md"
           >
             {lang === 'da'
               ? 'Opret konto / Log ind'
@@ -146,51 +147,53 @@ export default function AuthCheckoutStep({
               : 'Εγγραφη / Εισοδος'}
           </button>
 
-          <div className="flex items-center gap-4 my-2 opacity-50">
-            <hr className="flex-1 border-slate-600" />
-            <span className="text-xs text-slate-400 font-bold uppercase">{ui.or}</span>
-            <hr className="flex-1 border-slate-600" />
+          <div className="flex items-center gap-4 my-2">
+            <hr className="flex-1 border-[#BAE6FD]" />
+            <span className="text-xs text-[#0C2D48]/60 font-bold uppercase">{ui.or}</span>
+            <hr className="flex-1 border-[#BAE6FD]" />
           </div>
 
           <div className="text-center">
             <button
+              type="button"
               onClick={onProceedToCheckout}
-              className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 rounded-xl border border-white/5 uppercase tracking-wide transition-colors"
+              className="w-full bg-white hover:bg-[#F4FAFF] text-[#0C2D48] font-bold py-4 rounded-xl border border-[#0284C7]/35 uppercase tracking-wide transition-colors"
             >
               {ui.guestCheckout}
             </button>
-            <p className="text-gray-400 text-xs mt-4">{ui.guestDesc}</p>
+            <p className="text-[#0C2D48]/70 text-xs mt-4">{ui.guestDesc}</p>
           </div>
         </div>
       ) : resetMode ? (
-        <div className="flex flex-col gap-4 animate-fade-in">
-          <div className="bg-slate-800/30 p-6 rounded-2xl border border-white/5 relative">
+        <div className="flex flex-col gap-4">
+          <div className="bg-white p-6 rounded-2xl border border-[#BAE6FD] shadow-sm relative">
             <button
+              type="button"
               onClick={() => {
                 setShowAuthForm(false);
                 setResetMode(false);
               }}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white p-1"
+              className="absolute top-4 right-4 text-[#0C2D48]/50 hover:text-[#0C2D48] p-1"
             >
               <Icons.Close />
             </button>
 
-            <h3 className="text-base font-bold text-white text-center mb-2 uppercase tracking-wide">
+            <h3 className="text-base font-bold text-[#0C2D48] text-center mb-2 uppercase tracking-wide">
               {chatUi.resetTitle}
             </h3>
-            <p className="text-xs text-gray-400 text-center mb-5 leading-relaxed">
+            <p className="text-xs text-[#0C2D48]/70 text-center mb-5 leading-relaxed">
               {chatUi.resetDesc}
             </p>
 
             {resetError && (
-              <div className="bg-red-500/10 text-red-400 p-3 rounded-lg text-xs font-bold text-center border border-red-500/20 mb-4">
+              <div className="bg-rose-50 text-rose-700 p-3 rounded-lg text-xs font-bold text-center border border-rose-200 mb-4">
                 {resetError}
               </div>
             )}
 
             {resetSent ? (
               <div className="space-y-4">
-                <div className="bg-emerald-500/10 text-emerald-300 p-4 rounded-xl text-xs font-medium text-center border border-emerald-500/20 leading-relaxed">
+                <div className="bg-emerald-50 text-emerald-800 p-4 rounded-xl text-xs font-medium text-center border border-emerald-200 leading-relaxed">
                   {chatUi.resetSuccess}
                 </div>
                 <button
@@ -199,7 +202,7 @@ export default function AuthCheckoutStep({
                     setResetMode(false);
                     setResetSent(false);
                   }}
-                  className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3.5 rounded-xl text-xs uppercase tracking-wide transition-colors"
+                  className="w-full bg-white hover:bg-[#F4FAFF] text-[#0C2D48] border border-[#0284C7]/35 font-bold py-3.5 rounded-xl text-xs uppercase tracking-wide transition-colors"
                 >
                   {chatUi.backToLogin}
                 </button>
@@ -215,12 +218,12 @@ export default function AuthCheckoutStep({
                     if (auth.setEmail) auth.setEmail(e.target.value);
                   }}
                   required
-                  className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 transition-colors"
+                  className="w-full bg-[#F4FAFF] border border-[#BAE6FD] rounded-xl p-4 text-[#0C2D48] text-sm outline-none focus:border-[#0284C7] transition-colors placeholder:text-[#0C2D48]/45"
                 />
                 <button
                   type="submit"
                   disabled={resetLoading}
-                  className="w-full bg-[#38BDF8] hover:bg-sky-400 text-[#0B1120] font-bold py-4 rounded-xl uppercase tracking-wide transition-colors disabled:opacity-50"
+                  className="w-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold py-4 rounded-xl uppercase tracking-wide transition-colors disabled:opacity-50"
                 >
                   {resetLoading ? chatUi.sendingLink : chatUi.sendResetLink}
                 </button>
@@ -230,7 +233,7 @@ export default function AuthCheckoutStep({
                     setResetMode(false);
                     setResetError('');
                   }}
-                  className="w-full text-xs text-gray-400 hover:text-white font-bold mt-1 transition-colors"
+                  className="w-full text-xs text-[#0E7490] hover:text-[#0369A1] font-bold mt-1 transition-colors"
                 >
                   {chatUi.backToLogin}
                 </button>
@@ -239,35 +242,39 @@ export default function AuthCheckoutStep({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-4 animate-fade-in">
-          <div className="bg-slate-800/30 p-6 rounded-2xl border border-white/5 relative">
+        <div className="flex flex-col gap-4">
+          <div className="bg-white p-6 rounded-2xl border border-[#BAE6FD] shadow-sm relative">
             <button
+              type="button"
               onClick={() => setShowAuthForm(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white p-1"
+              className="absolute top-4 right-4 text-[#0C2D48]/50 hover:text-[#0C2D48] p-1"
             >
               <Icons.Close />
             </button>
 
-            <h3 className="text-base font-bold text-white text-center mb-6 uppercase tracking-wide">
+            <h3 className="text-base font-bold text-[#0C2D48] text-center mb-6 uppercase tracking-wide">
               {auth.authMode === 'signup' ? ui.regTitle : ui.loginTitle}
             </h3>
 
-            <form onSubmit={(e) => auth.handleAuth(e, onProceedToCheckout)} className="flex flex-col gap-4">
+            <form
+              onSubmit={(e) => auth.handleAuth(e, onProceedToCheckout)}
+              className="flex flex-col gap-4"
+            >
               {auth.authError && (
-                <div className="bg-red-500/10 text-red-400 p-3 rounded-lg text-sm font-medium text-center border border-red-500/20">
+                <div className="bg-rose-50 text-rose-700 p-3 rounded-lg text-sm font-medium text-center border border-rose-200">
                   {auth.authError}
                 </div>
               )}
 
               {auth.authMode === 'signup' && (
-                <div className="flex flex-col gap-4 animate-fade-in">
+                <div className="flex flex-col gap-4">
                   <input
                     type="text"
                     placeholder={ui.nameLabel}
                     value={auth.regName}
                     onChange={(e) => auth.setRegName(e.target.value)}
                     required
-                    className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 transition-colors"
+                    className="w-full bg-[#F4FAFF] border border-[#BAE6FD] rounded-xl p-4 text-[#0C2D48] text-sm outline-none focus:border-[#0284C7] transition-colors placeholder:text-[#0C2D48]/45"
                   />
                   <input
                     type="tel"
@@ -275,7 +282,7 @@ export default function AuthCheckoutStep({
                     value={auth.regPhone}
                     onChange={(e) => auth.setRegPhone(e.target.value)}
                     required
-                    className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 transition-colors"
+                    className="w-full bg-[#F4FAFF] border border-[#BAE6FD] rounded-xl p-4 text-[#0C2D48] text-sm outline-none focus:border-[#0284C7] transition-colors placeholder:text-[#0C2D48]/45"
                   />
                   <input
                     type="text"
@@ -286,7 +293,7 @@ export default function AuthCheckoutStep({
                     placeholder={t.dobPlaceholder}
                     value={auth.regDob}
                     onChange={(e) => auth.setRegDob(e.target.value)}
-                    className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 transition-colors"
+                    className="w-full bg-[#F4FAFF] border border-[#BAE6FD] rounded-xl p-4 text-[#0C2D48] text-sm outline-none focus:border-[#0284C7] transition-colors placeholder:text-[#0C2D48]/45"
                   />
                 </div>
               )}
@@ -296,7 +303,7 @@ export default function AuthCheckoutStep({
                 value={auth.email}
                 onChange={(e) => auth.setEmail(e.target.value)}
                 required
-                className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 transition-colors"
+                className="w-full bg-[#F4FAFF] border border-[#BAE6FD] rounded-xl p-4 text-[#0C2D48] text-sm outline-none focus:border-[#0284C7] transition-colors placeholder:text-[#0C2D48]/45"
               />
               <input
                 type="password"
@@ -304,7 +311,7 @@ export default function AuthCheckoutStep({
                 value={auth.password}
                 onChange={(e) => auth.setPassword(e.target.value)}
                 required
-                className="w-full bg-slate-900 border border-white/5 rounded-xl p-4 text-white text-sm outline-none focus:border-[#38BDF8]/50 transition-colors"
+                className="w-full bg-[#F4FAFF] border border-[#BAE6FD] rounded-xl p-4 text-[#0C2D48] text-sm outline-none focus:border-[#0284C7] transition-colors placeholder:text-[#0C2D48]/45"
               />
 
               {auth.authMode === 'login' && (
@@ -317,7 +324,7 @@ export default function AuthCheckoutStep({
                       setResetError('');
                       setResetMode(true);
                     }}
-                    className="text-xs text-gray-400 hover:text-[#38BDF8] font-bold transition-colors"
+                    className="text-xs text-[#0E7490] hover:text-[#0369A1] font-bold transition-colors"
                   >
                     {chatUi.forgotPass}
                   </button>
@@ -326,7 +333,7 @@ export default function AuthCheckoutStep({
 
               <button
                 type="submit"
-                className="w-full bg-[#38BDF8] hover:bg-sky-400 text-[#0B1120] font-bold py-4 rounded-xl mt-2 uppercase tracking-wide transition-colors"
+                className="w-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold py-4 rounded-xl mt-2 uppercase tracking-wide transition-colors"
               >
                 {auth.authMode === 'signup' ? ui.regTitle : ui.loginTitle}
               </button>
@@ -338,21 +345,22 @@ export default function AuthCheckoutStep({
                 auth.setAuthMode(auth.authMode === 'signup' ? 'login' : 'signup');
                 auth.setAuthError('');
               }}
-              className="w-full text-sm text-[#38BDF8] hover:text-sky-300 mt-6 font-bold transition-colors"
+              className="w-full text-sm text-[#0E7490] hover:text-[#0369A1] mt-6 font-bold transition-colors"
             >
               {auth.authMode === 'signup' ? ui.hasAcc : ui.noAcc}
             </button>
           </div>
 
-          <div className="flex items-center gap-4 my-2 opacity-50">
-            <hr className="flex-1 border-slate-600" />
-            <span className="text-xs text-slate-400 font-bold uppercase">{ui.or}</span>
-            <hr className="flex-1 border-slate-600" />
+          <div className="flex items-center gap-4 my-2">
+            <hr className="flex-1 border-[#BAE6FD]" />
+            <span className="text-xs text-[#0C2D48]/60 font-bold uppercase">{ui.or}</span>
+            <hr className="flex-1 border-[#BAE6FD]" />
           </div>
 
           <button
+            type="button"
             onClick={onProceedToCheckout}
-            className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 rounded-xl border border-white/5 uppercase tracking-wide transition-colors"
+            className="w-full bg-white hover:bg-[#F4FAFF] text-[#0C2D48] font-bold py-4 rounded-xl border border-[#0284C7]/35 uppercase tracking-wide transition-colors"
           >
             {ui.guestCheckout}
           </button>
