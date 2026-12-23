@@ -25,10 +25,8 @@ const LOCKOUT_MS = 5 * 60 * 1000;
 const supabaseImageUrl =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
-// --- ΧΡΙΣΤΟΥΓΕΝΝΙΑΤΙΚΟ ΕΦΕ & ΠΡΟΓΡΑΜΜΑ ΔΙΑΚΟΠΩΝ ---
 const CHRISTMAS_EFFECT_ENABLED = true;
 
-// Κλειστά: 23–24 Δεκεμβρίου 2026 και 1–7 Ιανουαρίου 2027
 const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
   { start: '2026-12-23', end: '2026-12-24' },
   { start: '2027-01-01', end: '2027-01-07' },
@@ -86,7 +84,6 @@ export default function OrderPage() {
   const [lang, setLang] = useState<'da' | 'en' | 'el'>('da');
   const ui = dict[lang];
 
-  // --- HOOKS ---
   const { storeOpen, isMidnightTakeawayClosed, generateTimeSlots, getTimeBounds, isValidScheduledTime } =
     useStore(ui);
   const auth = useAuth();
@@ -105,7 +102,6 @@ export default function OrderPage() {
     getItemPrice,
   } = useCart(loyaltyDiscount);
 
-  // --- LOCAL STATE ---
   const [storeSettings, setStoreSettings] = useState({
     loyalty_max_percentage: 50,
     loyalty_earn_percentage: 5,
@@ -132,17 +128,13 @@ export default function OrderPage() {
   const [isLocked, setIsLocked] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<any>(null);
 
-  // UI States
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('');
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
 
-  // Ωράριο & προσωρινή παύση
   const [nextOpenTimeStr, setNextOpenTimeStr] = useState<string>('17:00');
   const [isScheduledOpen, setIsScheduledOpen] = useState<boolean>(false);
-
-  // Alert έτοιμης παραγγελίας
   const [showReadyAlert, setShowReadyAlert] = useState(false);
 
   const isHolidayClosed = isWithinHolidayShutdown();
@@ -619,8 +611,8 @@ export default function OrderPage() {
         onClick={() => isAvailable && handleProductClick(item)}
         className={`group rounded-2xl p-4 flex justify-between gap-4 border transition-all relative ${
           !isAvailable
-            ? 'opacity-60 grayscale pointer-events-none bg-[#EEF8FE]/70 border-[#0D2557]/10'
-            : 'bg-white hover:bg-[#F7FCFF] border-[#0D2557]/12 shadow-sm cursor-pointer'
+            ? 'opacity-60 grayscale pointer-events-none bg-[#F4FAFF] border-[#0284C7]/15'
+            : 'bg-white hover:bg-[#F4FAFF] border-[#0284C7]/20 shadow-sm cursor-pointer'
         }`}
       >
         {!isAvailable && (
@@ -630,18 +622,18 @@ export default function OrderPage() {
         )}
 
         <div className="flex-1 flex flex-col justify-center py-1 min-w-0">
-          <h3 className="font-black text-base text-[#0D2557] mb-1.5 leading-tight">
+          <h3 className="font-black text-base text-[#0C2D48] mb-1.5 leading-tight">
             {item[`title_${lang}`] || item.name}
           </h3>
-          <p className="text-sm text-[#0D2557]/75 line-clamp-2 mb-3 leading-relaxed">
+          <p className="text-sm text-[#0C2D48]/75 line-clamp-2 mb-3 leading-relaxed">
             {item[`desc_${lang}`] || ''}
           </p>
-          <span className="font-black text-[#1E56B0] text-[15px]">
+          <span className="font-black text-[#0E7490] text-[15px]">
             {getItemPrice(item)} DKK
           </span>
         </div>
 
-        <div className="relative w-28 h-28 shrink-0 rounded-xl bg-[#EEF8FE] border border-[#0D2557]/10">
+        <div className="relative w-28 h-28 shrink-0 rounded-xl bg-[#E6F6FC] border border-[#0284C7]/20">
           {item.image_path ? (
             <img
               src={`${supabaseImageUrl}${item.image_path}`}
@@ -649,7 +641,7 @@ export default function OrderPage() {
               className="w-full h-full object-cover rounded-xl"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-[#0D2557]/40">
+            <div className="w-full h-full flex items-center justify-center text-[#0284C7]/50">
               <Icons.Search />
             </div>
           )}
@@ -659,10 +651,10 @@ export default function OrderPage() {
               e.stopPropagation();
               if (isAvailable) handleProductClick(item, e);
             }}
-            className={`absolute -bottom-2 -right-2 w-10 h-10 rounded-full flex items-center justify-center shadow-lg border-4 border-white transition-transform ${
+            className={`absolute -bottom-2 -right-2 w-10 h-10 rounded-full flex items-center justify-center shadow-md border-4 border-white transition-transform ${
               !isAvailable
-                ? 'bg-slate-300 text-slate-500'
-                : 'bg-[#0D2557] text-white active:scale-95 hover:bg-[#163A82]'
+                ? 'bg-sky-100 text-sky-400'
+                : 'bg-[#0284C7] text-white active:scale-95 hover:bg-[#0369A1]'
             }`}
           >
             <Icons.Plus />
@@ -673,8 +665,7 @@ export default function OrderPage() {
   };
 
   return (
-    <div className="min-h-screen font-sans bg-[#DDF0FB] text-[#0D2557] selection:bg-[#0D2557] selection:text-white pb-28 md:pb-12 relative overflow-x-clip">
-      {/* Χριστουγεννιάτικο εφέ (προσαρμοσμένο στο φωτεινό theme) */}
+    <div className="min-h-screen font-sans bg-[#E6F6FC] text-[#0C2D48] selection:bg-[#0284C7] selection:text-white pb-28 md:pb-12 relative overflow-x-clip">
       {CHRISTMAS_EFFECT_ENABLED && (
         <>
           <style>{`
@@ -687,19 +678,15 @@ export default function OrderPage() {
               position: fixed;
               top: -12vh;
               border-radius: 9999px;
-              background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(54, 162, 232, 0.35) 100%);
-              box-shadow: 0 0 6px rgba(13, 37, 87, 0.15);
+              background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(2, 132, 199, 0.28) 100%);
+              box-shadow: 0 0 6px rgba(14, 116, 144, 0.16);
               animation-name: hellasSnowFall;
               animation-timing-function: linear;
               animation-iteration-count: infinite;
               will-change: transform;
             }
           `}</style>
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
-          >
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
             {SNOWFLAKES.map((flake, idx) => (
               <span
                 key={idx}
@@ -718,8 +705,7 @@ export default function OrderPage() {
         </>
       )}
 
-      {/* 1. HEADER */}
-      <header className="bg-[#DDF0FB]/95 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-[#0D2557]/12 shadow-sm transition-all duration-300">
+      <header className="bg-[#E6F6FC]/95 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-[#0284C7]/20 shadow-sm">
         <div className="flex items-center gap-3">
           <Link href="/">
             <Image
@@ -727,11 +713,11 @@ export default function OrderPage() {
               alt="Logo"
               width={40}
               height={40}
-              className="object-contain rounded-full bg-white p-0.5 cursor-pointer hover:scale-105 transition-transform"
+              className="object-contain rounded-full bg-white p-0.5 cursor-pointer hover:scale-105 transition-transform border border-[#0284C7]/20"
             />
           </Link>
           {CHRISTMAS_EFFECT_ENABLED && (
-            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white/80 text-[#0D2557] border border-[#0D2557]/15">
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white text-[#0E7490] border border-[#0284C7]/20">
               🎄{' '}
               {lang === 'da'
                 ? 'Glædelig jul'
@@ -743,16 +729,14 @@ export default function OrderPage() {
         </div>
 
         <div className="flex items-center gap-3 md:gap-5">
-          <div className="flex gap-1 text-lg bg-white/80 p-1 rounded-full border border-[#0D2557]/15">
+          <div className="flex gap-1 text-lg bg-white p-1 rounded-full border border-[#0284C7]/20">
             {(['da', 'en', 'el'] as const).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setLang(code)}
-                className={`w-8 h-8 flex items-center justify-center rounded-full transition-all duration-300 ${
-                  lang === code
-                    ? 'bg-[#0D2557] text-white shadow-sm'
-                    : 'opacity-65 hover:opacity-100'
+                className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
+                  lang === code ? 'bg-[#0284C7] text-white shadow-sm' : 'opacity-65 hover:opacity-100'
                 }`}
               >
                 {code === 'da' ? '🇩🇰' : code === 'en' ? '🇬🇧' : '🇬🇷'}
@@ -762,10 +746,8 @@ export default function OrderPage() {
 
           <button
             type="button"
-            onClick={() => {
-              auth.user ? openProfile() : openCartDrawer('auth');
-            }}
-            className="w-10 h-10 bg-white/85 rounded-full flex items-center justify-center text-[#0D2557] border border-[#0D2557]/15 hover:bg-white transition-all duration-300"
+            onClick={() => (auth.user ? openProfile() : openCartDrawer('auth'))}
+            className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-[#0284C7] border border-[#0284C7]/20 hover:bg-[#F4FAFF] transition-all"
           >
             <Icons.User />
           </button>
@@ -773,10 +755,10 @@ export default function OrderPage() {
           <button
             type="button"
             onClick={() => openCartDrawer()}
-            className="hidden md:flex bg-[#0D2557] text-white px-5 py-2.5 rounded-full font-extrabold items-center gap-2 transition-all duration-300 hover:bg-[#163A82] active:scale-95"
+            className="hidden md:flex bg-[#0284C7] text-white px-5 py-2.5 rounded-full font-extrabold items-center gap-2 transition-all hover:bg-[#0369A1] active:scale-95"
           >
             <Icons.Cart />
-            <span className="text-sm border-l border-white/25 pl-2 ml-1">
+            <span className="text-sm border-l border-white/30 pl-2 ml-1">
               {cart.reduce((sum, item) => sum + item.quantity, 0)}
             </span>
           </button>
@@ -784,15 +766,14 @@ export default function OrderPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 relative z-10">
-        {/* 2. ΠΛΗΡΟΦΟΡΙΕΣ ΚΑΤΑΣΤΗΜΑΤΟΣ */}
         <div className="mb-8">
-          <h1 className="text-4xl md:text-5xl font-black mb-3 text-[#0D2557] tracking-tight pt-2">
+          <h1 className="text-4xl md:text-5xl font-black mb-3 text-[#0C2D48] tracking-tight pt-2">
             <span className="relative inline-block">
               {CHRISTMAS_EFFECT_ENABLED && (
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 64 48"
-                  className="pointer-events-none absolute -top-5 -left-3.5 w-10 h-8 md:w-12 md:h-9 -rotate-12 drop-shadow-[0_2px_4px_rgba(13,37,87,0.25)]"
+                  className="pointer-events-none absolute -top-7 -left-2 w-10 h-8 md:w-11 md:h-9 -rotate-12"
                 >
                   <path
                     d="M10 34 C14 14, 34 6, 52 18 C56 21, 59 25, 61 29 L55 31 C52 25, 45 20, 36 20 C25 20, 19 27, 17 35 Z"
@@ -807,7 +788,7 @@ export default function OrderPage() {
             ellas Aalborg
           </h1>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#0D2557]/80 mb-5">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#0C2D48]/80 mb-5">
             {effectiveStoreOpen ? (
               <span className="flex items-center gap-1.5 text-emerald-700 font-black">
                 <span className="w-2 h-2 rounded-full bg-emerald-600" />
@@ -829,10 +810,10 @@ export default function OrderPage() {
             )}
 
             {!effectiveStoreOpen && !isScheduledOpen && !isHolidayClosed && (
-              <span className="text-[#0D2557]/40">•</span>
-            )}
-            {!effectiveStoreOpen && !isScheduledOpen && !isHolidayClosed && (
-              <span>{t.opensAt}</span>
+              <>
+                <span className="text-[#0C2D48]/35">•</span>
+                <span>{t.opensAt}</span>
+              </>
             )}
           </div>
 
@@ -852,12 +833,12 @@ export default function OrderPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3 text-xs font-extrabold text-[#0D2557]">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-extrabold text-[#0C2D48]">
             <a
               href="https://www.findsmiley.dk/app/1579343"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-1.5 bg-white px-4 py-2 rounded-lg border border-[#0D2557]/15 hover:bg-[#EEF8FE] transition-colors"
+              className="flex items-center gap-1.5 bg-white px-4 py-2 rounded-lg border border-[#0284C7]/20 hover:bg-[#F4FAFF] transition-colors"
             >
               <Icons.Check /> {t.smiley}
             </a>
@@ -865,7 +846,7 @@ export default function OrderPage() {
             <button
               type="button"
               onClick={() => setIsDetailsModalOpen(true)}
-              className="flex items-center gap-1.5 bg-white px-4 py-2 rounded-lg border border-[#0D2557]/15 hover:bg-[#EEF8FE] transition-colors"
+              className="flex items-center gap-1.5 bg-white px-4 py-2 rounded-lg border border-[#0284C7]/20 hover:bg-[#F4FAFF] transition-colors"
             >
               <Icons.Info /> {t.details}
             </button>
@@ -874,7 +855,7 @@ export default function OrderPage() {
               <button
                 type="button"
                 onClick={() => openCartDrawer('auth')}
-                className="flex items-center gap-1.5 bg-[#36A2E8]/20 text-[#0D2557] px-4 py-2 rounded-lg border border-[#1E56B0]/30 hover:bg-[#36A2E8]/30 transition-colors"
+                className="flex items-center gap-1.5 bg-[#0284C7] text-white px-4 py-2 rounded-lg hover:bg-[#0369A1] transition-colors"
               >
                 <Icons.Gift /> {t.promoBadge}
               </button>
@@ -882,11 +863,10 @@ export default function OrderPage() {
           </div>
         </div>
 
-        {/* 3. ΑΝΑΖΗΤΗΣΗ + STICKY CATEGORY DROPDOWN */}
-        <div className="mb-6 sticky top-[72px] md:top-[76px] z-40 bg-[#DDF0FB]/95 backdrop-blur-xl py-2.5 -mx-4 px-4 md:mx-0 md:px-0 border-b border-[#0D2557]/12 shadow-sm transition-all">
+        <div className="mb-6 sticky top-[72px] md:top-[76px] z-40 bg-[#E6F6FC]/95 backdrop-blur-xl py-2.5 -mx-4 px-4 md:mx-0 md:px-0 border-b border-[#0284C7]/20 shadow-sm">
           <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
-            <div className="relative group flex-1">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0D2557]/50">
+            <div className="relative flex-1">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0284C7]/65">
                 <Icons.Search />
               </span>
               <input
@@ -894,7 +874,7 @@ export default function OrderPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.search}
-                className="w-full bg-white border border-[#0D2557]/15 text-[#0D2557] rounded-xl py-2.5 pl-12 pr-4 font-semibold text-sm outline-none focus:border-[#0D2557] transition-all placeholder:text-[#0D2557]/45"
+                className="w-full bg-white border border-[#0284C7]/20 text-[#0C2D48] rounded-xl py-2.5 pl-12 pr-4 font-semibold text-sm outline-none focus:border-[#0284C7] placeholder:text-[#0C2D48]/45"
               />
             </div>
 
@@ -903,19 +883,19 @@ export default function OrderPage() {
                 <button
                   type="button"
                   onClick={() => setIsCategoryDropdownOpen((prev) => !prev)}
-                  className="w-full bg-white hover:bg-[#EEF8FE] border border-[#0D2557]/20 text-[#0D2557] rounded-xl px-4 py-2.5 text-sm font-extrabold flex items-center justify-between gap-3 transition-all"
+                  className="w-full bg-white hover:bg-[#F4FAFF] border border-[#0284C7]/25 text-[#0C2D48] rounded-xl px-4 py-2.5 text-sm font-extrabold flex items-center justify-between gap-3"
                 >
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="w-2 h-2 rounded-full bg-[#1E56B0] shrink-0" />
-                    <span className="text-[11px] uppercase tracking-wider text-[#0D2557]/60 shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-[#0284C7] shrink-0" />
+                    <span className="text-[11px] uppercase tracking-wider text-[#0C2D48]/60 shrink-0">
                       {categoryLabelText}:
                     </span>
-                    <span className="text-[#1E56B0] truncate">
+                    <span className="text-[#0284C7] truncate">
                       {translateCategory(activeCategory || displayCategories[0], lang, categoryMap)}
                     </span>
                   </span>
                   <span
-                    className={`text-xs text-[#0D2557]/70 transition-transform duration-200 ${
+                    className={`text-xs text-[#0C2D48]/70 transition-transform duration-200 ${
                       isCategoryDropdownOpen ? 'rotate-180' : ''
                     }`}
                   >
@@ -929,7 +909,7 @@ export default function OrderPage() {
                       className="fixed inset-0 z-30"
                       onClick={() => setIsCategoryDropdownOpen(false)}
                     />
-                    <div className="absolute right-0 mt-2 w-full sm:w-64 max-h-72 overflow-y-auto rounded-xl bg-white border border-[#0D2557]/15 shadow-2xl py-1.5 z-50">
+                    <div className="absolute right-0 mt-2 w-full sm:w-64 max-h-72 overflow-y-auto rounded-xl bg-white border border-[#0284C7]/20 shadow-2xl py-1.5 z-50">
                       {displayCategories.map((cat) => {
                         const isCurrent = (activeCategory || displayCategories[0]) === cat;
                         const count = getItemsForCategory(cat).length;
@@ -938,16 +918,16 @@ export default function OrderPage() {
                             key={cat}
                             type="button"
                             onClick={() => scrollToCategory(cat)}
-                            className={`w-full px-4 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                            className={`w-full px-4 py-2.5 text-left text-sm flex items-center justify-between gap-2 ${
                               isCurrent
-                                ? 'bg-[#DDF0FB] text-[#0D2557] font-black'
-                                : 'text-[#0D2557] hover:bg-[#EEF8FE] font-semibold'
+                                ? 'bg-[#E6F6FC] text-[#0284C7] font-black'
+                                : 'text-[#0C2D48] hover:bg-[#F4FAFF] font-semibold'
                             }`}
                           >
                             <span className="truncate">
                               {translateCategory(cat, lang, categoryMap)}
                             </span>
-                            <span className="text-xs text-[#0D2557]/60 shrink-0">{count}</span>
+                            <span className="text-xs text-[#0C2D48]/60 shrink-0">{count}</span>
                           </button>
                         );
                       })}
@@ -959,26 +939,23 @@ export default function OrderPage() {
           </div>
         </div>
 
-        {/* 4. ΛΙΣΤΑ ΠΡΟΪΟΝΤΩΝ */}
         <div>
           {isLoading ? (
             <div className="flex flex-col items-center justify-center my-24 opacity-75">
-              <div className="w-10 h-10 border-2 border-[#0D2557] border-t-transparent rounded-full animate-spin mb-4" />
-              <p className="font-bold text-[#0D2557]/75 text-sm tracking-wide">
-                Loading Menu...
-              </p>
+              <div className="w-10 h-10 border-2 border-[#0284C7] border-t-transparent rounded-full animate-spin mb-4" />
+              <p className="font-bold text-[#0C2D48]/75 text-sm">Loading Menu...</p>
             </div>
           ) : searchQuery ? (
             <div className="flex flex-col gap-4">
-              <h3 className="font-black text-lg text-[#0D2557] mb-2">Search Results</h3>
+              <h3 className="font-black text-lg text-[#0C2D48] mb-2">Search Results</h3>
               {displayedItems.length === 0 && (
-                <p className="text-[#0D2557]/65 text-sm">No items found.</p>
+                <p className="text-[#0C2D48]/65 text-sm">No items found.</p>
               )}
               {displayedItems.map((item) => renderMenuCard(item))}
 
               <div className="text-center mt-8">
-                <p className="text-[#0D2557]/80 text-sm font-semibold inline-flex items-center gap-2 bg-white border border-[#0D2557]/15 px-4 py-2 rounded-full">
-                  <span className="text-[#1E56B0]">ℹ️</span> {ALLERGY_TEXT[lang]}
+                <p className="text-[#0C2D48]/80 text-sm font-semibold inline-flex items-center gap-2 bg-white border border-[#0284C7]/20 px-4 py-2 rounded-full">
+                  <span className="text-[#0284C7]">ℹ️</span> {ALLERGY_TEXT[lang]}
                 </p>
               </div>
             </div>
@@ -990,7 +967,7 @@ export default function OrderPage() {
 
                 return (
                   <div key={cat} id={`category-${cat}`} className="scroll-mt-44">
-                    <h3 className="text-2xl font-black text-[#0D2557] mb-5 tracking-tight">
+                    <h3 className="text-2xl font-black text-[#0C2D48] mb-5 tracking-tight">
                       {translateCategory(cat, lang, categoryMap)}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1001,8 +978,8 @@ export default function OrderPage() {
               })}
 
               <div className="text-center mt-4">
-                <p className="text-[#0D2557]/80 text-sm font-semibold inline-flex items-center gap-2 bg-white border border-[#0D2557]/15 px-4 py-2 rounded-full">
-                  <span className="text-[#1E56B0]">ℹ️</span> {ALLERGY_TEXT[lang]}
+                <p className="text-[#0C2D48]/80 text-sm font-semibold inline-flex items-center gap-2 bg-white border border-[#0284C7]/20 px-4 py-2 rounded-full">
+                  <span className="text-[#0284C7]">ℹ️</span> {ALLERGY_TEXT[lang]}
                 </p>
               </div>
             </div>
@@ -1010,15 +987,14 @@ export default function OrderPage() {
         </div>
       </main>
 
-      {/* 5. FLOATING PILL CART (ΚΙΝΗΤΑ) */}
       {cart.length > 0 && !isCartOpen && (
         <div className="fixed bottom-6 left-4 right-4 z-40 md:hidden">
           <button
             type="button"
             onClick={() => openCartDrawer()}
-            className="w-full bg-[#0D2557] text-white py-4 rounded-2xl font-extrabold uppercase tracking-wide shadow-xl flex justify-between items-center px-5 transition-transform active:scale-95"
+            className="w-full bg-[#0284C7] hover:bg-[#0369A1] text-white py-4 rounded-2xl font-extrabold uppercase tracking-wide shadow-xl flex justify-between items-center px-5 transition-transform active:scale-95"
           >
-            <span className="bg-white text-[#0D2557] w-7 h-7 rounded-full flex items-center justify-center text-sm font-black">
+            <span className="bg-white text-[#0284C7] w-7 h-7 rounded-full flex items-center justify-center text-sm font-black">
               {cart.reduce((sum, item) => sum + item.quantity, 0)}
             </span>
             <span className="text-sm">{t.viewOrder}</span>
@@ -1101,7 +1077,7 @@ export default function OrderPage() {
       />
 
       {showReadyAlert && placedOrder && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[9999] flex items-center justify-center p-6">
+        <div className="fixed inset-0 bg-[#0C2D48]/70 backdrop-blur-md z-[9999] flex items-center justify-center p-6">
           <div className="bg-emerald-600 text-white p-8 rounded-[2.5rem] shadow-2xl w-full max-w-sm text-center border-4 border-emerald-300">
             <span className="text-6xl mb-4 block animate-bounce">🛍️</span>
             <h2 className="text-3xl font-black uppercase tracking-widest mb-2">
