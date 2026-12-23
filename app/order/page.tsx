@@ -248,7 +248,6 @@ export default function OrderPage() {
           setIsCartOpen(true);
         } else {
           localStorage.removeItem('hellas_active_order');
-          clearCart();
           setCheckoutStep('cart');
         }
       }
@@ -602,7 +601,6 @@ export default function OrderPage() {
 
   return (
     <div className="min-h-screen font-sans bg-[#0B1120] text-gray-200 selection:bg-[#38BDF8] selection:text-[#0B1120] pb-28 md:pb-12 relative overflow-x-clip">
-      {/* Απαλό χριστουγεννιάτικο background & χιόνι (συμβατό με mobile browsers) */}
       {CHRISTMAS_EFFECT_ENABLED && (
         <>
           <style>{`
@@ -661,7 +659,6 @@ export default function OrderPage() {
         </>
       )}
 
-      {/* 1. ΣΤΑΘΕΡΟ HEADER */}
       <header className="bg-[#0B1120]/85 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-rose-400/15 shadow-sm transition-all duration-300">
         <div className="flex items-center gap-3">
           <Link href="/">
@@ -736,7 +733,6 @@ export default function OrderPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 relative z-10">
-        {/* 2. ΠΛΗΡΟΦΟΡΙΕΣ ΚΑΤΑΣΤΗΜΑΤΟΣ */}
         <div className="mb-8">
           <h1 className="text-4xl md:text-5xl font-extrabold mb-3 text-white tracking-tight pt-2">
             <span className="relative inline-block">
@@ -829,7 +825,6 @@ export default function OrderPage() {
           </div>
         </div>
 
-        {/* 3. ΜΠΑΡΑ ΑΝΑΖΗΤΗΣΗΣ + COMPACT STICKY CATEGORY DROPDOWN */}
         <div className="mb-6 sticky top-[70px] md:top-[74px] z-40 bg-[#0B1120]/95 backdrop-blur-xl py-2.5 -mx-4 px-4 md:mx-0 md:px-0 border-b border-white/10 shadow-md transition-all">
           <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
             <div className="relative group flex-1">
@@ -908,7 +903,6 @@ export default function OrderPage() {
           </div>
         </div>
 
-        {/* 4. ΛΙΣΤΑ ΠΡΟΪΟΝΤΩΝ */}
         <div>
           {isLoading ? (
             <div className="flex flex-col items-center justify-center my-24 opacity-60">
@@ -1075,7 +1069,6 @@ export default function OrderPage() {
         </div>
       </main>
 
-      {/* 5. FLOATING PILL CART (ΚΙΝΗΤΑ) */}
       {cart.length > 0 && !isCartOpen && (
         <div className="fixed bottom-6 left-4 right-4 z-40 md:hidden animate-fade-in-up">
           <button
