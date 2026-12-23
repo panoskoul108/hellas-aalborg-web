@@ -1,1687 +1,1187 @@
 'use client';
-
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { supabase } from './supabase';
-import { translateCategory, CategoryTranslationRow } from './utils/orderTranslations';
+import Link from 'next/link';
+import * as Sentry from '@sentry/nextjs';
+import { supabase } from '../supabase';
+import { logCheckoutErrorAdmin } from '../actions/storeActions';
+import { trackCheckoutEvent } from '@/lib/analytics';
+import ProductModal from './ProductModal';
+import CheckoutSidebar from '../../components/order/CheckoutSidebar';
+import RestaurantInfoModal from '../../components/order/RestaurantInfoModal';
+import { dict } from '../utils/dict';
+import {
+  getLocalOrderUi,
+  translateCategory,
+  CategoryTranslationRow,
+} from '../utils/orderTranslations';
+import { useCart } from '../hooks/useCart';
+import { useStore } from '../hooks/useStore';
+import { useAuth } from '../hooks/useAuth';
+import { Icons } from '../../components/Icons';
 
-const WOLT_URL = 'https://wolt.com/da/dnk/aalborg/restaurant/hellas-food1';
-const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Ved+Stranden+21,+9000+Aalborg';
-const GOOGLE_REVIEW_URL = 'https://g.page/r/CaZD18AavndqEBM/review';
-const SUPABASE_IMAGE_URL =
-  'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
+const MAX_ORDERS = 50;
+const LOCKOUT_MS = 5 * 60 * 1000;
+const supabaseImageUrl = "https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/";
 
-const HERO_SLIDES = ['/foto1.jpg', '/foto2.jpg', '/foto3.jpg', '/foto4.jpg'];
-const DRAFT_CART_STORAGE_KEY = 'hellas_landing_draft_cart';
+// --- ΧΡΙΣΤΟΥΓΕΝΝΙΑΤΙΚΟ ΕΦΕ & ΠΡΟΓΡΑΜΜΑ ΔΙΑΚΟΠΩΝ ---
+const CHRISTMAS_EFFECT_ENABLED = true;
 
-interface GoogleReviewItem {
-  author: string;
-  rating: number;
-  text: string;
-  relativeTime?: string;
-}
+// Κλειστά: 23–24 Δεκεμβρίου 2026 και 1–7 Ιανουαρίου 2027
+const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
+  { start: '2026-12-23', end: '2026-12-24' },
+  { start: '2027-01-01', end: '2027-01-07' },
+];
 
-const translations = {
-  da: {
-    menu: 'Menu',
-    location: 'Find os',
-    reviewsNav: 'Anmeldelser',
-    orderWolt: 'Wolt',
-    orderTakeaway: 'Bestil takeaway',
-    seeMenu: 'Se menuen',
-    openNow: 'Åben nu',
-    closedNow: 'Lukket nu',
-    opensAtPrefix: 'Åbner kl.',
-    heroTitle: 'Ægte græsk gyros i Aalborg',
-    heroSubtitle: 'Varm pita med gyros, tomat, løg, tzatziki og pommes frites. Afhent på',
-    addressText: 'Ved Stranden 21, 9000 Aalborg',
-    featuredTitle: 'Populære favoritter',
-    featuredSub: 'Frisklavet til afhentning — lavere priser end Wolt.',
-    quizTitle: 'Find din gyros',
-    quizMoodLabel: 'Hvad er du i humør til?',
-    quizHungerLabel: 'Hvor sulten er du?',
-    moods: [
-      { id: 'pork', label: 'Svinekød' },
-      { id: 'chicken', label: 'Kylling' },
-      { id: 'bacon', label: 'Med bacon' },
-      { id: 'veg', label: 'Vegetarisk' },
-    ],
-    hungers: [
-      { id: 'one', label: 'Én pita' },
-      { id: 'sides', label: 'Med alt tilbehør' },
-      { id: 'hungry', label: 'Meget sulten' },
-      { id: 'two', label: 'Til to' },
-    ],
-    compareNote:
-      'Tilføj retter direkte fra menuen herunder — så tager vi din kurv med til /order.',
-    yourSum: 'Dit overblik',
-    addToSum: '+ Overblik',
-    resetSum: 'Ryd kurv',
-    emptySum: 'Brug "+ Overblik" på menuen herunder for at bygge din kurv.',
-    atHellas: 'Hos Hellas (Takeaway)',
-    sameOnWolt: 'Samme retter på Wolt',
-    savePrefix: 'Du sparer',
-    saveSuffix: 'ved afhentning',
-    goToOrder: 'Gå til bestilling',
-    pickOnOrder: 'Din kurv gemmes og åbnes klar på /order.',
-    nightTitle: 'Gyros til kl. 05 om natten',
-    nightSub: 'Fredag og lørdag holder vi åbent hele natten. Resten af ugen til kl. 22.',
-    holidayBanner: 'Juleferie: Lukket 23–24 december og 1–7 januar.',
-    findUs: 'Find os',
-    opaTagline: 'Sulten?',
-    menuTitle: 'Vores menu',
-    menuDesc: 'Opdateres live fra admin — skift mellem Takeaway og Wolt.',
-    tabTakeaway: 'Takeaway menu',
-    tabDelivery: 'Wolt menu',
-    categoryLabel: 'Kategori',
-    popular: 'Favorit',
-    takeawayLabel: 'Takeaway',
-    deliveryLabel: 'Wolt pris',
-    veg: 'Vegetarisk',
-    allergies: 'Allergier eller særlige behov? Spørg vores personale!',
-    reviewsTitle: 'Google anmeldelser',
-    reviewsSub: 'Se hvad gæster i Aalborg siger om os.',
-    writeReview: 'Skriv en anmeldelse',
-    cateringTitle: 'Skal du bespise mange?',
-    cateringDesc:
-      'Store bestillinger får særlige priser, og vi hjælper gerne med events i Aalborg.',
-    getQuote: 'Få et tilbud',
-    callStore: 'Ring 42 17 77 54',
-    storyTitle: 'Fra Lesbos til Ved Stranden',
-    storyDesc:
-      'Hellas drives af Spyros og Nikolaos. Spyros har boet i Danmark i mange år og savnede ægte kvalitet. Nikolaos kommer fra Lesbos og driver også restauranter i Grækenland.',
-    moreAboutFood: 'Læs mere om maden',
-    faqTitle: 'Godt at vide',
-    faqs: [
-      {
-        q: 'Hvor afhenter jeg min mad?',
-        a: 'På Ved Stranden 21, 9000 Aalborg. Det er takeaway, så tag maden med hjem eller ned til havnefronten.',
-      },
-      {
-        q: 'Kan jeg få leveret?',
-        a: 'Vi fokuserer på hurtig afhentning til lavere pris på hellasaalborg.dk/order, og du kan også bestille via Wolt.',
-      },
-      {
-        q: 'Har I noget uden kød?',
-        a: 'Ja, vi har bl.a. halloumi-pita og vegetariske muligheder.',
-      },
-      {
-        q: 'Hvor længe har I åbent?',
-        a: 'Man–tors 16:00–22:00, fre–lør 17:00–05:00 og søn 17:00–22:00.',
-      },
-      {
-        q: 'Hvad med allergener?',
-        a: 'Spørg personalet ved disken, så hjælper vi dig med præcis information.',
-      },
-    ],
-    openHeading: 'Åbningstider',
-    days: ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'],
-    closedDay: 'LUKKET',
-    showOnMap: 'Vis på kort',
-    foodHeading: 'Mad',
-    menuLink: 'Menu',
-    greekTakeaway: 'Græsk takeaway',
-    cateringLink: 'Catering',
-    badgeLine1: 'BILLIGERE END WOLT',
+const HOLIDAY_SHUTDOWN_CONFIG = {
+  enabled: true,
+  banner: {
+    da: '🎄 Juleferie: Lukket 23–24 dec og 1–7 jan.',
+    en: '🎄 Holiday hours: Closed Dec 23–24 and Jan 1–7.',
+    el: '🎄 Πρόγραμμα διακοπών: Κλειστά 23–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
   },
-  en: {
-    menu: 'Menu',
-    location: 'Find us',
-    reviewsNav: 'Reviews',
-    orderWolt: 'Wolt',
-    orderTakeaway: 'Order takeaway',
-    seeMenu: 'See the menu',
-    openNow: 'Open now',
-    closedNow: 'Closed now',
-    opensAtPrefix: 'Opens at',
-    heroTitle: 'Real Greek gyros in Aalborg',
-    heroSubtitle: 'Warm pita with gyros, tomato, onion, tzatziki and fries. Pick up at',
-    addressText: 'Ved Stranden 21, 9000 Aalborg',
-    featuredTitle: 'Crowd favorites',
-    featuredSub: 'Made fresh for pickup — lower prices than Wolt.',
-    quizTitle: 'Find your gyros',
-    quizMoodLabel: 'What are you in the mood for?',
-    quizHungerLabel: 'How hungry are you?',
-    moods: [
-      { id: 'pork', label: 'Pork' },
-      { id: 'chicken', label: 'Chicken' },
-      { id: 'bacon', label: 'With bacon' },
-      { id: 'veg', label: 'Vegetarian' },
-    ],
-    hungers: [
-      { id: 'one', label: 'One pita' },
-      { id: 'sides', label: 'With all the sides' },
-      { id: 'hungry', label: 'Very hungry' },
-      { id: 'two', label: 'Two of us' },
-    ],
-    compareNote:
-      'Add dishes directly from the menu below — your basket carries straight over to /order.',
-    yourSum: 'Your sum',
-    addToSum: '+ Sum',
-    resetSum: 'Clear',
-    emptySum: 'Tap "+ Sum" on any menu item below to build your basket.',
-    atHellas: 'At Hellas (Takeaway)',
-    sameOnWolt: 'Same dishes on Wolt',
-    savePrefix: 'You save',
-    saveSuffix: 'by picking up',
-    goToOrder: 'Go to ordering',
-    pickOnOrder: 'Your basket is saved and ready on /order.',
-    nightTitle: 'Gyros until five in the morning',
-    nightSub: 'On Friday and Saturday we stay open through the night. The rest of the week until 10 pm.',
-    holidayBanner: 'Holiday: closed 23–24 December and 1–7 January.',
-    findUs: 'Find us',
-    opaTagline: 'Hungry?',
-    menuTitle: 'Our menu',
-    menuDesc: 'Live-synced from admin — switch between Takeaway and Wolt.',
-    tabTakeaway: 'Takeaway menu',
-    tabDelivery: 'Wolt menu',
-    categoryLabel: 'Category',
-    popular: 'Favorite',
-    takeawayLabel: 'Takeaway',
-    deliveryLabel: 'Wolt price',
-    veg: 'Vegetarian',
-    allergies: 'Allergies or dietary needs? Please ask our staff!',
-    reviewsTitle: 'Google reviews',
-    reviewsSub: 'What guests in Aalborg say about us.',
-    writeReview: 'Leave a review',
-    cateringTitle: 'Feeding a crowd?',
-    cateringDesc: 'Large orders get special prices, and we can help with events in Aalborg.',
-    getQuote: 'Get a quote',
-    callStore: 'Call 42 17 77 54',
-    storyTitle: 'From Lesbos to Ved Stranden',
-    storyDesc:
-      'Hellas is run by Spyros and Nikolaos. Spyros has lived in Denmark for many years and was tired of poor-quality fast food. Nikolaos comes from Lesbos and also has restaurants in Greece.',
-    moreAboutFood: 'More about the food',
-    faqTitle: 'Good to know',
-    faqs: [
-      {
-        q: 'Where do I pick up my food?',
-        a: 'At Ved Stranden 21, 9000 Aalborg. It is a takeaway, so bring your food home or down to the harbour front.',
-      },
-      {
-        q: 'Can I get my food delivered?',
-        a: 'Direct pickup is always our best price at hellasaalborg.dk/order, and delivery is also available via Wolt.',
-      },
-      {
-        q: 'Do you have anything without meat?',
-        a: 'Yes — look for halloumi pita and vegetarian options on the menu.',
-      },
-      {
-        q: 'How late are you open?',
-        a: 'Mon–Thu 16:00–22:00, Fri–Sat 17:00–05:00, and Sun 17:00–22:00.',
-      },
-      {
-        q: 'What about allergies?',
-        a: 'Ask our team at the counter and we will gladly help check ingredients.',
-      },
-    ],
-    openHeading: 'Open',
-    days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-    closedDay: 'CLOSED',
-    showOnMap: 'Show on map',
-    foodHeading: 'Food',
-    menuLink: 'Menu',
-    greekTakeaway: 'Greek takeaway',
-    cateringLink: 'Catering',
-    badgeLine1: 'LOWER THAN WOLT',
-  },
-  el: {
-    menu: 'Μενού',
-    location: 'Βρείτε μας',
-    reviewsNav: 'Αξιολογήσεις',
-    orderWolt: 'Wolt',
-    orderTakeaway: 'Παραγγελία takeaway',
-    seeMenu: 'Δείτε το μενού',
-    openNow: 'Ανοιχτά τώρα',
-    closedNow: 'Κλειστά τώρα',
-    opensAtPrefix: 'Ανοίγει',
-    heroTitle: 'Αυθεντικός ελληνικός γύρος στο Aalborg',
-    heroSubtitle: 'Ζεστή πίτα με γύρο, ντομάτα, κρεμμύδι, τζατζίκι και πατάτες. Παραλαβή στη διεύθυνση',
-    addressText: 'Ved Stranden 21, 9000 Aalborg',
-    featuredTitle: 'Αγαπημένα πιάτα',
-    featuredSub: 'Φρεσκοκομμένα για παραλαβή — χαμηλότερες τιμές από τη Wolt.',
-    quizTitle: 'Βρες τον γύρο σου',
-    quizMoodLabel: 'Τι τραβάει η όρεξή σου;',
-    quizHungerLabel: 'Πόσο πεινάς;',
-    moods: [
-      { id: 'pork', label: 'Χοιρινό' },
-      { id: 'chicken', label: 'Κοτόπουλο' },
-      { id: 'bacon', label: 'Με μπέικον' },
-      { id: 'veg', label: 'Χορτοφαγικό' },
-    ],
-    hungers: [
-      { id: 'one', label: 'Μία πίτα' },
-      { id: 'sides', label: 'Με όλα τα συνοδευτικά' },
-      { id: 'hungry', label: 'Πολύ πεινασμένος' },
-      { id: 'two', label: 'Για δύο άτομα' },
-    ],
-    compareNote:
-      'Πρόσθεσε πιάτα απευθείας από το μενού παρακάτω — το καλάθι σου μεταφέρεται έτοιμο στο /order.',
-    yourSum: 'Η σύνοψη σου',
-    addToSum: '+ Σύνοψη',
-    resetSum: 'Καθαρισμός',
-    emptySum: 'Πάτησε "+ Σύνοψη" σε πιάτα του μενού παρακάτω για να χτίσεις το καλάθι σου.',
-    atHellas: 'Στο Hellas (Takeaway)',
-    sameOnWolt: 'Ίδια πιάτα στη Wolt',
-    savePrefix: 'Κερδίζεις',
-    saveSuffix: 'με παραλαβή',
-    goToOrder: 'Μετάβαση στην παραγγελία',
-    pickOnOrder: 'Το καλάθι σου αποθηκεύεται και ανοίγει έτοιμο στο /order.',
-    nightTitle: 'Γύρος μέχρι τις 5 το πρωί',
-    nightSub: 'Παρασκευή και Σάββατο μένουμε ανοιχτά όλη τη νύχτα. Τις υπόλοιπες μέρες έως τις 22:00.',
-    holidayBanner: 'Γιορτές: Κλειστά 23–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
-    findUs: 'Βρείτε μας',
-    opaTagline: 'Πεινάς;',
-    menuTitle: 'Το μενού μας',
-    menuDesc: 'Συγχρονίζεται live με το admin — εναλλαγή Takeaway και Wolt.',
-    tabTakeaway: 'Μενού Takeaway',
-    tabDelivery: 'Μενού Wolt',
-    categoryLabel: 'Κατηγορία',
-    popular: 'Αγαπημένο',
-    takeawayLabel: 'Takeaway',
-    deliveryLabel: 'Τιμή Wolt',
-    veg: 'Χορτοφαγικό',
-    allergies: 'Έχετε αλλεργίες; Ρωτήστε το προσωπικό μας!',
-    reviewsTitle: 'Αξιολογήσεις Google',
-    reviewsSub: 'Τι λένε οι επισκέπτες στο Aalborg.',
-    writeReview: 'Άφησε αξιολόγηση',
-    cateringTitle: 'Εκδήλωση ή παρέα;',
-    cateringDesc: 'Μεγάλες παραγγελίες με ειδικές τιμές και εξυπηρέτηση για events στο Aalborg.',
-    getQuote: 'Ζητήστε προσφορά',
-    callStore: 'Κλήση 42 17 77 54',
-    storyTitle: 'Από τη Λέσβο στο Ved Stranden',
-    storyDesc:
-      'Το Hellas λειτουργεί από τον Σπύρο και τον Νικόλαο, μεταφέροντας την αυθεντική γεύση της Λέσβου στο Aalborg.',
-    moreAboutFood: 'Περισσότερα για το φαγητό',
-    faqTitle: 'Χρήσιμες πληροφορίες',
-    faqs: [
-      {
-        q: 'Πού παραλαμβάνω την παραγγελία μου;',
-        a: 'Στο Ved Stranden 21, 9000 Aalborg.',
-      },
-      {
-        q: 'Υπάρχει delivery;',
-        a: 'Η παραλαβή στο hellasaalborg.dk/order έχει τις καλύτερες τιμές, ενώ υπάρχει και η Wolt.',
-      },
-      {
-        q: 'Έχετε επιλογές χωρίς κρέας;',
-        a: 'Ναι, όπως πίτα με χαλούμι και χορτοφαγικές επιλογές.',
-      },
-      {
-        q: 'Μέχρι τι ώρα είστε ανοιχτά;',
-        a: 'Δευ–Πεμ 16:00–22:00, Παρ–Σαβ 17:00–05:00 και Κυρ 17:00–22:00.',
-      },
-      {
-        q: 'Τι ισχύει για αλλεργιογόνα;',
-        a: 'Ρωτήστε το προσωπικό μας στον πάγκο για αναλυτική ενημέρωση.',
-      },
-    ],
-    openHeading: 'Ωράριο',
-    days: ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'],
-    closedDay: 'ΚΛΕΙΣΤΑ',
-    showOnMap: 'Χάρτης',
-    foodHeading: 'Φαγητό',
-    menuLink: 'Μενού',
-    greekTakeaway: 'Ελληνικό takeaway',
-    cateringLink: 'Catering',
-    badgeLine1: 'ΦΘΗΝΟΤΕΡΑ ΑΠΟ WOLT',
+  blockAlert: {
+    da: 'Vi holder juleferie (23.–24. dec og 1.–7. jan) og modtager ikke onlinebestillinger i dag.',
+    en: 'We are closed for holidays (Dec 23–24 and Jan 1–7) and do not accept online orders today.',
+    el: 'Το κατάστημα είναι κλειστό για διακοπές (23–24 Δεκ & 1–7 Ιαν) και δεν δέχεται online παραγγελίες σήμερα.',
   },
 };
 
-const normalizeCategoryKey = (cat?: string) => (cat || 'OTHER').toString().toUpperCase().trim();
+const SNOWFLAKES = [
+  { left: '4%', size: 9, duration: '11s', delay: '0s', opacity: 0.55 },
+  { left: '11%', size: 7, duration: '14s', delay: '-3s', opacity: 0.42 },
+  { left: '18%', size: 11, duration: '12s', delay: '-6s', opacity: 0.6 },
+  { left: '25%', size: 6, duration: '15s', delay: '-2s', opacity: 0.38 },
+  { left: '32%', size: 9, duration: '13s', delay: '-9s', opacity: 0.5 },
+  { left: '39%', size: 10, duration: '14s', delay: '-5s', opacity: 0.48 },
+  { left: '47%', size: 7, duration: '12s', delay: '-11s', opacity: 0.42 },
+  { left: '54%', size: 9, duration: '13s', delay: '-1s', opacity: 0.55 },
+  { left: '62%', size: 8, duration: '16s', delay: '-7s', opacity: 0.45 },
+  { left: '69%', size: 11, duration: '12s', delay: '-4s', opacity: 0.58 },
+  { left: '76%', size: 6, duration: '15s', delay: '-10s', opacity: 0.38 },
+  { left: '83%', size: 9, duration: '11s', delay: '-8s', opacity: 0.52 },
+  { left: '90%', size: 8, duration: '15s', delay: '-3s', opacity: 0.44 },
+  { left: '96%', size: 8, duration: '13s', delay: '-12s', opacity: 0.5 },
+];
 
-function parseMinutes(timeStr?: string) {
-  if (!timeStr) return null;
-  const [h, m] = String(timeStr).split(':').map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  return h * 60 + m;
-}
+const isWithinHolidayShutdown = (now: Date = new Date()) => {
+  if (!HOLIDAY_SHUTDOWN_CONFIG.enabled) return false;
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return HOLIDAY_CLOSED_RANGES.some(
+    (range) => todayStr >= range.start && todayStr <= range.end
+  );
+};
 
-export default function Home() {
+const normalizeCategoryKey = (cat?: string) => (cat || '').toUpperCase().trim();
+
+const ALLERGY_TEXT: Record<'da' | 'en' | 'el', string> = {
+  da: 'Allergier eller særlige behov? Spørg vores personale!',
+  en: 'Allergies or dietary needs? Please ask our staff!',
+  el: 'Έχετε αλλεργίες; Ρωτήστε το προσωπικό μας!',
+};
+
+export default function OrderPage() {
   const [lang, setLang] = useState<'da' | 'en' | 'el'>('da');
-  const [menuType, setMenuType] = useState<'takeaway' | 'wolt'>('takeaway');
-  const [activeCategory, setActiveCategory] = useState<string>('');
-  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const ui = dict[lang];
 
-  const [mood, setMood] = useState<string>('pork');
-  const [hunger, setHunger] = useState<string>('sides');
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  // --- HOOKS ---
+  const { storeOpen, isMidnightTakeawayClosed, generateTimeSlots, getTimeBounds, isValidScheduledTime } = useStore(ui);
+  const auth = useAuth();
+  const [loyaltyDiscount, setLoyaltyDiscount] = useState(0);
 
+  const {
+    cart,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    editCartItem,
+    clearCart,
+    subtotal,
+    finalTotal,
+    vatMoms,
+    getItemPrice,
+  } = useCart(loyaltyDiscount);
+
+  // --- LOCAL STATE ---
+  const [storeSettings, setStoreSettings] = useState({ loyalty_max_percentage: 50, loyalty_earn_percentage: 5 });
+  const [storeSchedule, setStoreSchedule] = useState<any[]>([]);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
-  const [storeHours, setStoreHours] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [googleRating, setGoogleRating] = useState<number | null>(null);
-  const [googleReviewCount, setGoogleReviewCount] = useState<number | null>(null);
-  const [googleReviews, setGoogleReviews] = useState<GoogleReviewItem[]>([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [activeProduct, setActiveProduct] = useState<any>(null);
+  const [editingCartItem, setEditingCartItem] = useState<any>(null);
 
-  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
-  const [brokenSlides, setBrokenSlides] = useState<Record<string, boolean>>({});
-  const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [sumQuantities, setSumQuantities] = useState<Record<string, number>>({});
+  const [checkoutStep, setCheckoutStep] = useState<'cart' | 'auth' | 'checkout' | 'success' | 'review' | 'profile'>('cart');
 
-  const t = translations[lang];
+  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [requestedTime, setRequestedTime] = useState('ASAP');
+  const [orderNote, setOrderNote] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const fetchLiveData = useCallback(async () => {
-    const [{ data: menuData }, { data: hoursData }, { data: catTransData }] = await Promise.all([
-      supabase.from('menu_items').select('*').order('sort_order', { ascending: true }),
-      supabase.from('store_hours').select('*').order('day_of_week', { ascending: true }),
-      supabase.from('category_translations').select('*').order('sort_order', { ascending: true }),
-    ]);
+  const [ordersPlaced, setOrdersPlaced] = useState(0);
+  const [isLocked, setIsLocked] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<any>(null);
 
-    const nextCatMap: Record<string, CategoryTranslationRow> = {};
-    if (catTransData) {
-      catTransData.forEach((row: CategoryTranslationRow) => {
-        nextCatMap[normalizeCategoryKey(row.category_key)] = row;
+  // UI States
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('');
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
+
+  // Ωράριο & προσωρινή παύση
+  const [nextOpenTimeStr, setNextOpenTimeStr] = useState<string>('17:00');
+  const [isScheduledOpen, setIsScheduledOpen] = useState<boolean>(false);
+
+  // Alert έτοιμης παραγγελίας
+  const [showReadyAlert, setShowReadyAlert] = useState(false);
+
+  const isHolidayClosed = isWithinHolidayShutdown();
+  const effectiveStoreOpen = storeOpen && !isHolidayClosed;
+
+  const openCartDrawer = (step?: 'cart' | 'auth' | 'checkout' | 'success' | 'review' | 'profile') => {
+    const nextStep = step ?? checkoutStep;
+    if (step) setCheckoutStep(step);
+    setIsCartOpen(true);
+
+    if (nextStep === 'cart' || nextStep === 'checkout') {
+      trackCheckoutEvent('checkout_opened', {
+        lang,
+        step: nextStep,
+        items_count: cart.reduce((sum, item) => sum + item.quantity, 0),
+        total_dkk: Number(finalTotal.toFixed(2)),
       });
-      setCategoryMap(nextCatMap);
+    }
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const [menuRes, settingsRes, hoursRes, catTransRes] = await Promise.all([
+        supabase.from('menu_items').select('*').order('sort_order', { ascending: true }),
+        supabase.from('store_settings').select('*').eq('id', 1).single(),
+        supabase.from('store_hours').select('*').order('day_of_week', { ascending: true }),
+        supabase.from('category_translations').select('*').order('sort_order', { ascending: true }),
+      ]);
+
+      if (menuRes.data) setMenuItems(menuRes.data);
+      if (settingsRes.data) setStoreSettings(settingsRes.data);
+
+      if (catTransRes.data) {
+        const map: Record<string, CategoryTranslationRow> = {};
+        catTransRes.data.forEach((row: CategoryTranslationRow) => {
+          map[normalizeCategoryKey(row.category_key)] = row;
+        });
+        setCategoryMap(map);
+      }
+
+      if (hoursRes.data && hoursRes.data.length > 0) {
+        setStoreSchedule(hoursRes.data);
+        const mapDayOfWeek = (jsDay: number) => (jsDay === 0 ? 7 : jsDay);
+        const now = new Date();
+        const currentJS = now.getDay();
+        const currentDBDay = mapDayOfWeek(currentJS);
+        const todaySchedule = hoursRes.data.find((d: any) => d.day_of_week === currentDBDay);
+
+        let currentlyOpenBasedOnSchedule = false;
+
+        if (todaySchedule && !todaySchedule.is_closed) {
+          const [openH, openM] = todaySchedule.open_time.split(':').map(Number);
+          const [closeH, closeM] = todaySchedule.close_time.split(':').map(Number);
+
+          const openDate = new Date();
+          openDate.setHours(openH, openM, 0, 0);
+
+          const closeDate = new Date();
+          closeDate.setHours(closeH, closeM, 0, 0);
+
+          if (now >= openDate && now <= closeDate) {
+            currentlyOpenBasedOnSchedule = true;
+          }
+
+          if (now < openDate) {
+            setNextOpenTimeStr(todaySchedule.open_time.slice(0, 5));
+          } else if (!currentlyOpenBasedOnSchedule) {
+            const nextDay = currentDBDay + 1 > 7 ? 1 : currentDBDay + 1;
+            const tomorrowSchedule = hoursRes.data.find((d: any) => d.day_of_week === nextDay);
+            if (tomorrowSchedule && !tomorrowSchedule.is_closed) {
+              setNextOpenTimeStr(tomorrowSchedule.open_time.slice(0, 5));
+            }
+          }
+        } else {
+          let nextDay = currentDBDay + 1 > 7 ? 1 : currentDBDay + 1;
+          let nextDaySchedule = hoursRes.data.find((d: any) => d.day_of_week === nextDay);
+          let counter = 0;
+          while (nextDaySchedule && nextDaySchedule.is_closed && counter < 7) {
+            nextDay = nextDay + 1 > 7 ? 1 : nextDay + 1;
+            nextDaySchedule = hoursRes.data.find((d: any) => d.day_of_week === nextDay);
+            counter++;
+          }
+          if (nextDaySchedule && !nextDaySchedule.is_closed) {
+            setNextOpenTimeStr(nextDaySchedule.open_time.slice(0, 5));
+          }
+        }
+
+        setIsScheduledOpen(currentlyOpenBasedOnSchedule);
+      }
+      setIsLoading(false);
+    };
+    fetchData();
+
+    const storedOrders = parseInt(localStorage.getItem('servato_orders') || '0', 10);
+    const lastTime = parseInt(localStorage.getItem('servato_time') || '0', 10);
+    if (Date.now() - lastTime > LOCKOUT_MS) localStorage.setItem('servato_orders', '0');
+    else {
+      setOrdersPlaced(storedOrders);
+      if (storedOrders >= MAX_ORDERS) setIsLocked(true);
     }
 
-    if (menuData) {
-      setMenuItems(
-        menuData.map((item) => ({
-          id: item.id,
-          category: (item.category || 'OTHER').toString().trim(),
-          title: { da: item.title_da, en: item.title_en, el: item.title_el },
-          desc: { da: item.desc_da, en: item.desc_en, el: item.desc_el },
-          priceTakeaway: Number(item.price_takeaway ?? 0),
-          priceDelivery: Number(item.price_delivery ?? item.price_takeaway ?? 0),
-          popular: Boolean(item.popular),
-          vegetarian: Boolean(item.vegetarian),
-          featured: Boolean(item.featured),
-          isAvailable: item.is_available !== false,
-          sortOrder: Number(item.sort_order ?? 999),
-          imagePath: item.image_path,
-          raw: item,
-        }))
-      );
-    }
-
-    if (hoursData) setStoreHours(hoursData);
-    setIsLoading(false);
-  }, []);
-
-  // Αρχική φόρτωση + Supabase Realtime + refresh όταν επανέρχεσαι στο tab
-  useEffect(() => {
-    fetchLiveData();
-
-    const channel = supabase
-      .channel('landing_live_sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, () => {
-        fetchLiveData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'store_hours' }, () => {
-        fetchLiveData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'category_translations' }, () => {
-        fetchLiveData();
-      })
-      .subscribe();
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') fetchLiveData();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      supabase.removeChannel(channel);
-    };
-  }, [fetchLiveData]);
-
-  // Προαιρετικό live fetch αξιολογήσεων Google από server route (/api/google-reviews)
-  useEffect(() => {
-    let active = true;
-    fetch('/api/google-reviews')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        if (typeof data.rating === 'number') setGoogleRating(data.rating);
-        if (typeof data.userRatingCount === 'number') setGoogleReviewCount(data.userRatingCount);
-        if (Array.isArray(data.reviews)) setGoogleReviews(data.reviews.slice(0, 3));
-      })
-      .catch(() => {
-        // Fallback στο απευθείας Google Review link
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Preload όλων των hero slides για μηδενικό flash στην εναλλαγή
-  useEffect(() => {
-    HERO_SLIDES.forEach((src) => {
-      const img = new window.Image();
-      img.src = src;
-    });
-  }, []);
-
-  const validHeroSlides = useMemo(
-    () => HERO_SLIDES.filter((src) => !brokenSlides[src]),
-    [brokenSlides]
-  );
-
-  useEffect(() => {
-    if (validHeroSlides.length <= 1) return;
-    const timer = setInterval(() => {
-      setHeroSlideIdx((prev) => (prev + 1) % validHeroSlides.length);
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [validHeroSlides.length]);
-
-  useEffect(() => {
-    document.body.style.overflow = selectedItem ? 'hidden' : 'unset';
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [selectedItem]);
-
-  const scheduleStatus = useMemo(() => {
-    if (!storeHours.length) return { isOpen: false, nextOpenLabel: '' };
-    const now = new Date();
-    const todayDbDay = now.getDay() === 0 ? 7 : now.getDay();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-
-    const todayRow = storeHours.find((d) => Number(d.day_of_week) === todayDbDay);
-    if (todayRow && !todayRow.is_closed) {
-      const openMin = parseMinutes(todayRow.open_time);
-      const closeMinRaw = parseMinutes(todayRow.close_time);
-      if (openMin !== null && closeMinRaw !== null) {
-        let closeMin = closeMinRaw;
-        if (closeMin <= openMin) closeMin += 24 * 60;
-        if (nowMin >= openMin && nowMin <= closeMin) return { isOpen: true, nextOpenLabel: '' };
-        if (nowMin < openMin) {
-          return { isOpen: false, nextOpenLabel: String(todayRow.open_time).slice(0, 5) };
+    const checkSavedOrder = async () => {
+      const savedOrderId = localStorage.getItem('hellas_active_order');
+      if (savedOrderId) {
+        const { data } = await supabase.from('orders').select('*').eq('id', savedOrderId).single();
+        if (data && data.is_delivered !== true) {
+          clearCart();
+          setPlacedOrder(data);
+          setCheckoutStep('success');
+          setIsCartOpen(true);
+        } else {
+          localStorage.removeItem('hellas_active_order');
+          setCheckoutStep('cart');
         }
       }
-    }
-
-    for (let offset = 1; offset <= 7; offset++) {
-      const nextDay = ((todayDbDay - 1 + offset) % 7) + 1;
-      const row = storeHours.find((d) => Number(d.day_of_week) === nextDay);
-      if (row && !row.is_closed && row.open_time) {
-        const dayPrefix = offset === 1 ? '' : `${t.days[nextDay - 1]} `;
-        return { isOpen: false, nextOpenLabel: `${dayPrefix}${String(row.open_time).slice(0, 5)}` };
-      }
-    }
-    return { isOpen: false, nextOpenLabel: '' };
-  }, [storeHours, t.days]);
-
-  const statusText = useMemo(() => {
-    if (scheduleStatus.isOpen) return t.openNow;
-    if (!scheduleStatus.nextOpenLabel) return t.closedNow;
-    return `${t.closedNow}. ${t.opensAtPrefix} ${scheduleStatus.nextOpenLabel}`;
-  }, [scheduleStatus, t]);
-
-  const featuredItems = useMemo(() => {
-    const picked = menuItems.filter((item) => item.popular || item.featured);
-    return (picked.length > 0 ? picked : menuItems).slice(0, 4);
-  }, [menuItems]);
-
-  const quizMatch = useMemo(() => {
-    if (!menuItems.length) return null;
-    const hay = (item: any) =>
-      `${item.title?.en || ''} ${item.title?.da || ''} ${item.title?.el || ''} ${item.desc?.en || ''} ${item.desc?.da || ''} ${item.category || ''}`.toLowerCase();
-    const findByTerms = (terms: string[]) =>
-      menuItems.find((item) => terms.some((term) => hay(item).includes(term)));
-
-    if (hunger === 'hungry') return findByTerms(['pita club', 'club pita', 'club']) || menuItems[0];
-    if (hunger === 'sides') return findByTerms(['combo', 'kombo']) || menuItems[0];
-    if (hunger === 'two') {
-      return (
-        findByTerms(['menu for 2', 'for 2', '2 persons', '2 personer', 'combo for 2', 'duo', '2']) ||
-        menuItems[0]
-      );
-    }
-    if (mood === 'veg') return menuItems.find((i) => i.vegetarian) || findByTerms(['halloumi', 'veg']) || menuItems[0];
-    if (mood === 'chicken') return findByTerms(['chicken', 'kylling', 'κοτόπουλο']) || menuItems[0];
-    if (mood === 'bacon') return findByTerms(['bacon', 'μπέικον']) || menuItems[0];
-    return findByTerms(['gyros', 'pork', 'svine', 'γύρος']) || menuItems[0];
-  }, [menuItems, mood, hunger]);
-
-  const groupedCategories = useMemo(() => {
-    const rawCats = Array.from(
-      new Set(menuItems.map((item) => normalizeCategoryKey(item.category)).filter(Boolean))
-    );
-    const sortedCats = rawCats.sort((a, b) => {
-      const orderA = categoryMap[a]?.sort_order ?? 999;
-      const orderB = categoryMap[b]?.sort_order ?? 999;
-      if (orderA !== orderB) return orderA - orderB;
-      return a.localeCompare(b);
-    });
-    return sortedCats
-      .map((key) => ({
-        key,
-        label: translateCategory(key, lang, categoryMap),
-        items: menuItems
-          .filter((item) => normalizeCategoryKey(item.category) === key)
-          .sort((a, b) => a.sortOrder - b.sortOrder),
-      }))
-      .filter((g) => g.items.length > 0);
-  }, [menuItems, categoryMap, lang]);
+    };
+    checkSavedOrder();
+  }, []);
 
   useEffect(() => {
-    if (groupedCategories.length > 0 && !activeCategory) {
-      setActiveCategory(groupedCategories[0].key);
-    }
-  }, [groupedCategories, activeCategory]);
+    if (!placedOrder?.id) return;
+    const channel = supabase
+      .channel(`public:orders:id=eq.${placedOrder.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${placedOrder.id}` },
+        async (payload) => {
+          setPlacedOrder((prev: any) => ({ ...prev, ...payload.new }));
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [placedOrder?.id]);
 
-  const scrollToCategory = (catKey: string) => {
-    setActiveCategory(catKey);
+  useEffect(() => {
+    if (placedOrder && placedOrder.status === 'completed' && !placedOrder.is_delivered) {
+      const audio = new Audio('/notification.mp3.wav');
+      audio.play().catch((e) => console.log('Ο browser μπλόκαρε τον ήχο: ', e));
+      setShowReadyAlert(true);
+      setCheckoutStep('success');
+      setIsCartOpen(true);
+    }
+  }, [placedOrder?.status, placedOrder?.is_delivered]);
+
+  const t = getLocalOrderUi(lang, nextOpenTimeStr);
+
+  const getLocaleDateString = (dateStr: string, currentLang: string) => {
+    const locales: Record<string, string> = { da: 'da-DK', en: 'en-GB', el: 'el-GR' };
+    return new Date(dateStr).toLocaleDateString(locales[currentLang] || 'da-DK');
+  };
+
+  const openProfile = async () => {
+    setCheckoutStep('profile');
+    setIsCartOpen(true);
+    auth.fetchOrderHistory();
+  };
+
+  const handleRepeatOrder = (pastOrder: any) => {
+    if (!pastOrder.items || pastOrder.items.length === 0) return;
+    if (cart.length > 0) {
+      const confirmClear = window.confirm(
+        lang === 'da'
+          ? 'Vil du rydde din nuværende kurv for at gentage denne ordre?'
+          : lang === 'en'
+          ? 'Clear your current cart to repeat this order?'
+          : 'Θέλετε να αδειάσετε το τωρινό καλάθι για να επαναλάβετε την παραγγελία;'
+      );
+      if (!confirmClear) return;
+      clearCart();
+    }
+    pastOrder.items.forEach((pastItem: any) => {
+      const originalProduct = menuItems.find((m) => m.id === pastItem.id) || {};
+      const itemToReAdd = {
+        ...originalProduct,
+        id: pastItem.id,
+        title_da: pastItem.title_da || originalProduct.title_da,
+        title_en: pastItem.title_en || originalProduct.title_en,
+        title_el: pastItem.title_el || originalProduct.title_el,
+        final_price: pastItem.unit_price_dkk,
+        price_takeaway: pastItem.unit_price_dkk,
+        selectedOptions: pastItem.selectedOptions || [],
+        note: pastItem.note || '',
+      };
+      addToCart(itemToReAdd, pastItem.quantity);
+    });
+    setCheckoutStep('cart');
+  };
+
+  const handleProductClick = (item: any, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    const category = normalizeCategoryKey(item.category);
+    if (
+      category === 'DRINKS' ||
+      category === 'BEERS' ||
+      category === 'SODAVAND' ||
+      category === 'ØL' ||
+      category === 'DIPS'
+    ) {
+      const cartItem = { ...item, final_price: getItemPrice(item), selectedOptions: [], note: '' };
+      addToCart(cartItem, 1);
+    } else {
+      setActiveProduct(item);
+    }
+  };
+
+  const submitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isHolidayClosed) {
+      return alert(HOLIDAY_SHUTDOWN_CONFIG.blockAlert[lang]);
+    }
+    if (isMidnightTakeawayClosed) {
+      return alert(
+        lang === 'da'
+          ? 'Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
+          : lang === 'en'
+          ? 'The restaurant is open! After midnight (Fri/Sat night) we only take orders directly at the counter at Ved Stranden 21.'
+          : 'Το κατάστημα είναι ανοιχτό! Μετά τις 00:00 (Παρ/Σαβ βράδυ) δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'
+      );
+    }
+    if (requestedTime === 'ASAP' && !storeOpen) return alert(ui.closedStore);
+    if (requestedTime !== 'ASAP' && isValidScheduledTime && !isValidScheduledTime(requestedTime)) {
+      return alert(
+        lang === 'da'
+          ? 'Den valgte tid er uden for åbningstiden. Vælg venligst et gyldigt tidspunkt.'
+          : lang === 'en'
+          ? 'The selected time is outside opening hours. Please choose a valid time.'
+          : 'Η επιλεγμένη ώρα είναι εκτός ωραρίου λειτουργίας. Παρακαλώ επιλέξτε έγκυρη ώρα.'
+      );
+    }
+    if (isLocked) return alert('Limit reached.');
+    if (!auth.customerName || !auth.customerPhone) return alert('Missing details.');
+
+    const itemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+    trackCheckoutEvent('submit_order_clicked', {
+      lang,
+      payment_method: paymentMethod,
+      requested_time: requestedTime,
+      items_count: itemsCount,
+      total_dkk: Number(finalTotal.toFixed(2)),
+    });
+
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        user_id: auth.user?.id || null,
+        order_type: 'takeaway',
+        customer_name: auth.customerName,
+        customer_phone: auth.customerPhone.replace(/\s+/g, ''),
+        requested_time: requestedTime,
+        notes: orderNote,
+        items: cart.map((c) => ({
+          id: c.item.id,
+          title_da: c.item.title_da,
+          title_el: c.item.title_el,
+          quantity: c.quantity,
+          unit_price_dkk: getItemPrice(c.item),
+          selectedOptions: c.item.selectedOptions || [],
+          note: c.item.note || '',
+        })),
+        subtotal_dkk: subtotal,
+        discount_dkk: loyaltyDiscount,
+        vat_moms_dkk: vatMoms,
+        total_price: finalTotal,
+        payment_method: paymentMethod === 'card' ? 'ΚΑΡΤΑ' : 'ΜΕΤΡΗΤΑ',
+        status: 'pending',
+      };
+      const { data: orderData, error: orderError } = await supabase
+        .from('orders')
+        .insert([payload])
+        .select()
+        .single();
+      if (orderError) throw orderError;
+
+      trackCheckoutEvent('order_created', {
+        order_id: orderData.id,
+        lang,
+        payment_method: paymentMethod,
+        requested_time: requestedTime,
+        items_count: itemsCount,
+        total_dkk: Number(finalTotal.toFixed(2)),
+      });
+
+      setPlacedOrder(orderData);
+      localStorage.setItem('hellas_active_order', orderData.id);
+      await supabase.from('action_logs').insert([
+        {
+          action_type: 'TAKEAWAY_ORDER_CREATED',
+          order_id: orderData.id,
+          details: {
+            company: 'Nordic-mythos 1 ApS',
+            user: auth.user?.email || 'Guest',
+            total_dkk: finalTotal,
+          },
+        },
+      ]);
+      if (auth.user?.id) {
+        const { data: settings } = await supabase
+          .from('store_settings')
+          .select('loyalty_earn_percentage')
+          .eq('id', 1)
+          .single();
+        const earnPct = settings ? settings.loyalty_earn_percentage : 5;
+        const earnedCashback = Number((finalTotal * (earnPct / 100)).toFixed(2));
+        const { data: loyaltyData } = await supabase
+          .from('customers_loyalty')
+          .select('*')
+          .eq('user_id', auth.user.id)
+          .single();
+        const currentBalance = loyaltyData?.wallet_balance ? Number(loyaltyData.wallet_balance) : 0;
+        await supabase.from('customers_loyalty').upsert({
+          user_id: auth.user.id,
+          wallet_balance: currentBalance - loyaltyDiscount + earnedCashback,
+          total_orders: (loyaltyData?.total_orders || 0) + 1,
+          total_spent_dkk: Number(loyaltyData?.total_spent_dkk || 0) + finalTotal,
+        });
+      }
+      const newTotal = ordersPlaced + 1;
+      setOrdersPlaced(newTotal);
+      localStorage.setItem('servato_orders', newTotal.toString());
+      localStorage.setItem('servato_time', Date.now().toString());
+      clearCart();
+      setCheckoutStep('success');
+      setOrderNote('');
+    } catch (error: any) {
+      const errorMessage = error?.message || 'Unknown checkout error';
+      const errorCode = error?.code || null;
+
+      trackCheckoutEvent('order_insert_failed', {
+        error_code: errorCode || 'unknown',
+        lang,
+        payment_method: paymentMethod,
+        requested_time: requestedTime,
+        items_count: itemsCount,
+        total_dkk: Number(finalTotal.toFixed(2)),
+      });
+
+      Sentry.captureException(error instanceof Error ? error : new Error(errorMessage), {
+        tags: {
+          area: 'checkout',
+          step: 'orders_insert',
+          payment_method: paymentMethod,
+          lang,
+        },
+        extra: {
+          errorCode,
+          orderType: 'takeaway',
+          requestedTime,
+          itemsCount,
+          totalPrice: finalTotal,
+          hasUser: Boolean(auth.user?.id),
+        },
+      });
+
+      try {
+        await logCheckoutErrorAdmin({
+          step: 'orders_insert',
+          errorMessage,
+          errorCode,
+          orderType: 'takeaway',
+          itemsCount,
+          totalPrice: finalTotal,
+          userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
+        });
+      } catch (logErr) {
+        console.error('Failed to invoke logCheckoutErrorAdmin:', logErr);
+      }
+
+      alert('Σφάλμα: ' + errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCustomerPickup = async () => {
+    if (!placedOrder) return;
+    const { error } = await supabase.from('orders').update({ is_delivered: true }).eq('id', placedOrder.id);
+    if (error) alert('⚠️ Η βάση δεδομένων απέρριψε την ενημέρωση!');
+    localStorage.removeItem('hellas_active_order');
+    setPlacedOrder(null);
+    clearCart();
+    setCheckoutStep('review');
+  };
+
+  const getItemsForCategory = (cat: string) => {
+    if (cat === 'POPULAR') return menuItems.filter((i) => i.popular);
+    const target = normalizeCategoryKey(cat);
+    return menuItems.filter((i) => normalizeCategoryKey(i.category) === target);
+  };
+
+  const getItemsForDisplay = () => {
+    if (!searchQuery) return menuItems;
+    const q = searchQuery.toLowerCase();
+    return menuItems.filter(
+      (item) =>
+        (item.title_da && item.title_da.toLowerCase().includes(q)) ||
+        (item.title_en && item.title_en.toLowerCase().includes(q)) ||
+        (item.title_el && item.title_el.toLowerCase().includes(q)) ||
+        (item.desc_da && item.desc_da.toLowerCase().includes(q))
+    );
+  };
+
+  const hasRecommended = menuItems.some((p) => p.popular);
+  const rawCategories = [
+    ...new Set(menuItems.map((p) => normalizeCategoryKey(p.category)).filter(Boolean)),
+  ];
+
+  const uniqueCategories = rawCategories.sort((a, b) => {
+    const orderA = categoryMap[a]?.sort_order ?? 999;
+    const orderB = categoryMap[b]?.sort_order ?? 999;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.localeCompare(b);
+  });
+
+  const displayCategories = hasRecommended ? ['POPULAR', ...uniqueCategories] : uniqueCategories;
+  const displayedItems = getItemsForDisplay();
+
+  useEffect(() => {
+    if (displayCategories.length > 0 && !activeCategory) {
+      setActiveCategory(displayCategories[0]);
+    }
+  }, [displayCategories, activeCategory]);
+
+  useEffect(() => {
+    if (searchQuery || isLoading || displayCategories.length === 0) return;
+
+    const handleScroll = () => {
+      const headerOffset = 220;
+      let currentCat = displayCategories[0];
+
+      for (const cat of displayCategories) {
+        const el = document.getElementById(`category-${cat}`);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= headerOffset) {
+          currentCat = cat;
+        } else {
+          break;
+        }
+      }
+
+      setActiveCategory(currentCat);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [searchQuery, isLoading, displayCategories]);
+
+  const scrollToCategory = (cat: string) => {
+    setActiveCategory(cat);
     setIsCategoryDropdownOpen(false);
-    const el = document.getElementById(`landing-cat-${catKey}`);
-    if (el) {
-      const y = el.getBoundingClientRect().top + window.scrollY - 110;
+    const element = document.getElementById(`category-${normalizeCategoryKey(cat)}`);
+    if (element) {
+      const y = element.getBoundingClientRect().top + window.scrollY - 205;
       window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
     }
   };
 
-  const adjustSumQty = (itemId: string | number, delta: number, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const key = String(itemId);
-    setSumQuantities((prev) => {
-      const nextQty = Math.max(0, (prev[key] || 0) + delta);
-      const copy = { ...prev };
-      if (nextQty === 0) delete copy[key];
-      else copy[key] = nextQty;
-      return copy;
-    });
-  };
-
-  const selectedSumRows = useMemo(() => {
-    return Object.entries(sumQuantities)
-      .map(([id, qty]) => {
-        const item = menuItems.find((m) => String(m.id) === id);
-        if (!item || qty <= 0) return null;
-        return { item, qty };
-      })
-      .filter(Boolean) as Array<{ item: any; qty: number }>;
-  }, [sumQuantities, menuItems]);
-
-  const hellasSum = selectedSumRows.reduce((acc, { item, qty }) => acc + item.priceTakeaway * qty, 0);
-  const woltSum = selectedSumRows.reduce((acc, { item, qty }) => acc + item.priceDelivery * qty, 0);
-  const savingsDkk = Math.max(0, woltSum - hellasSum);
-  const savingsPct = woltSum > 0 ? Math.round((savingsDkk / woltSum) * 100) : 0;
-
-  const handleProceedToOrder = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (selectedSumRows.length === 0) return;
-    e.preventDefault();
-    try {
-      const draftCart = selectedSumRows.map(({ item, qty }) => ({
-        cartId: `landing-${item.id}`,
-        quantity: qty,
-        item: {
-          ...(item.raw || {}),
-          id: item.id,
-          title_da: item.title?.da,
-          title_en: item.title?.en,
-          title_el: item.title?.el,
-          price_takeaway: item.priceTakeaway,
-          price_delivery: item.priceDelivery,
-          final_price: item.priceTakeaway,
-          selectedOptions: [],
-          note: '',
-        },
-      }));
-      localStorage.setItem(DRAFT_CART_STORAGE_KEY, JSON.stringify(draftCart));
-    } catch {
-      // Ignore storage errors
-    }
-    window.location.href = '/order';
-  };
-
-  const activeSlideIndex =
-    validHeroSlides.length > 0 ? heroSlideIdx % validHeroSlides.length : 0;
-  const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
+  const categoryLabelText =
+    lang === 'da' ? 'Kategori' : lang === 'en' ? 'Category' : 'Κατηγορία';
 
   return (
-    <div className="min-h-screen bg-[#DDF0FB] text-[#0D2557] font-sans pb-28 md:pb-12">
-      {/* STICKY TOP NAV */}
-      <nav className="sticky top-0 z-50 bg-[#DDF0FB]/95 backdrop-blur-md border-b border-[#0D2557]/10">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 h-20 flex items-center justify-between gap-4">
-          <a href="#" className="flex items-center gap-3 shrink-0">
+    <div className="min-h-screen font-sans bg-[#0B1120] text-gray-200 selection:bg-[#38BDF8] selection:text-[#0B1120] pb-28 md:pb-12 relative overflow-x-clip">
+      {CHRISTMAS_EFFECT_ENABLED && (
+        <>
+          <style>{`
+            @keyframes hellasSnowFall {
+              0% {
+                transform: translate3d(0, -12vh, 0);
+              }
+              50% {
+                transform: translate3d(12px, 50vh, 0);
+              }
+              100% {
+                transform: translate3d(-10px, 110vh, 0);
+              }
+            }
+            .hellas-snowflake {
+              position: fixed;
+              top: -12vh;
+              border-radius: 9999px;
+              background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(186, 230, 253, 0.55) 100%);
+              box-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+              animation-name: hellasSnowFall;
+              animation-timing-function: linear;
+              animation-iteration-count: infinite;
+              will-change: transform;
+            }
+          `}</style>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+          >
+            <div className="absolute -top-28 -left-24 w-96 h-96 rounded-full bg-rose-500/10 blur-3xl" />
+            <div className="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl" />
+            <div className="absolute bottom-0 left-1/3 w-[32rem] h-72 rounded-full bg-amber-300/5 blur-3xl" />
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
+          >
+            {SNOWFLAKES.map((flake, idx) => (
+              <span
+                key={idx}
+                className="hellas-snowflake"
+                style={{
+                  left: flake.left,
+                  width: `${flake.size}px`,
+                  height: `${flake.size}px`,
+                  opacity: flake.opacity,
+                  animationDuration: flake.duration,
+                  animationDelay: flake.delay,
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      <header className="bg-[#0B1120]/85 backdrop-blur-xl p-4 flex justify-between items-center z-50 sticky top-0 border-b border-rose-400/15 shadow-sm transition-all duration-300">
+        <div className="flex items-center gap-3">
+          <Link href="/">
             <Image
               src="/logo.png"
-              alt="Hellas Aalborg"
-              width={56}
-              height={56}
-              priority
-              className="rounded-full object-contain bg-white p-0.5 shadow-sm"
+              alt="Logo"
+              width={38}
+              height={38}
+              className="object-contain cursor-pointer hover:scale-105 transition-transform"
             />
-            <span className="hidden sm:inline font-black tracking-tight text-[#0D2557] text-lg">
-              Hellas Aalborg
+          </Link>
+          {CHRISTMAS_EFFECT_ENABLED && (
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-200 border border-rose-400/30">
+              🎄 {lang === 'da' ? 'Glædelig jul' : lang === 'en' ? 'Merry Christmas' : 'Καλές γιορτές'}
             </span>
-          </a>
-
-          <div className="hidden md:flex items-center gap-7 font-bold text-sm text-[#0D2557]">
-            <a href="#menu" className="hover:text-[#1E56B0] transition-colors">
-              {t.menu}
-            </a>
-            <a href="#reviews" className="hover:text-[#1E56B0] transition-colors">
-              {t.reviewsNav}
-            </a>
-            <a href="#compare" className="hover:text-[#1E56B0] transition-colors">
-              {t.yourSum}
-            </a>
-            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#1E56B0] transition-colors">
-              {t.location}
-            </a>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center bg-white/80 rounded-full p-1 border border-[#0D2557]/15">
-              {(['da', 'en', 'el'] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-black uppercase transition-colors ${
-                    lang === code
-                      ? 'bg-[#0D2557] text-white'
-                      : 'text-[#0D2557]/70 hover:text-[#0D2557]'
-                  }`}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
-
-            <a
-              href="/order"
-              onClick={handleProceedToOrder}
-              className="hidden md:inline-flex bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold text-sm px-5 py-2.5 rounded-full transition-colors"
-            >
-              {t.orderTakeaway}
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label="Menu"
-              className="md:hidden w-10 h-10 rounded-full bg-white/80 border border-[#0D2557]/15 flex items-center justify-center font-black text-[#0D2557]"
-            >
-              {mobileMenuOpen ? '✕' : '☰'}
-            </button>
-          </div>
+          )}
         </div>
 
-        {mobileMenuOpen && (
-          <div className="md:hidden bg-[#EAF6FD] border-t border-[#0D2557]/10 px-4 py-4 flex flex-col gap-3 font-bold text-sm">
-            <a href="#menu" onClick={() => setMobileMenuOpen(false)}>
-              {t.menu}
-            </a>
-            <a href="#reviews" onClick={() => setMobileMenuOpen(false)}>
-              {t.reviewsNav}
-            </a>
-            <a href="#compare" onClick={() => setMobileMenuOpen(false)}>
-              {t.yourSum}
-            </a>
-            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)}>
-              {t.addressText}
-            </a>
-          </div>
-        )}
-      </nav>
-
-      {/* HERO (Crossfade slides χωρίς μπλε flash) */}
-      <header className="max-w-6xl mx-auto px-4 md:px-6 pt-8 pb-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6">
-            <h1 className="text-5xl sm:text-6xl font-black tracking-tight leading-[1.02] text-[#0D2557] mb-5">
-              {t.heroTitle}
-            </h1>
-            <p className="text-base sm:text-lg text-[#0D2557]/80 leading-relaxed mb-7 max-w-xl">
-              {t.heroSubtitle}{' '}
-              <a
-                href={MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline font-extrabold text-[#0D2557] hover:text-[#1E56B0]"
-              >
-                {t.addressText}
-              </a>
-              .
-            </p>
-
-            <div className="flex flex-wrap gap-3 mb-5">
-              <a
-                href="/order"
-                onClick={handleProceedToOrder}
-                className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold px-7 py-3.5 rounded-full shadow-md transition-colors"
-              >
-                {t.orderTakeaway}
-              </a>
-              <a
-                href="#menu"
-                className="bg-white hover:bg-[#F3FAFE] text-[#0D2557] border-2 border-[#0D2557] font-extrabold px-7 py-3.5 rounded-full transition-colors"
-              >
-                {t.seeMenu}
-              </a>
-            </div>
-
-            <div className="inline-flex items-center gap-2 text-sm font-bold text-[#0D2557]">
-              <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  scheduleStatus.isOpen ? 'bg-emerald-500' : 'bg-rose-600'
-                }`}
-              />
-              <span>{statusText}</span>
-            </div>
+        <div className="flex items-center gap-3 md:gap-5">
+          <div className="flex gap-1 text-lg bg-slate-800/50 p-1 rounded-full border border-white/5">
+            <button
+              onClick={() => setLang('da')}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all duration-300 ${
+                lang === 'da'
+                  ? 'bg-[#38BDF8] shadow-md'
+                  : 'opacity-50 hover:opacity-100 hover:bg-slate-700/50'
+              }`}
+            >
+              🇩🇰
+            </button>
+            <button
+              onClick={() => setLang('en')}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all duration-300 ${
+                lang === 'en'
+                  ? 'bg-[#38BDF8] shadow-md'
+                  : 'opacity-50 hover:opacity-100 hover:bg-slate-700/50'
+              }`}
+            >
+              🇬🇧
+            </button>
+            <button
+              onClick={() => setLang('el')}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all duration-300 ${
+                lang === 'el'
+                  ? 'bg-[#38BDF8] shadow-md'
+                  : 'opacity-50 hover:opacity-100 hover:bg-slate-700/50'
+              }`}
+            >
+              🇬🇷
+            </button>
           </div>
 
-          <div className="lg:col-span-6 flex justify-center">
-            <div className="relative w-full max-w-md aspect-square rounded-full bg-[#36A2E8] p-5 shadow-xl border-4 border-[#0D2557]/15 flex items-center justify-center">
-              <div className="w-full h-full rounded-full overflow-hidden border-8 border-white bg-[#1E56B0] relative">
-                {validHeroSlides.map((src, idx) => (
-                  <img
-                    key={src}
-                    src={src}
-                    alt="Hellas Aalborg"
-                    onError={() =>
-                      setBrokenSlides((prev) => ({ ...prev, [src]: true }))
-                    }
-                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-                      idx === activeSlideIndex ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-                ))}
-              </div>
-              <div className="hidden sm:flex flex-col items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-[#0D2557] shadow-lg absolute -bottom-2 -left-2 text-center p-2">
-                <span className="text-[10px] font-black uppercase text-[#1E56B0]">Tzatziki</span>
-                <span className="text-xs font-black text-[#0D2557]">Fresh</span>
-              </div>
-              <div className="hidden sm:flex flex-col items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-[#0D2557] shadow-lg absolute -top-2 -right-2 text-center p-2">
-                <span className="text-[10px] font-black uppercase text-[#1E56B0]">Fries</span>
-                <span className="text-xs font-black text-[#0D2557]">Crispy</span>
-              </div>
-            </div>
-          </div>
+          <button
+            onClick={() => {
+              auth.user ? openProfile() : openCartDrawer('auth');
+            }}
+            className="w-10 h-10 bg-slate-800/50 rounded-full flex items-center justify-center text-gray-300 border border-white/5 hover:bg-slate-700 hover:text-white transition-all duration-300"
+          >
+            <Icons.User />
+          </button>
+
+          <button
+            onClick={() => openCartDrawer()}
+            className="hidden md:flex bg-[#38BDF8] text-[#0B1120] px-5 py-2.5 rounded-full font-bold items-center gap-2 transition-all duration-300 hover:bg-sky-400 active:scale-95"
+          >
+            <Icons.Cart />{' '}
+            <span className="text-sm border-l border-[#0B1120]/20 pl-2 ml-1">
+              {cart.reduce((sum, item) => sum + item.quantity, 0)}
+            </span>
+          </button>
         </div>
       </header>
 
-      {/* FEATURED MEDALLIONS */}
-      <section className="bg-white/60 border-y border-[#0D2557]/10 py-14">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
-            <div>
-              <h2 className="text-3xl font-black text-[#0D2557]">{t.featuredTitle}</h2>
-              <p className="text-sm text-[#0D2557]/75">{t.featuredSub}</p>
+      <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 relative z-10">
+        <div className="mb-8">
+          <h1 className="text-4xl md:text-5xl font-extrabold mb-3 text-white tracking-tight pt-2">
+            <span className="relative inline-block">
+              {CHRISTMAS_EFFECT_ENABLED && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 64 48"
+                  className="pointer-events-none absolute -top-5 -left-3.5 w-10 h-8 md:w-12 md:h-9 -rotate-12 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+                >
+                  <path
+                    d="M10 34 C14 14, 34 6, 52 18 C56 21, 59 25, 61 29 L55 31 C52 25, 45 20, 36 20 C25 20, 19 27, 17 35 Z"
+                    fill="#dc2626"
+                  />
+                  <rect x="7" y="32" width="44" height="10" rx="5" fill="#f8fafc" />
+                  <circle cx="58" cy="30" r="5.5" fill="#f8fafc" />
+                </svg>
+              )}
+              H
+            </span>
+            ellas Aalborg
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-400 mb-5">
+            {effectiveStoreOpen ? (
+              <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>Open
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-red-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-red-400"></span>
+                {isHolidayClosed
+                  ? lang === 'da'
+                    ? 'Juleferie (Lukket)'
+                    : lang === 'en'
+                    ? 'Holiday Closed'
+                    : 'Διακοπές (Κλειστό)'
+                  : isScheduledOpen
+                  ? t.paused
+                  : t.closed}
+              </span>
+            )}
+
+            {!effectiveStoreOpen && !isScheduledOpen && !isHolidayClosed && <span className="text-gray-600">•</span>}
+            {!effectiveStoreOpen && !isScheduledOpen && !isHolidayClosed && <span>{t.opensAt}</span>}
+          </div>
+
+          {HOLIDAY_SHUTDOWN_CONFIG.enabled && (
+            <div className="mb-5 bg-rose-950/50 border border-rose-400/35 text-rose-100 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold leading-relaxed shadow-sm">
+              {HOLIDAY_SHUTDOWN_CONFIG.banner[lang]}
             </div>
-            <a href="#menu" className="text-sm font-black underline text-[#0D2557]">
-              {t.seeMenu} →
+          )}
+
+          {effectiveStoreOpen && isMidnightTakeawayClosed && (
+            <div className="mb-5 bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 rounded-xl text-xs font-bold leading-relaxed">
+              {lang === 'da'
+                ? '🟢 Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
+                : lang === 'en'
+                ? '🟢 We are open! After midnight (Fri/Sat night) we only take orders directly at the counter at Ved Stranden 21.'
+                : '🟢 Το κατάστημα είναι ανοιχτό! Μετά τις 00:00 (Παρ/Σαβ βράδυ) δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-300">
+            <a
+              href="https://www.findsmiley.dk/app/1579343"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1.5 bg-slate-800/50 px-4 py-2 rounded-lg border border-white/5 hover:bg-slate-700 transition-colors"
+            >
+              <Icons.Check /> {t.smiley}
             </a>
-          </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {featuredItems.map((item) => {
-              const title = item.title?.[lang] || item.title?.da || 'Hellas Dish';
-              const desc = item.desc?.[lang] || item.desc?.da || '';
-              const mainPrice = menuType === 'takeaway' ? item.priceTakeaway : item.priceDelivery;
-              const altPrice = menuType === 'takeaway' ? item.priceDelivery : item.priceTakeaway;
+            <button
+              onClick={() => setIsDetailsModalOpen(true)}
+              className="flex items-center gap-1.5 bg-slate-800/50 px-4 py-2 rounded-lg border border-white/5 hover:bg-slate-700 transition-colors"
+            >
+              <Icons.Info /> {t.details}
+            </button>
 
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSelectedItem(item)}
-                  className="text-left group flex flex-col items-center bg-white rounded-3xl p-5 border border-[#0D2557]/10 shadow-sm hover:shadow-md transition-all"
-                >
-                  <div className="w-32 h-32 rounded-full p-1.5 bg-[#46A9EC] mb-4 overflow-hidden">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-[#1E56B0]">
-                      {item.imagePath && (
-                        <img
-                          src={`${SUPABASE_IMAGE_URL}${item.imagePath}`}
-                          alt={title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                        />
-                      )}
-                    </div>
-                  </div>
-                  <h3 className="font-black text-base text-[#0D2557] text-center">{title}</h3>
-                  <p className="font-black text-sm text-[#1E56B0] mt-1">DKK {mainPrice}</p>
-                  {item.priceTakeaway !== item.priceDelivery && (
-                    <p className="text-[11px] font-bold mt-0.5 text-[#0D2557]/70">
-                      {menuType === 'takeaway' ? (
-                        <span className="line-through text-rose-600/80">Wolt: {altPrice} DKK</span>
-                      ) : (
-                        <span className="text-emerald-700">Takeaway: {altPrice} DKK</span>
-                      )}
-                    </p>
-                  )}
-                  {desc && (
-                    <p className="text-xs text-[#0D2557]/70 text-center line-clamp-2 mt-1.5">
-                      {desc}
-                    </p>
-                  )}
-                </button>
-              );
-            })}
+            {!auth.user && (
+              <button
+                onClick={() => {
+                  openCartDrawer('auth');
+                }}
+                className="flex items-center gap-1.5 bg-[#38BDF8]/10 text-[#38BDF8] px-4 py-2 rounded-lg border border-[#38BDF8]/20 hover:bg-[#38BDF8]/20 transition-colors"
+              >
+                <Icons.Gift /> {t.promoBadge}
+              </button>
+            )}
           </div>
         </div>
-      </section>
 
-      {/* QUIZ */}
-      <section id="quiz" className="py-16 bg-[#39A4EC] text-[#0D2557]">
-        <div className="max-w-5xl mx-auto px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7">
-            <h2 className="text-4xl font-black mb-6">{t.quizTitle}</h2>
-            <p className="text-xs font-black uppercase tracking-wider mb-2.5">
-              {t.quizMoodLabel}
-            </p>
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              {t.moods.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMood(m.id)}
-                  className={`py-3 px-4 rounded-full font-extrabold text-sm border-2 transition-all ${
-                    mood === m.id
-                      ? 'bg-[#0D2557] text-white border-[#0D2557]'
-                      : 'bg-[#7AC4F4] text-[#0D2557] border-[#0D2557]/30 hover:bg-white/70'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
+        <div className="mb-6 sticky top-[70px] md:top-[74px] z-40 bg-[#0B1120]/95 backdrop-blur-xl py-2.5 -mx-4 px-4 md:mx-0 md:px-0 border-b border-white/10 shadow-md transition-all">
+          <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+            <div className="relative group flex-1">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-[#38BDF8] transition-colors">
+                <Icons.Search />
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.search}
+                className="w-full bg-slate-800/70 border border-white/10 text-white rounded-xl py-2.5 pl-12 pr-4 font-medium text-sm outline-none focus:border-[#38BDF8]/60 focus:bg-slate-800 transition-all placeholder:text-gray-500"
+              />
             </div>
-            <p className="text-xs font-black uppercase tracking-wider mb-2.5">
-              {t.quizHungerLabel}
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              {t.hungers.map((h) => (
-                <button
-                  key={h.id}
-                  type="button"
-                  onClick={() => setHunger(h.id)}
-                  className={`py-3 px-4 rounded-full font-extrabold text-sm border-2 transition-all ${
-                    hunger === h.id
-                      ? 'bg-[#0D2557] text-white border-[#0D2557]'
-                      : 'bg-[#7AC4F4] text-[#0D2557] border-[#0D2557]/30 hover:bg-white/70'
-                  }`}
-                >
-                  {h.label}
-                </button>
-              ))}
-            </div>
-          </div>
 
-          <div className="lg:col-span-5">
-            <div className="bg-white rounded-3xl p-6 shadow-xl border border-[#0D2557]/10">
-              {quizMatch && (
-                <>
-                  <div className="w-44 h-44 mx-auto rounded-full overflow-hidden border-4 border-[#39A4EC] mb-4 bg-[#1E56B0]">
-                    {quizMatch.imagePath && (
-                      <img
-                        src={`${SUPABASE_IMAGE_URL}${quizMatch.imagePath}`}
-                        alt={quizMatch.title?.[lang] || quizMatch.title?.da}
-                        className="w-full h-full object-cover"
-                      />
-                    )}
-                  </div>
-                  <h3 className="text-2xl font-black text-center text-[#0D2557]">
-                    {quizMatch.title?.[lang] || quizMatch.title?.da}
-                  </h3>
-                  <p className="text-sm text-center text-[#0D2557]/75 mt-1 mb-4">
-                    {quizMatch.desc?.[lang] || quizMatch.desc?.da}
-                  </p>
-                  <div className="flex items-center justify-between bg-[#EEF8FE] rounded-2xl px-4 py-3 mb-4">
-                    <span className="text-xs font-black uppercase text-[#1E56B0]">
-                      {t.takeawayLabel}
+            {!searchQuery && !isLoading && displayCategories.length > 0 && (
+              <div className="relative shrink-0 sm:min-w-[230px]">
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryDropdownOpen((prev) => !prev)}
+                  className="w-full bg-slate-800 hover:bg-slate-700/90 border border-[#38BDF8]/30 text-white rounded-xl px-4 py-2.5 text-sm font-bold flex items-center justify-between gap-3 transition-all"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-[#38BDF8] shrink-0" />
+                    <span className="text-[11px] uppercase tracking-wider text-gray-400 shrink-0">
+                      {categoryLabelText}:
                     </span>
-                    <div className="text-right">
-                      <span className="text-xl font-black text-[#0D2557]">
-                        DKK {quizMatch.priceTakeaway}
-                      </span>
-                      {quizMatch.priceDelivery !== quizMatch.priceTakeaway && (
-                        <span className="block text-[11px] font-bold text-rose-600/80 line-through">
-                          Wolt: {quizMatch.priceDelivery} DKK
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
-              <div className="flex gap-2">
-                {quizMatch && (
-                  <button
-                    type="button"
-                    onClick={(e) => adjustSumQty(quizMatch.id, 1, e)}
-                    className="px-4 py-3.5 rounded-full border-2 border-[#0D2557] text-[#0D2557] font-extrabold text-sm hover:bg-[#EEF8FE] transition-colors shrink-0"
+                    <span className="text-[#38BDF8] truncate">
+                      {translateCategory(activeCategory || displayCategories[0], lang, categoryMap)}
+                    </span>
+                  </span>
+                  <span
+                    className={`text-xs text-gray-300 transition-transform duration-200 ${
+                      isCategoryDropdownOpen ? 'rotate-180' : ''
+                    }`}
                   >
-                    {t.addToSum}
-                  </button>
+                    ▼
+                  </span>
+                </button>
+
+                {isCategoryDropdownOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setIsCategoryDropdownOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-full sm:w-64 max-h-72 overflow-y-auto rounded-xl bg-[#0F172A] border border-white/15 shadow-2xl py-1.5 z-50">
+                      {displayCategories.map((cat) => {
+                        const isCurrent = (activeCategory || displayCategories[0]) === cat;
+                        const count = getItemsForCategory(cat).length;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => scrollToCategory(cat)}
+                            className={`w-full px-4 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                              isCurrent
+                                ? 'bg-[#38BDF8]/15 text-[#38BDF8] font-extrabold'
+                                : 'text-gray-200 hover:bg-slate-800 font-semibold'
+                            }`}
+                          >
+                            <span className="truncate">
+                              {translateCategory(cat, lang, categoryMap)}
+                            </span>
+                            <span className="text-xs text-gray-400 shrink-0">
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
-                <a
-                  href="/order"
-                  onClick={handleProceedToOrder}
-                  className="flex-1 text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-3.5 rounded-full transition-colors"
-                >
-                  {t.orderTakeaway}
-                </a>
               </div>
-            </div>
+            )}
           </div>
         </div>
-      </section>
 
-      {/* YOUR SUM */}
-      <section id="compare" className="py-14 bg-[#DDF0FB]">
-        <div className="max-w-2xl mx-auto px-4 md:px-6">
-          <p className="text-sm text-[#0D2557]/80 text-center mb-6">{t.compareNote}</p>
-          <div className="bg-[#BEE3F8] rounded-3xl p-6 md:p-8 border border-[#0D2557]/15 shadow-md">
-            <div className="flex items-center justify-between gap-3 mb-5">
-              <div className="flex items-center gap-3">
-                <Image
-                  src="/logo.png"
-                  alt="Hellas"
-                  width={44}
-                  height={44}
-                  className="rounded-full bg-white p-0.5"
-                />
-                <h3 className="text-2xl font-black text-[#0D2557]">{t.yourSum}</h3>
-              </div>
-              {selectedSumRows.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSumQuantities({})}
-                  className="text-xs font-extrabold underline text-[#0D2557]"
-                >
-                  {t.resetSum}
-                </button>
-              )}
+        <div>
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center my-24 opacity-60">
+              <div className="w-10 h-10 border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin mb-4"></div>
+              <p className="font-bold text-gray-400 text-sm tracking-wide">Loading Menu...</p>
             </div>
+          ) : searchQuery ? (
+            <div className="flex flex-col gap-4">
+              <h3 className="font-bold text-lg text-white mb-2">Search Results</h3>
+              {displayedItems.length === 0 ? (
+                <p className="text-gray-500 text-sm">No items found.</p>
+              ) : null}
+              {displayedItems.map((item) => {
+                const isAvailable = item.is_available !== false;
 
-            <div className="space-y-3 border-b border-dashed border-[#0D2557]/30 pb-5 mb-5">
-              {selectedSumRows.length === 0 ? (
-                <p className="text-sm font-medium text-[#0D2557]/75 py-3">{t.emptySum}</p>
-              ) : (
-                selectedSumRows.map(({ item, qty }) => (
+                return (
                   <div
                     key={item.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/60 rounded-2xl px-3.5 py-3"
+                    onClick={() => isAvailable && handleProductClick(item)}
+                    className={`group backdrop-blur-md p-4 rounded-2xl flex justify-between gap-4 border border-white/5 transition-all relative ${
+                      !isAvailable
+                        ? 'opacity-60 grayscale pointer-events-none bg-slate-900/50'
+                        : 'bg-slate-800/30 hover:bg-slate-800/50 hover:border-white/10 cursor-pointer'
+                    }`}
                   >
-                    <span className="font-bold text-sm sm:text-base text-[#0D2557]">
-                      {item.title?.[lang] || item.title?.da}
-                    </span>
-                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                      <div className="inline-flex items-center bg-white rounded-full border border-[#0D2557]/20">
-                        <button
-                          type="button"
-                          onClick={() => adjustSumQty(item.id, -1)}
-                          className="w-8 h-8 font-black text-[#0D2557]"
-                        >
-                          −
-                        </button>
-                        <span className="px-2.5 text-sm font-black">{qty}</span>
-                        <button
-                          type="button"
-                          onClick={() => adjustSumQty(item.id, 1)}
-                          className="w-8 h-8 font-black text-[#0D2557]"
-                        >
-                          +
-                        </button>
+                    {!isAvailable && (
+                      <div className="absolute top-3 right-3 bg-red-600 text-white text-[10px] font-black uppercase px-3 py-1.5 rounded-md z-10 shadow-lg transform rotate-3 border border-red-800">
+                        SOLD OUT
                       </div>
-                      <span className="font-black text-sm sm:text-base min-w-[76px] text-right">
-                        DKK {item.priceTakeaway * qty}
+                    )}
+
+                    <div className="flex-1 flex flex-col justify-center py-1">
+                      <h3 className="font-bold text-base text-white mb-1.5 leading-tight">
+                        {item[`title_${lang}`] || item.name}
+                      </h3>
+                      <p className="text-sm text-gray-400 line-clamp-2 mb-3 leading-relaxed">
+                        {item[`desc_${lang}`] || ''}
+                      </p>
+                      <span className="font-bold text-[#38BDF8] text-[15px]">
+                        {getItemPrice(item)} DKK
                       </span>
                     </div>
-                  </div>
-                ))
-              )}
-            </div>
 
-            <div className="flex items-baseline justify-between mb-1">
-              <span className="font-black text-sm text-[#0D2557]">{t.atHellas}</span>
-              <span className="text-3xl font-black text-[#0D2557]">DKK {hellasSum}</span>
-            </div>
-            <div className="flex justify-between text-sm text-[#0D2557]/75 mb-4">
-              <span>{t.sameOnWolt}</span>
-              <span className="line-through">DKK {woltSum}</span>
-            </div>
-
-            {savingsDkk > 0 && (
-              <div className="bg-emerald-600 text-white rounded-2xl px-4 py-3 mb-4 flex items-center justify-between">
-                <span className="text-sm font-black">
-                  {t.savePrefix} DKK {savingsDkk} {t.saveSuffix}
-                </span>
-                {savingsPct > 0 && (
-                  <span className="text-xs font-black bg-white/20 px-2.5 py-1 rounded-full">
-                    -{savingsPct}%
-                  </span>
-                )}
-              </div>
-            )}
-
-            <a
-              href="/order"
-              onClick={handleProceedToOrder}
-              className="block w-full text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-4 rounded-2xl transition-colors"
-            >
-              {t.goToOrder}
-            </a>
-            <p className="text-xs text-center text-[#0D2557]/70 mt-2.5">{t.pickOnOrder}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* NIGHT HOURS & LIVE SCHEDULE */}
-      <section className="py-14 bg-[#B8E0F7] border-y border-[#0D2557]/10">
-        <div className="max-w-4xl mx-auto px-4 md:px-6">
-          <h2 className="text-4xl font-black text-[#0D2557] mb-3">{t.nightTitle}</h2>
-          <p className="text-base text-[#0D2557]/80 mb-5">{t.nightSub}</p>
-
-          <div className="bg-white rounded-2xl px-5 py-4 font-bold text-sm text-[#0D2557] mb-6 border border-[#0D2557]/10">
-            {t.holidayBanner}
-          </div>
-
-          <a
-            href={MAPS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex bg-[#0D2557] text-white font-extrabold px-6 py-3 rounded-full mb-8"
-          >
-            {t.findUs}
-          </a>
-
-          <div className="space-y-3">
-            {Array.from({ length: 7 }, (_, idx) => idx + 1).map((dayNum) => {
-              const row = storeHours.find((d) => Number(d.day_of_week) === dayNum);
-              const isClosed = row ? Boolean(row.is_closed) : false;
-              const hoursLabel = isClosed
-                ? t.closedDay
-                : row
-                ? `${String(row.open_time).slice(0, 5)}–${String(row.close_time).slice(0, 5)}`
-                : dayNum === 5 || dayNum === 6
-                ? '17:00–05:00'
-                : dayNum === 7
-                ? '17:00–22:00'
-                : '16:00–22:00';
-              const isLate = dayNum === 5 || dayNum === 6;
-
-              return (
-                <div
-                  key={dayNum}
-                  className="grid grid-cols-12 items-center gap-3 text-sm font-bold"
-                >
-                  <span className="col-span-4 sm:col-span-3 text-[#0D2557]">
-                    {t.days[dayNum - 1]}
-                  </span>
-                  <div className="col-span-4 sm:col-span-6 h-3 rounded-full bg-white/80 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${
-                        isClosed ? 'w-0' : isLate ? 'w-full bg-[#0D2557]' : 'w-3/5 bg-[#1E56B0]'
-                      }`}
-                    />
-                  </div>
-                  <span className="col-span-4 sm:col-span-3 text-right text-[#0D2557]">
-                    {hoursLabel}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* OPA BANNER */}
-      <section className="py-12 bg-[#36A2E8] text-white">
-        <div className="max-w-5xl mx-auto px-4 md:px-6 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div>
-            <div className="text-7xl sm:text-8xl font-black tracking-tight text-[#0D2557] leading-none">
-              Opa
-            </div>
-            <p className="text-lg font-bold text-[#0D2557] mt-2">
-              {t.opaTagline} {statusText}
-            </p>
-          </div>
-          <a
-            href="/order"
-            onClick={handleProceedToOrder}
-            className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold px-8 py-4 rounded-full shadow-lg transition-colors"
-          >
-            {t.orderTakeaway}
-          </a>
-        </div>
-      </section>
-
-      {/* FULL REACTIVE MENU */}
-      <section id="menu" className="py-16 max-w-6xl mx-auto px-4 md:px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-          <div>
-            <h2 className="text-4xl font-black text-[#0D2557]">{t.menuTitle}</h2>
-            <p className="text-sm text-[#0D2557]/75 mt-1">{t.menuDesc}</p>
-          </div>
-
-          <div className="inline-flex bg-white p-1 rounded-full border border-[#0D2557]/15 self-start">
-            <button
-              type="button"
-              onClick={() => setMenuType('takeaway')}
-              className={`px-5 py-2 rounded-full text-sm font-extrabold transition-colors ${
-                menuType === 'takeaway' ? 'bg-[#0D2557] text-white' : 'text-[#0D2557]'
-              }`}
-            >
-              {t.tabTakeaway}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMenuType('wolt')}
-              className={`px-5 py-2 rounded-full text-sm font-extrabold transition-colors ${
-                menuType === 'wolt' ? 'bg-[#009de0] text-white' : 'text-[#0D2557]'
-              }`}
-            >
-              {t.tabDelivery}
-            </button>
-          </div>
-        </div>
-
-        {!isLoading && groupedCategories.length > 0 && (
-          <div className="sticky top-20 z-30 bg-[#DDF0FB]/95 backdrop-blur-md py-3 mb-8 border-b border-[#0D2557]/10">
-            <div className="relative max-w-xs">
-              <button
-                type="button"
-                onClick={() => setIsCategoryDropdownOpen((p) => !p)}
-                className="w-full bg-white border border-[#0D2557]/20 rounded-xl px-4 py-2.5 text-sm font-extrabold text-[#0D2557] flex items-center justify-between"
-              >
-                <span className="truncate">
-                  {t.categoryLabel}: {translateCategory(currentActiveKey, lang, categoryMap)}
-                </span>
-                <span>▼</span>
-              </button>
-              {isCategoryDropdownOpen && (
-                <div className="absolute left-0 mt-2 w-full max-h-64 overflow-y-auto rounded-xl bg-white border border-[#0D2557]/15 shadow-xl py-1 z-40">
-                  {groupedCategories.map((g) => (
-                    <button
-                      key={g.key}
-                      type="button"
-                      onClick={() => scrollToCategory(g.key)}
-                      className="w-full px-4 py-2 text-left text-sm font-bold text-[#0D2557] hover:bg-[#EEF8FE] flex justify-between"
-                    >
-                      <span>{g.label}</span>
-                      <span className="text-xs opacity-60">{g.items.length}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {isLoading ? (
-          <div className="py-16 text-center font-extrabold text-[#0D2557]">Loading menu...</div>
-        ) : (
-          <div className="space-y-10">
-            {groupedCategories.map((group) => (
-              <div key={group.key} id={`landing-cat-${group.key}`} className="scroll-mt-32">
-                <h3 className="text-2xl font-black text-[#0D2557] border-b border-[#0D2557]/15 pb-2 mb-4">
-                  {group.label}
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {group.items.map((item) => {
-                    const title = item.title?.[lang] || item.title?.da;
-                    const desc = item.desc?.[lang] || item.desc?.da;
-                    const price = menuType === 'takeaway' ? item.priceTakeaway : item.priceDelivery;
-                    const altPrice = menuType === 'takeaway' ? item.priceDelivery : item.priceTakeaway;
-                    const qty = sumQuantities[String(item.id)] || 0;
-
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => item.isAvailable && setSelectedItem(item)}
-                        className={`text-left bg-white rounded-2xl p-4 border border-[#0D2557]/10 flex items-start justify-between gap-4 transition-colors ${
-                          item.isAvailable
-                            ? 'cursor-pointer hover:bg-[#F7FCFF]'
-                            : 'opacity-60 grayscale'
+                    <div className="relative w-28 h-28 shrink-0 rounded-xl bg-slate-800/50">
+                      {item.image_path ? (
+                        <img
+                          src={`${supabaseImageUrl}${item.image_path}`}
+                          alt="Food"
+                          className="w-full h-full object-cover rounded-xl"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-600">
+                          <Icons.Search />
+                        </div>
+                      )}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (isAvailable) handleProductClick(item, e);
+                        }}
+                        className={`absolute -bottom-2 -right-2 w-10 h-10 rounded-full flex items-center justify-center shadow-lg border-4 border-[#0F172A] transition-transform ${
+                          !isAvailable
+                            ? 'bg-gray-700 text-gray-500'
+                            : 'bg-[#38BDF8] text-[#0B1120] active:scale-95 hover:bg-sky-400'
                         }`}
                       >
-                        <div className="flex items-start gap-3 min-w-0">
-                          {item.imagePath && (
-                            <img
-                              src={`${SUPABASE_IMAGE_URL}${item.imagePath}`}
-                              alt={title}
-                              className="w-16 h-16 rounded-full object-cover border-2 border-[#39A4EC] shrink-0"
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap gap-1.5 mb-1">
-                              {!item.isAvailable && (
-                                <span className="text-[10px] font-black uppercase bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
-                                  SOLD OUT
-                                </span>
-                              )}
-                              {item.popular && (
-                                <span className="text-[10px] font-black uppercase bg-[#DDF0FB] text-[#0D2557] px-2 py-0.5 rounded-full">
-                                  {t.popular}
-                                </span>
-                              )}
-                              {item.vegetarian && (
-                                <span className="text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                                  {t.veg}
-                                </span>
-                              )}
-                            </div>
-                            <h4 className="font-black text-base text-[#0D2557]">{title}</h4>
-                            {desc && (
-                              <p className="text-xs text-[#0D2557]/70 line-clamp-2 mt-0.5">
-                                {desc}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col items-end gap-2 shrink-0">
-                          <div className="text-right">
-                            <div className="font-black text-base text-[#0D2557]">DKK {price}</div>
-                            <div className="text-[10px] font-bold uppercase text-[#1E56B0]">
-                              {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
-                            </div>
-                            {item.priceTakeaway !== item.priceDelivery && (
-                              <div className="text-[10px] font-bold mt-0.5">
-                                {menuType === 'takeaway' ? (
-                                  <span className="line-through text-rose-600/80">
-                                    Wolt: {altPrice} DKK
-                                  </span>
-                                ) : (
-                                  <span className="text-emerald-700">
-                                    Takeaway: {altPrice} DKK
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-
-                          {item.isAvailable &&
-                            (qty === 0 ? (
-                              <button
-                                type="button"
-                                onClick={(e) => adjustSumQty(item.id, 1, e)}
-                                className="bg-[#DDF0FB] hover:bg-[#BEE3F8] text-[#0D2557] border border-[#0D2557]/20 text-[11px] font-black px-3 py-1 rounded-full"
-                              >
-                                {t.addToSum}
-                              </button>
-                            ) : (
-                              <div
-                                onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center bg-[#0D2557] text-white rounded-full text-xs font-black"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={(e) => adjustSumQty(item.id, -1, e)}
-                                  className="w-7 h-7"
-                                >
-                                  −
-                                </button>
-                                <span className="px-2">{qty}</span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => adjustSumQty(item.id, 1, e)}
-                                  className="w-7 h-7"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <p className="text-xs text-center text-[#0D2557]/70 mt-10">{t.allergies}</p>
-      </section>
-
-      {/* GOOGLE REVIEWS */}
-      <section id="reviews" className="py-14 bg-white border-y border-[#0D2557]/10">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <h2 className="text-3xl font-black text-[#0D2557]">{t.reviewsTitle}</h2>
-              <p className="text-sm text-[#0D2557]/75 mt-1">
-                {googleRating ? `★ ${googleRating.toFixed(1)}` : '★ Google'}
-                {googleReviewCount ? ` (${googleReviewCount})` : ''} — {t.reviewsSub}
-              </p>
-            </div>
-            <a
-              href={GOOGLE_REVIEW_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold text-sm px-5 py-3 rounded-full self-start sm:self-auto"
-            >
-              {t.writeReview}
-            </a>
-          </div>
-
-          {googleReviews.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {googleReviews.map((rev, i) => (
-                <div
-                  key={`${rev.author}-${i}`}
-                  className="bg-[#EEF8FE] border border-[#0D2557]/10 rounded-3xl p-5"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-black text-sm text-[#0D2557]">{rev.author}</span>
-                    <span className="text-amber-500 font-black text-sm">
-                      {'★'.repeat(Math.max(1, Math.min(5, Math.round(rev.rating || 5))))}
-                    </span>
+                        <Icons.Plus />
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-sm text-[#0D2557]/85 leading-relaxed">{rev.text}</p>
-                  {rev.relativeTime && (
-                    <p className="text-xs text-[#0D2557]/60 mt-3">{rev.relativeTime}</p>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-[#EEF8FE] border border-[#0D2557]/10 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p className="text-sm font-bold text-[#0D2557]/85">{t.reviewsSub}</p>
-              <a
-                href={GOOGLE_REVIEW_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline font-extrabold text-sm text-[#1E56B0]"
-              >
-                Google Maps →
-              </a>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* STORY & CATERING */}
-      <section className="py-14 bg-[#39A4EC] text-white">
-        <div className="max-w-4xl mx-auto px-4 md:px-6 space-y-8">
-          <div className="bg-white/15 rounded-3xl p-7 backdrop-blur-sm">
-            <h2 className="text-3xl font-black text-[#0D2557] mb-3">{t.storyTitle}</h2>
-            <p className="text-base text-[#0D2557]/90 leading-relaxed mb-5">{t.storyDesc}</p>
-            <a
-              href="#menu"
-              className="inline-flex bg-[#0D2557] text-white font-extrabold px-6 py-3 rounded-full text-sm"
-            >
-              {t.moreAboutFood}
-            </a>
-          </div>
-
-          <div className="bg-[#0D2557] rounded-3xl p-7 text-white">
-            <h2 className="text-3xl font-black mb-3">{t.cateringTitle}</h2>
-            <p className="text-sm text-white/80 mb-6">{t.cateringDesc}</p>
-            <div className="flex flex-wrap gap-3">
-              <a
-                href="tel:+4542177754"
-                className="bg-white text-[#0D2557] font-extrabold px-6 py-3 rounded-full text-sm"
-              >
-                {t.getQuote}
-              </a>
-              <a
-                href="tel:+4542177754"
-                className="border border-white/40 text-white font-extrabold px-6 py-3 rounded-full text-sm"
-              >
-                {t.callStore}
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="py-14 bg-white">
-        <div className="max-w-4xl mx-auto px-4 md:px-6">
-          <h2 className="text-3xl font-black text-[#0D2557] mb-6">{t.faqTitle}</h2>
-          <div className="divide-y divide-[#0D2557]/15 border-y border-[#0D2557]/15">
-            {t.faqs.map((faq, idx) => {
-              const open = openFaqIdx === idx;
-              return (
-                <div key={faq.q} className="py-4">
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIdx(open ? null : idx)}
-                    className="w-full flex items-center justify-between text-left font-black text-lg text-[#0D2557]"
-                  >
-                    <span>{faq.q}</span>
-                    <span className="text-2xl leading-none">{open ? '−' : '+'}</span>
-                  </button>
-                  {open && (
-                    <p className="text-sm text-[#0D2557]/80 mt-2 pr-8 leading-relaxed">{faq.a}</p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer id="location" className="bg-[#0B2252] text-white pt-14 pb-28 md:pb-12">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-10">
-          <div>
-            <Image
-              src="/logo.png"
-              alt="Hellas Aalborg"
-              width={72}
-              height={72}
-              className="rounded-full bg-white p-1 mb-4"
-            />
-            <h3 className="font-black text-lg mb-2">{t.findUs}</h3>
-            <a
-              href={MAPS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline text-sm text-white/90 hover:text-[#7AC4F4] block mb-3"
-            >
-              {t.addressText}
-            </a>
-            <a
-              href={MAPS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline text-sm font-bold text-[#7AC4F4] block mb-3"
-            >
-              {t.showOnMap}
-            </a>
-            <a href="tel:+4542177754" className="underline text-sm block mb-2">
-              42 17 77 54
-            </a>
-            <div className="flex gap-4 text-sm underline text-white/80">
-              <a
-                href="https://www.instagram.com/hellas.aalborg"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Instagram
-              </a>
-              <a
-                href="https://www.facebook.com/share/1DavUyGFrp/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Facebook
-              </a>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-black text-lg mb-3">{t.openHeading}</h3>
-            <ul className="space-y-2 text-sm text-white/85">
-              {Array.from({ length: 7 }, (_, idx) => idx + 1).map((dayNum) => {
-                const row = storeHours.find((d) => Number(d.day_of_week) === dayNum);
-                const isClosed = row ? Boolean(row.is_closed) : false;
-                const label = isClosed
-                  ? t.closedDay
-                  : row
-                  ? `${String(row.open_time).slice(0, 5)}–${String(row.close_time).slice(0, 5)}`
-                  : dayNum === 5 || dayNum === 6
-                  ? '17:00–05:00'
-                  : dayNum === 7
-                  ? '17:00–22:00'
-                  : '16:00–22:00';
-                return (
-                  <li key={dayNum} className="flex justify-between gap-4">
-                    <span>{t.days[dayNum - 1]}</span>
-                    <span className={isClosed ? 'text-rose-300 font-bold' : 'font-bold'}>
-                      {label}
-                    </span>
-                  </li>
                 );
               })}
-            </ul>
-          </div>
 
-          <div>
-            <h3 className="font-black text-lg mb-3">{t.foodHeading}</h3>
-            <ul className="space-y-2 text-sm text-white/85">
-              <li>
-                <a href="/order" onClick={handleProceedToOrder} className="underline">
-                  {t.orderTakeaway}
-                </a>
-              </li>
-              <li>
-                <a href="#menu" className="underline">
-                  {t.menuLink}
-                </a>
-              </li>
-              <li>
-                <a href="#reviews" className="underline">
-                  {t.reviewsNav}
-                </a>
-              </li>
-              <li>
-                <a href="#compare" className="underline">
-                  {t.yourSum}
-                </a>
-              </li>
-              <li>
-                <a href={WOLT_URL} target="_blank" rel="noopener noreferrer" className="underline">
-                  {t.orderWolt}
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="max-w-6xl mx-auto px-4 md:px-6 mt-10 pt-6 border-t border-white/15 flex flex-col sm:flex-row justify-between gap-2 text-xs text-white/60">
-          <span>© {new Date().getFullYear()} Nordic-mythos 1 ApS · CVR: 46414373</span>
-          <span>Hellas Aalborg</span>
-        </div>
-      </footer>
-
-      {/* STICKY MOBILE BAR */}
-      <div className="md:hidden fixed bottom-3 left-3 right-3 z-40 bg-[#0D2557] rounded-full p-2 shadow-2xl flex items-center gap-2 border border-white/15">
-        <a
-          href="/order"
-          onClick={handleProceedToOrder}
-          className="relative flex-1 bg-white text-[#0D2557] font-black text-sm py-3 px-4 rounded-full text-center"
-        >
-          <span className="hidden xs:inline mr-1">[{t.badgeLine1}]</span>
-          {t.orderTakeaway}
-          {selectedSumRows.length > 0 && (
-            <span className="ml-2 inline-flex items-center justify-center bg-[#0D2557] text-white text-[11px] px-2 py-0.5 rounded-full">
-              {selectedSumRows.reduce((s, r) => s + r.qty, 0)}
-            </span>
-          )}
-        </a>
-        <a
-          href="tel:+4542177754"
-          aria-label="Call store"
-          className="w-11 h-11 rounded-full bg-[#36A2E8] text-white flex items-center justify-center font-black shrink-0"
-        >
-          ☎
-        </a>
-        <a
-          href={MAPS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Map"
-          className="w-11 h-11 rounded-full bg-[#36A2E8] text-white flex items-center justify-center font-black shrink-0"
-        >
-          ⌖
-        </a>
-      </div>
-
-      {/* ITEM MODAL */}
-      {selectedItem && (
-        <div
-          className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setSelectedItem(null)}
-        >
-          <div
-            className="bg-white text-[#0D2557] rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {selectedItem.imagePath && (
-              <div className="h-56 bg-[#0D2557] relative">
-                <img
-                  src={`${SUPABASE_IMAGE_URL}${selectedItem.imagePath}`}
-                  alt={selectedItem.title?.[lang] || selectedItem.title?.da}
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSelectedItem(null)}
-                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white font-black"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-            <div className="p-6">
-              <div className="text-xs font-black uppercase text-[#1E56B0] mb-1">
-                {translateCategory(selectedItem.category, lang, categoryMap)}
-              </div>
-              <h3 className="text-2xl font-black mb-2">
-                {selectedItem.title?.[lang] || selectedItem.title?.da}
-              </h3>
-              <p className="text-sm text-[#0D2557]/80 mb-5">
-                {selectedItem.desc?.[lang] || selectedItem.desc?.da}
-              </p>
-              <div className="flex items-center justify-between border-t border-[#0D2557]/10 pt-4 gap-3">
-                <div>
-                  <div className="text-[11px] font-black uppercase text-[#0D2557]/60">
-                    {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
-                  </div>
-                  <div className="text-2xl font-black text-[#0D2557]">
-                    DKK{' '}
-                    {menuType === 'takeaway'
-                      ? selectedItem.priceTakeaway
-                      : selectedItem.priceDelivery}
-                  </div>
-                  {selectedItem.priceTakeaway !== selectedItem.priceDelivery && (
-                    <div className="text-xs font-bold mt-0.5">
-                      {menuType === 'takeaway' ? (
-                        <span className="line-through text-rose-600/80">
-                          Wolt: {selectedItem.priceDelivery} DKK
-                        </span>
-                      ) : (
-                        <span className="text-emerald-700">
-                          Takeaway: {selectedItem.priceTakeaway} DKK
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => adjustSumQty(selectedItem.id, 1, e)}
-                    className="border-2 border-[#0D2557] text-[#0D2557] font-extrabold px-4 py-3 rounded-full text-sm"
-                  >
-                    {t.addToSum}
-                  </button>
-                  <a
-                    href={menuType === 'wolt' ? WOLT_URL : '/order'}
-                    target={menuType === 'wolt' ? '_blank' : undefined}
-                    rel={menuType === 'wolt' ? 'noopener noreferrer' : undefined}
-                    onClick={menuType === 'wolt' ? undefined : handleProceedToOrder}
-                    className="bg-[#0D2557] text-white font-extrabold px-5 py-3 rounded-full text-sm"
-                  >
-                    {menuType === 'wolt' ? t.orderWolt : t.orderTakeaway}
-                  </a>
-                </div>
+              <div className="text-center mt-8">
+                <p className="text-gray-400 text-sm font-medium inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full">
+                  <span className="text-[#38BDF8]">ℹ️</span> {ALLERGY_TEXT[lang]}
+                </p>
               </div>
             </div>
+          ) : (
+            <div className="flex flex-col gap-10">
+              {displayCategories.map((cat) => {
+                const items = getItemsForCategory(cat);
+                if (items.length === 0) return null;
+
+                return (
+                  <div key={cat} id={`category-${cat}`} className="scroll-mt-44">
+                    <h3 className="text-2xl font-bold text-white mb-5 tracking-tight">
+                      {translateCategory(cat, lang, categoryMap)}
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {items.map((item) => {
+                        const isAvailable = item.is_available !== false;
+
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => isAvailable && handleProductClick(item)}
+                            className={`group backdrop-blur-md p-4 rounded-2xl flex justify-between gap-4 border border-white/5 transition-all relative ${
+                              !isAvailable
+                                ? 'opacity-60 grayscale pointer-events-none bg-slate-900/50'
+                                : 'bg-slate-800/30 hover:bg-slate-800/50 hover:border-white/10 cursor-pointer'
+                            }`}
+                          >
+                            {!isAvailable && (
+                              <div className="absolute top-3 right-3 bg-red-600 text-white text-[10px] font-black uppercase px-3 py-1.5 rounded-md z-10 shadow-lg transform rotate-3 border border-red-800">
+                                SOLD OUT
+                              </div>
+                            )}
+
+                            <div className="flex-1 flex flex-col justify-center py-1">
+                              <h3 className="font-bold text-base text-white mb-1.5 leading-tight">
+                                {item[`title_${lang}`] || item.name}
+                              </h3>
+                              <p className="text-sm text-gray-400 line-clamp-2 mb-3 leading-relaxed">
+                                {item[`desc_${lang}`] || ''}
+                              </p>
+                              <span className="font-bold text-[#38BDF8] text-[15px]">
+                                {getItemPrice(item)} DKK
+                              </span>
+                            </div>
+
+                            <div className="relative w-28 h-28 shrink-0 rounded-xl bg-slate-800/50">
+                              {item.image_path ? (
+                                <img
+                                  src={`${supabaseImageUrl}${item.image_path}`}
+                                  alt="Food"
+                                  className="w-full h-full object-cover rounded-xl"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-gray-600">
+                                  <Icons.Search />
+                                </div>
+                              )}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isAvailable) handleProductClick(item, e);
+                                }}
+                                className={`absolute -bottom-2 -right-2 w-10 h-10 rounded-full flex items-center justify-center shadow-lg border-4 border-[#0F172A] transition-transform ${
+                                  !isAvailable
+                                    ? 'bg-gray-700 text-gray-500'
+                                    : 'bg-[#38BDF8] text-[#0B1120] active:scale-95 hover:bg-sky-400'
+                                }`}
+                              >
+                                <Icons.Plus />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="text-center mt-4">
+                <p className="text-gray-400 text-sm font-medium inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full">
+                  <span className="text-[#38BDF8]">ℹ️</span> {ALLERGY_TEXT[lang]}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {cart.length > 0 && !isCartOpen && (
+        <div className="fixed bottom-6 left-4 right-4 z-40 md:hidden animate-fade-in-up">
+          <button
+            onClick={() => openCartDrawer()}
+            className="w-full bg-[#38BDF8] text-[#0B1120] py-4 rounded-2xl font-bold uppercase tracking-wide shadow-xl flex justify-between items-center px-5 transition-transform active:scale-95"
+          >
+            <span className="bg-[#0B1120] text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">
+              {cart.reduce((sum, item) => sum + item.quantity, 0)}
+            </span>
+            <span className="text-sm">{t.viewOrder}</span>
+            <span className="text-sm">{finalTotal.toFixed(2)} kr.</span>
+          </button>
+        </div>
+      )}
+
+      <RestaurantInfoModal
+        isOpen={isDetailsModalOpen}
+        onClose={() => setIsDetailsModalOpen(false)}
+        lang={lang}
+        t={t}
+        storeSchedule={storeSchedule}
+      />
+
+      {activeProduct && (
+        <ProductModal
+          activeProduct={activeProduct}
+          lang={lang}
+          closeModal={() => {
+            setActiveProduct(null);
+            setEditingCartItem(null);
+          }}
+          addToCart={addToCart}
+          editCartItem={editCartItem}
+          editingCartItem={editingCartItem}
+          supabaseImageUrl={supabaseImageUrl}
+        />
+      )}
+
+      <CheckoutSidebar
+        isCartOpen={isCartOpen}
+        setIsCartOpen={setIsCartOpen}
+        checkoutStep={checkoutStep}
+        setCheckoutStep={setCheckoutStep}
+        lang={lang}
+        ui={ui}
+        t={t}
+        auth={auth}
+        cart={cart}
+        updateQuantity={updateQuantity}
+        removeFromCart={removeFromCart}
+        addToCart={addToCart}
+        setActiveProduct={setActiveProduct}
+        getItemPrice={getItemPrice}
+        subtotal={subtotal}
+        finalTotal={finalTotal}
+        loyaltyDiscount={loyaltyDiscount}
+        setLoyaltyDiscount={setLoyaltyDiscount}
+        storeSettings={storeSettings}
+        storeOpen={effectiveStoreOpen}
+        isMidnightTakeawayClosed={isMidnightTakeawayClosed}
+        generateTimeSlots={generateTimeSlots}
+        getTimeBounds={getTimeBounds}
+        isValidScheduledTime={isValidScheduledTime}
+        requestedTime={requestedTime}
+        setRequestedTime={setRequestedTime}
+        orderNote={orderNote}
+        setOrderNote={setOrderNote}
+        paymentMethod={paymentMethod}
+        setPaymentMethod={setPaymentMethod}
+        submitOrder={submitOrder}
+        isSubmitting={isSubmitting}
+        placedOrder={placedOrder}
+        handleCustomerPickup={handleCustomerPickup}
+        handleRepeatOrder={handleRepeatOrder}
+        getLocaleDateString={getLocaleDateString}
+        menuItems={menuItems}
+        onEditItem={(cartItem: any) => {
+          setEditingCartItem(cartItem);
+          setActiveProduct(cartItem.item);
+          setIsCartOpen(false);
+        }}
+        onAddNewItem={(item: any) => {
+          setEditingCartItem(null);
+          setActiveProduct(item);
+          setIsCartOpen(false);
+        }}
+      />
+
+      {showReadyAlert && placedOrder && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[9999] flex items-center justify-center p-6 animate-fade-in">
+          <div className="bg-emerald-600 text-white p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(16,185,129,0.5)] w-full max-w-sm text-center border-4 border-emerald-400 relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white/20 via-transparent to-transparent pointer-events-none"></div>
+            <span className="text-6xl mb-4 block drop-shadow-lg animate-bounce">🛍️</span>
+            <h2 className="text-3xl font-black uppercase tracking-widest mb-2 drop-shadow-md">
+              {lang === 'da' ? 'Mad Er Klar!' : lang === 'en' ? 'Order Ready!' : 'ΕΤΟΙΜΟ!'}
+            </h2>
+            <p className="text-emerald-100 font-bold text-lg mb-8 drop-shadow-sm">
+              {lang === 'da'
+                ? 'Din ordre er klar til afhentning.'
+                : lang === 'en'
+                ? 'Your order is ready for pickup.'
+                : 'Η παραγγελία σας είναι έτοιμη για παραλαβή.'}
+            </p>
+            <button
+              onClick={() => {
+                setShowReadyAlert(false);
+                setCheckoutStep('success');
+                setIsCartOpen(true);
+              }}
+              className="bg-white text-emerald-700 w-full py-4 rounded-2xl font-black uppercase tracking-widest shadow-lg active:scale-95 transition-transform"
+            >
+              {lang === 'da' ? 'Jeg er på vej' : lang === 'en' ? 'I am on my way' : 'ΕΡΧΟΜΑΙ'}
+            </button>
           </div>
         </div>
       )}
