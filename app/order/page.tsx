@@ -27,13 +27,16 @@ const supabaseImageUrl =
 
 const CHRISTMAS_EFFECT_ENABLED = true;
 
+// ⚠️ TEST MODE (preview/δοκιμές): βάλε enabled: true και TEST_FORCE_OPEN = false πριν το merge στο main
+const TEST_FORCE_OPEN = true;
+
 const HOLIDAY_CLOSED_RANGES: Array<{ start: string; end: string }> = [
   { start: '2026-12-23', end: '2026-12-24' },
   { start: '2027-01-01', end: '2027-01-07' },
 ];
 
 const HOLIDAY_SHUTDOWN_CONFIG = {
-  enabled: true,
+  enabled: false,
   banner: {
     da: '🎄 Juleferie: Lukket 23–24 dec og 1–7 jan.',
     en: '🎄 Holiday hours: Closed Dec 23–24 and Jan 1–7.',
@@ -138,7 +141,8 @@ export default function OrderPage() {
   const [showReadyAlert, setShowReadyAlert] = useState(false);
 
   const isHolidayClosed = isWithinHolidayShutdown();
-  const effectiveStoreOpen = storeOpen && !isHolidayClosed;
+  const effectiveStoreOpen = TEST_FORCE_OPEN || (storeOpen && !isHolidayClosed);
+  const effectiveMidnightClosed = TEST_FORCE_OPEN ? false : isMidnightTakeawayClosed;
 
   const openCartDrawer = (
     step?: 'cart' | 'auth' | 'checkout' | 'success' | 'review' | 'profile'
@@ -346,10 +350,10 @@ export default function OrderPage() {
 
   const submitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isHolidayClosed) {
+    if (!TEST_FORCE_OPEN && isHolidayClosed) {
       return alert(HOLIDAY_SHUTDOWN_CONFIG.blockAlert[lang]);
     }
-    if (isMidnightTakeawayClosed) {
+    if (!TEST_FORCE_OPEN && isMidnightTakeawayClosed) {
       return alert(
         lang === 'da'
           ? 'Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
@@ -358,8 +362,13 @@ export default function OrderPage() {
           : 'Το κατάστημα είναι ανοιχτό! Μετά τις 00:00 (Παρ/Σαβ βράδυ) δεχόμαστε παραγγελίες μόνο απευθείας στο κατάστημα (Ved Stranden 21).'
       );
     }
-    if (requestedTime === 'ASAP' && !storeOpen) return alert(ui.closedStore);
-    if (requestedTime !== 'ASAP' && isValidScheduledTime && !isValidScheduledTime(requestedTime)) {
+    if (requestedTime === 'ASAP' && !effectiveStoreOpen) return alert(ui.closedStore);
+    if (
+      !TEST_FORCE_OPEN &&
+      requestedTime !== 'ASAP' &&
+      isValidScheduledTime &&
+      !isValidScheduledTime(requestedTime)
+    ) {
       return alert(
         lang === 'da'
           ? 'Den valgte tid er uden for åbningstiden. Vælg venligst et gyldigt tidspunkt.'
@@ -792,7 +801,7 @@ export default function OrderPage() {
             {effectiveStoreOpen ? (
               <span className="flex items-center gap-1.5 text-emerald-700 font-black">
                 <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                Open
+                Open{TEST_FORCE_OPEN ? ' (TEST)' : ''}
               </span>
             ) : (
               <span className="flex items-center gap-1.5 text-rose-700 font-black">
@@ -823,7 +832,7 @@ export default function OrderPage() {
             </div>
           )}
 
-          {effectiveStoreOpen && isMidnightTakeawayClosed && (
+          {effectiveStoreOpen && effectiveMidnightClosed && (
             <div className="mb-5 bg-amber-50 border border-amber-300 text-amber-950 px-4 py-3 rounded-xl text-xs font-bold leading-relaxed">
               {lang === 'da'
                 ? '🟢 Butikken er åben! Efter kl. 00:00 (fre/lør nat) tager vi kun imod bestillinger direkte ved disken på Ved Stranden 21.'
@@ -1047,7 +1056,7 @@ export default function OrderPage() {
         setLoyaltyDiscount={setLoyaltyDiscount}
         storeSettings={storeSettings}
         storeOpen={effectiveStoreOpen}
-        isMidnightTakeawayClosed={isMidnightTakeawayClosed}
+        isMidnightTakeawayClosed={effectiveMidnightClosed}
         generateTimeSlots={generateTimeSlots}
         getTimeBounds={getTimeBounds}
         isValidScheduledTime={isValidScheduledTime}
