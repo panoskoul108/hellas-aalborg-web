@@ -42,14 +42,17 @@ const translations = {
     craftTitle: 'Fyldt, rullet og over disken',
     craftSub: 'Svine- eller kyllingegyros. Tomat, løg og tzatziki. Pommes frites kommer i pitaen til sidst.',
     compareNote:
-      'Menupriser fra hellasaalborg.dk og Wolt før Wolts egne rabatter og gebyrer. Wolt leverer til døren — hos os afhenter du.',
+      'Justér selv antallet herunder — priser fra hellasaalborg.dk og Wolt før Wolts egne rabatter og gebyrer.',
     yourSum: 'Dit overblik',
+    resetSum: 'Nulstil',
+    addDishToSum: 'Tilføj ret',
+    emptySum: 'Ingen valgte retter endnu. Tilføj en ret for at sammenligne.',
     atHellas: 'Hos Hellas',
     sameOnWolt: 'Samme retter på Wolt',
     savePrefix: 'Du sparer',
     saveSuffix: 'ved afhentning',
     goToOrder: 'Gå til bestilling',
-    pickOnOrder: 'Du vælger retterne på bestillingssiden.',
+    pickOnOrder: 'Du fuldfører og tilpasser din bestilling på /order.',
     nightTitle: 'Gyros til kl. 05 om natten',
     nightSub: 'Fredag og lørdag holder vi åbent hele natten. Resten af ugen til kl. 22.',
     holidayBanner: 'Juleferie: Lukket 23–24 december og 1–7 januar.',
@@ -139,14 +142,17 @@ const translations = {
     craftTitle: 'Filled, wrapped and over the counter',
     craftSub: 'Pork or chicken gyros. Tomato, onion and tzatziki. Fries go into the pita last.',
     compareNote:
-      'Menu prices from hellasaalborg.dk and Wolt before Wolt’s own discounts and fees. Wolt delivers to your door; with us you pick up.',
+      'Adjust quantities below — menu prices from hellasaalborg.dk and Wolt before Wolt’s own discounts and fees.',
     yourSum: 'Your sum',
+    resetSum: 'Reset',
+    addDishToSum: 'Add item',
+    emptySum: 'No items selected yet. Add a dish to compare.',
     atHellas: 'At Hellas',
     sameOnWolt: 'Same dishes on Wolt',
     savePrefix: 'You save',
     saveSuffix: 'by picking up',
     goToOrder: 'Go to ordering',
-    pickOnOrder: 'You pick the dish on the ordering page.',
+    pickOnOrder: 'You customize and complete your order on /order.',
     nightTitle: 'Gyros until five in the morning',
     nightSub: 'On Friday and Saturday we stay open through the night. The rest of the week until 10 pm.',
     holidayBanner: 'Holiday: closed 23–24 December and 1–7 January.',
@@ -235,14 +241,17 @@ const translations = {
     craftTitle: 'Γεμιστός, τυλιγμένος και στον πάγκο',
     craftSub: 'Χοιρινός ή κοτόπουλο γύρος. Ντομάτα, κρεμμύδι και τζατζίκι. Οι πατάτες μπαίνουν τελευταίες.',
     compareNote:
-      'Ενδεικτική σύγκριση τιμών hellasaalborg.dk και Wolt πριν από εκπτώσεις/χρεώσεις πλατφόρμας.',
+      'Επεξεργάσου τις ποσότητες παρακάτω — τιμές hellasaalborg.dk και Wolt πριν από εκπτώσεις/χρεώσεις πλατφόρμας.',
     yourSum: 'Η σύνοψη σου',
+    resetSum: 'Επαναφορά',
+    addDishToSum: 'Προσθήκη πιάτου',
+    emptySum: 'Δεν έχεις επιλέξει πιάτα ακόμα. Πρόσθεσε ένα για σύγκριση.',
     atHellas: 'Στο Hellas',
     sameOnWolt: 'Ίδια πιάτα στη Wolt',
     savePrefix: 'Κερδίζεις',
     saveSuffix: 'με παραλαβή',
     goToOrder: 'Μετάβαση στην παραγγελία',
-    pickOnOrder: 'Επιλέγεις τα πιάτα στη σελίδα παραγγελίας.',
+    pickOnOrder: 'Ολοκληρώνεις και προσαρμόζεις την παραγγελία σου στο /order.',
     nightTitle: 'Γύρος μέχρι τις 5 το πρωί',
     nightSub: 'Παρασκευή και Σάββατο μένουμε ανοιχτά όλη τη νύχτα. Τις υπόλοιπες μέρες έως τις 22:00.',
     holidayBanner: 'Γιορτές: Κλειστά 23–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
@@ -338,6 +347,11 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedItem, setSelectedItem] = useState<any>(null);
 
+  // Διαδραστικό Your sum: { [itemId]: quantity }
+  const [sumQuantities, setSumQuantities] = useState<Record<string, number>>({});
+  const [sumInitialized, setSumInitialized] = useState(false);
+  const [sumPickerOpen, setSumPickerOpen] = useState(false);
+
   const t = translations[lang];
 
   useEffect(() => {
@@ -357,20 +371,37 @@ export default function Home() {
       }
 
       if (menuData) {
-        setMenuItems(
-          menuData.map((item) => ({
-            id: item.id,
-            category: (item.category || 'OTHER').toString().trim(),
-            title: { da: item.title_da, en: item.title_en, el: item.title_el },
-            desc: { da: item.desc_da, en: item.desc_en, el: item.desc_el },
-            priceTakeaway: Number(item.price_takeaway ?? 0),
-            priceDelivery: Number(item.price_delivery ?? item.price_takeaway ?? 0),
-            popular: Boolean(item.popular),
-            vegetarian: Boolean(item.vegetarian),
-            featured: Boolean(item.featured),
-            imagePath: item.image_path,
-          }))
-        );
+        const formatted = menuData.map((item) => ({
+          id: item.id,
+          category: (item.category || 'OTHER').toString().trim(),
+          title: { da: item.title_da, en: item.title_en, el: item.title_el },
+          desc: { da: item.desc_da, en: item.desc_en, el: item.desc_el },
+          priceTakeaway: Number(item.price_takeaway ?? 0),
+          priceDelivery: Number(item.price_delivery ?? item.price_takeaway ?? 0),
+          popular: Boolean(item.popular),
+          vegetarian: Boolean(item.vegetarian),
+          featured: Boolean(item.featured),
+          imagePath: item.image_path,
+        }));
+        setMenuItems(formatted);
+
+        // Αρχική πρόταση μόνο μία φορά (ο χρήστης μπορεί να αλλάξει/μηδενίσει τα πάντα)
+        if (!sumInitialized && formatted.length > 0) {
+          const textOf = (i: any) =>
+            `${i.title?.en || ''} ${i.title?.da || ''} ${i.title?.el || ''}`.toLowerCase();
+          const gyros = formatted.find((i) => textOf(i).includes('gyros'));
+          const fries = formatted.find((i) =>
+            textOf(i).includes('fries') || textOf(i).includes('pommes')
+          );
+          const initial: Record<string, number> = {};
+          if (gyros) initial[String(gyros.id)] = 1;
+          if (fries) initial[String(fries.id)] = 1;
+          if (Object.keys(initial).length === 0 && formatted[0]) {
+            initial[String(formatted[0].id)] = 1;
+          }
+          setSumQuantities(initial);
+          setSumInitialized(true);
+        }
       }
 
       if (hoursData) setStoreHours(hoursData);
@@ -378,7 +409,7 @@ export default function Home() {
     };
 
     fetchData();
-  }, []);
+  }, [sumInitialized]);
 
   useEffect(() => {
     document.body.style.overflow = selectedItem ? 'hidden' : 'unset';
@@ -407,33 +438,52 @@ export default function Home() {
     return (picked.length > 0 ? picked : menuItems).slice(0, 4);
   }, [menuItems]);
 
+  // Στοχευμένο matching για το Find your gyros
   const quizMatch = useMemo(() => {
     if (!menuItems.length) return null;
-    const lowerMatch = (item: any, terms: string[]) => {
-      const hay = `${item.title?.en || ''} ${item.title?.da || ''} ${item.desc?.en || ''}`.toLowerCase();
-      return terms.some((term) => hay.includes(term));
-    };
 
-    let candidates = menuItems;
-    if (mood === 'veg') {
-      const vegs = menuItems.filter((i) => i.vegetarian || lowerMatch(i, ['halloumi', 'veg']));
-      if (vegs.length) candidates = vegs;
-    } else if (mood === 'chicken') {
-      const ch = menuItems.filter((i) => lowerMatch(i, ['chicken', 'kylling', 'κοτόπουλο']));
-      if (ch.length) candidates = ch;
-    } else if (mood === 'bacon') {
-      const bc = menuItems.filter((i) => lowerMatch(i, ['bacon', 'club', 'μπέικον']));
-      if (bc.length) candidates = bc;
-    } else {
-      const pk = menuItems.filter((i) => lowerMatch(i, ['pork', 'gyros', 'svine', 'χοιριν']));
-      if (pk.length) candidates = pk;
+    const hay = (item: any) =>
+      `${item.title?.en || ''} ${item.title?.da || ''} ${item.title?.el || ''} ${item.desc?.en || ''} ${item.desc?.da || ''} ${item.category || ''}`.toLowerCase();
+
+    const findByTerms = (terms: string[], pool = menuItems) =>
+      pool.find((item) => terms.some((term) => hay(item).includes(term)));
+
+    if (hunger === 'hungry') {
+      return (
+        findByTerms(['pita club', 'club pita', 'club']) ||
+        menuItems[0]
+      );
+    }
+
+    if (hunger === 'sides') {
+      return (
+        findByTerms(['combo', 'kombo']) ||
+        menuItems[0]
+      );
     }
 
     if (hunger === 'two') {
-      const combo = menuItems.filter((i) => lowerMatch(i, ['combo', 'box', '2', 'plate']));
-      if (combo.length) return combo[0];
+      return (
+        findByTerms(['menu for 2', 'for 2', '2 persons', '2 personer', 'combo for 2', 'duo', '2']) ||
+        menuItems[0]
+      );
     }
-    return candidates[0] || menuItems[0];
+
+    // hunger === 'one' (ή fallback): φιλτράρουμε με βάση τη διάθεση
+    if (mood === 'veg') {
+      return (
+        menuItems.find((i) => i.vegetarian) ||
+        findByTerms(['halloumi', 'veg', 'vegetar']) ||
+        menuItems[0]
+      );
+    }
+    if (mood === 'chicken') {
+      return findByTerms(['chicken', 'kylling', 'κοτόπουλο']) || menuItems[0];
+    }
+    if (mood === 'bacon') {
+      return findByTerms(['bacon', 'μπέικον']) || menuItems[0];
+    }
+    return findByTerms(['gyros', 'pork', 'svine', 'γύρος']) || menuItems[0];
   }, [menuItems, mood, hunger]);
 
   const groupedCategories = useMemo(() => {
@@ -471,16 +521,35 @@ export default function Home() {
     }
   };
 
-  const sampleGyros = menuItems.find((i) =>
-    `${i.title?.en || ''} ${i.title?.da || ''}`.toLowerCase().includes('gyros')
+  const adjustSumQty = (itemId: string | number, delta: number) => {
+    const key = String(itemId);
+    setSumQuantities((prev) => {
+      const nextQty = Math.max(0, (prev[key] || 0) + delta);
+      const copy = { ...prev };
+      if (nextQty === 0) delete copy[key];
+      else copy[key] = nextQty;
+      return copy;
+    });
+  };
+
+  const selectedSumRows = useMemo(() => {
+    return Object.entries(sumQuantities)
+      .map(([id, qty]) => {
+        const item = menuItems.find((m) => String(m.id) === id);
+        if (!item || qty <= 0) return null;
+        return { item, qty };
+      })
+      .filter(Boolean) as Array<{ item: any; qty: number }>;
+  }, [sumQuantities, menuItems]);
+
+  const hellasSum = selectedSumRows.reduce(
+    (acc, { item, qty }) => acc + item.priceTakeaway * qty,
+    0
   );
-  const sampleFries = menuItems.find((i) =>
-    `${i.title?.en || ''} ${i.title?.da || ''}`.toLowerCase().includes('fries')
+  const woltSum = selectedSumRows.reduce(
+    (acc, { item, qty }) => acc + item.priceDelivery * qty,
+    0
   );
-  const hellasSum = (sampleGyros?.priceTakeaway || 74) * 2 + (sampleFries?.priceTakeaway || 34) * 2;
-  const woltSum =
-    (sampleGyros?.priceDelivery || Math.round((sampleGyros?.priceTakeaway || 74) * 1.25)) * 2 +
-    (sampleFries?.priceDelivery || Math.round((sampleFries?.priceTakeaway || 34) * 1.25)) * 2;
   const savingsDkk = Math.max(0, woltSum - hellasSum);
 
   const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
@@ -766,12 +835,23 @@ export default function Home() {
                   </div>
                 </>
               )}
-              <a
-                href="/order"
-                className="block w-full text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-3.5 rounded-full transition-colors"
-              >
-                {t.orderTakeaway}
-              </a>
+              <div className="flex gap-2">
+                {quizMatch && (
+                  <button
+                    type="button"
+                    onClick={() => adjustSumQty(quizMatch.id, 1)}
+                    className="px-4 py-3.5 rounded-full border-2 border-[#0D2557] text-[#0D2557] font-extrabold text-sm hover:bg-[#EEF8FE] transition-colors"
+                  >
+                    + {t.yourSum}
+                  </button>
+                )}
+                <a
+                  href="/order"
+                  className="flex-1 text-center bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold py-3.5 rounded-full transition-colors"
+                >
+                  {t.orderTakeaway}
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -800,32 +880,99 @@ export default function Home() {
         </div>
       </section>
 
-      {/* WOLT VS DIRECT RECEIPT */}
+      {/* INTERACTIVE WOLT VS DIRECT RECEIPT (YOUR SUM) */}
       <section id="compare" className="py-14 bg-[#DDF0FB]">
         <div className="max-w-2xl mx-auto px-4 md:px-6">
           <p className="text-sm text-[#0D2557]/80 text-center mb-6">{t.compareNote}</p>
 
           <div className="bg-[#BEE3F8] rounded-3xl p-6 md:p-8 border border-[#0D2557]/15 shadow-md">
-            <div className="flex items-center gap-3 mb-6">
-              <Image
-                src="/logo.png"
-                alt="Hellas"
-                width={44}
-                height={44}
-                className="rounded-full bg-white p-0.5"
-              />
-              <h3 className="text-2xl font-black text-[#0D2557]">{t.yourSum}</h3>
+            <div className="flex items-center justify-between gap-3 mb-6">
+              <div className="flex items-center gap-3">
+                <Image
+                  src="/logo.png"
+                  alt="Hellas"
+                  width={44}
+                  height={44}
+                  className="rounded-full bg-white p-0.5"
+                />
+                <h3 className="text-2xl font-black text-[#0D2557]">{t.yourSum}</h3>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSumPickerOpen((o) => !o)}
+                  className="text-xs font-black uppercase bg-white text-[#0D2557] border border-[#0D2557]/20 px-3.5 py-2 rounded-full hover:bg-[#EEF8FE]"
+                >
+                  + {t.addDishToSum}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSumQuantities({})}
+                  className="text-xs font-bold text-[#0D2557]/75 hover:text-[#0D2557] px-2.5 py-2"
+                >
+                  {t.resetSum}
+                </button>
+              </div>
             </div>
 
+            {sumPickerOpen && (
+              <div className="mb-5 bg-white rounded-2xl p-3 border border-[#0D2557]/15 max-h-52 overflow-y-auto space-y-1">
+                {menuItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      adjustSumQty(item.id, 1);
+                      setSumPickerOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between text-left px-3 py-2 rounded-xl hover:bg-[#EEF8FE] text-sm font-bold text-[#0D2557]"
+                  >
+                    <span className="truncate pr-2">
+                      {item.title?.[lang] || item.title?.da}
+                    </span>
+                    <span className="shrink-0 text-xs text-[#1E56B0]">
+                      DKK {item.priceTakeaway}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="space-y-3 text-base font-bold border-b border-dashed border-[#0D2557]/30 pb-5 mb-5">
-              <div className="flex justify-between">
-                <span>2 × {sampleGyros?.title?.[lang] || 'Gyros pita'}</span>
-                <span>DKK {(sampleGyros?.priceTakeaway || 74) * 2}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>2 × {sampleFries?.title?.[lang] || 'Fries'}</span>
-                <span>DKK {(sampleFries?.priceTakeaway || 34) * 2}</span>
-              </div>
+              {selectedSumRows.length === 0 ? (
+                <p className="text-sm font-medium text-[#0D2557]/70 py-3">{t.emptySum}</p>
+              ) : (
+                selectedSumRows.map(({ item, qty }) => (
+                  <div key={item.id} className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="inline-flex items-center bg-white rounded-full border border-[#0D2557]/20 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => adjustSumQty(item.id, -1)}
+                          className="w-7 h-7 font-black text-[#0D2557]"
+                          aria-label="Decrease quantity"
+                        >
+                          −
+                        </button>
+                        <span className="px-2 text-xs font-black">{qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => adjustSumQty(item.id, 1)}
+                          className="w-7 h-7 font-black text-[#0D2557]"
+                          aria-label="Increase quantity"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <span className="truncate">
+                        {item.title?.[lang] || item.title?.da}
+                      </span>
+                    </div>
+                    <span className="shrink-0">DKK {item.priceTakeaway * qty}</span>
+                  </div>
+                ))
+              )}
             </div>
 
             <div className="flex items-baseline justify-between mb-2">
@@ -837,9 +984,11 @@ export default function Home() {
               <span>DKK {woltSum}</span>
             </div>
 
-            <p className="text-xl font-black text-[#0D2557] mb-5">
-              {t.savePrefix} DKK {savingsDkk} {t.saveSuffix}
-            </p>
+            {savingsDkk > 0 && (
+              <p className="text-xl font-black text-[#0D2557] mb-5">
+                {t.savePrefix} DKK {savingsDkk} {t.saveSuffix}
+              </p>
+            )}
 
             <a
               href="/order"
