@@ -173,14 +173,14 @@ export default function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 bg-[#0C2D48]/60 z-[100] flex items-end md:items-center justify-center p-2.5 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 bg-[#0C2D48]/60 z-[100] flex items-end md:items-center justify-center pt-2 px-1.5 sm:p-4 backdrop-blur-sm"
       onClick={closeModal}
     >
       <div
-        className="bg-[#F4FAFF] text-[#0C2D48] w-full max-h-[88dvh] md:max-w-xl md:max-h-[90vh] rounded-3xl overflow-hidden flex flex-col shadow-2xl border border-[#BAE6FD]"
+        className="bg-[#F4FAFF] text-[#0C2D48] w-full max-h-[94dvh] md:max-w-xl md:max-h-[90vh] rounded-t-3xl md:rounded-3xl overflow-hidden flex flex-col shadow-2xl border border-[#BAE6FD]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative h-44 sm:h-56 shrink-0 bg-[#E6F6FC] overflow-hidden">
+        <div className="relative h-64 sm:h-72 shrink-0 bg-[#E6F6FC] overflow-hidden">
           <button
             type="button"
             onClick={closeModal}
@@ -198,10 +198,10 @@ export default function ProductModal({
           ) : (
             <div className="w-full h-full flex items-center justify-center text-5xl">🍽️</div>
           )}
-          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#F4FAFF] to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#F4FAFF] to-transparent pointer-events-none" />
         </div>
 
-        <div className="p-5 overflow-y-auto flex-1 pb-6">
+        <div className="px-5 pt-3 pb-6 overflow-y-auto flex-1">
           <h2 className="text-2xl font-black text-[#0C2D48] uppercase tracking-tight mb-1">
             {title}
           </h2>
