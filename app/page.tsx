@@ -526,7 +526,20 @@ export default function Home() {
     if (hunger === 'sides') return findByTerms(['combo', 'kombo']) || menuItems[0];
     if (hunger === 'two') {
       return (
-        findByTerms(['menu for 2', 'for 2', '2 persons', '2 personer', 'combo for 2', 'duo', '2']) ||
+        findByTerms([
+          'μενού για 2',
+          'menu for 2',
+          'til 2',
+          'for 2',
+          '2 personer',
+          '2 persons',
+          'duo',
+          'couple',
+        ]) ||
+        menuItems.find((item) => {
+          const text = hay(item);
+          return text.includes('2') && !text.includes('combo') && !text.includes('kombo');
+        }) ||
         menuItems[0]
       );
     }
