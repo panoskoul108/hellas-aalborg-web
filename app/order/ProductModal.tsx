@@ -173,18 +173,19 @@ export default function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 bg-[#0F2942]/65 z-[100] flex items-end md:items-center justify-center md:p-4 backdrop-blur-sm"
+      className="fixed inset-0 bg-[#0C2D48]/60 z-[100] flex items-end md:items-center justify-center p-2.5 sm:p-4 backdrop-blur-sm"
       onClick={closeModal}
     >
       <div
-        className="bg-[#F4FAFF] text-[#0F2942] w-full h-[95vh] md:h-auto md:max-w-xl rounded-t-3xl md:rounded-3xl overflow-hidden flex flex-col shadow-2xl md:max-h-[90vh] border border-[#0D2557]/15"
+        className="bg-[#F4FAFF] text-[#0C2D48] w-full max-h-[88dvh] md:max-w-xl md:max-h-[90vh] rounded-3xl overflow-hidden flex flex-col shadow-2xl border border-[#BAE6FD]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative h-48 sm:h-56 shrink-0 bg-[#DDF0FB]">
+        <div className="relative h-44 sm:h-56 shrink-0 bg-[#E6F6FC] overflow-hidden">
           <button
             type="button"
             onClick={closeModal}
-            className="absolute top-6 right-4 md:top-4 md:right-4 w-10 h-10 bg-white/95 text-[#0F2942] rounded-full flex items-center justify-center font-black text-xl hover:bg-white transition-colors shadow-md z-10 border border-[#0D2557]/15"
+            aria-label="Close"
+            className="absolute top-3 right-3 w-10 h-10 bg-white/95 text-[#0C2D48] rounded-full flex items-center justify-center font-black text-lg hover:bg-white transition-colors shadow-md z-10 border border-[#BAE6FD]"
           >
             ✕
           </button>
@@ -192,23 +193,23 @@ export default function ProductModal({
             <img
               src={`${supabaseImageUrl}${activeProduct.image_path}`}
               alt={title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-center"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-5xl">🍽️</div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#F4FAFF] via-transparent to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#F4FAFF] to-transparent pointer-events-none" />
         </div>
 
-        <div className="p-5 overflow-y-auto flex-1 pb-8">
-          <h2 className="text-2xl font-black text-[#0F2942] uppercase tracking-tight mb-1">
+        <div className="p-5 overflow-y-auto flex-1 pb-6">
+          <h2 className="text-2xl font-black text-[#0C2D48] uppercase tracking-tight mb-1">
             {title}
           </h2>
-          <p className="text-[#163A82] font-black text-lg mb-2">{basePrice} DKK</p>
-          <p className="text-[#0F2942]/75 text-sm mb-7 leading-relaxed">{desc}</p>
+          <p className="text-[#0E7490] font-black text-lg mb-2">{basePrice} DKK</p>
+          <p className="text-[#0C2D48]/75 text-sm mb-6 leading-relaxed">{desc}</p>
 
           {sortedGroupKeys.length > 0 && (
-            <div className="flex flex-col gap-5 mb-7">
+            <div className="flex flex-col gap-5 mb-6">
               {sortedGroupKeys.map((groupKey) => {
                 const group = extras[groupKey];
                 const maxVal = Number(group.max) || 0;
@@ -219,18 +220,18 @@ export default function ProductModal({
                 return (
                   <div
                     key={groupKey}
-                    className="bg-white p-4 rounded-2xl border border-[#0D2557]/12 shadow-sm"
+                    className="bg-white p-4 rounded-2xl border border-[#BAE6FD] shadow-sm"
                   >
                     <div className="flex justify-between items-center gap-2 mb-3.5">
-                      <h3 className="font-extrabold text-[#0F2942] text-sm uppercase tracking-wide">
+                      <h3 className="font-extrabold text-[#0C2D48] text-sm uppercase tracking-wide">
                         {getGroupTitle(group, groupKey)}
                       </h3>
 
                       <span
                         className={`text-[9px] font-black uppercase px-2.5 py-1 rounded-md shrink-0 ${
                           isRequired
-                            ? 'bg-[#DDF0FB] text-[#163A82]'
-                            : 'bg-slate-100 text-[#0F2942]/65'
+                            ? 'bg-[#E6F6FC] text-[#0E7490] border border-[#BAE6FD]'
+                            : 'bg-[#F4FAFF] text-[#0C2D48]/65 border border-[#BAE6FD]/70'
                         }`}
                       >
                         {isRequired
@@ -274,8 +275,8 @@ export default function ProductModal({
                               key={idx}
                               className={`flex items-center justify-between p-3.5 rounded-xl border transition-colors cursor-pointer ${
                                 isSelected
-                                  ? 'border-[#163A82] bg-[#DDF0FB]/75'
-                                  : 'border-[#0D2557]/12 bg-[#F9FCFF] hover:bg-[#EEF8FE]'
+                                  ? 'border-[#0284C7] bg-[#E6F6FC]'
+                                  : 'border-[#BAE6FD] bg-[#F4FAFF]/60 hover:bg-[#E6F6FC]/60'
                               } ${isDisabled ? 'opacity-45 cursor-not-allowed' : ''}`}
                             >
                               <div className="flex items-center gap-3">
@@ -284,13 +285,17 @@ export default function ProductModal({
                                     isRadio ? 'rounded-full' : 'rounded-md'
                                   } ${
                                     isSelected
-                                      ? 'border-[#163A82] bg-[#163A82]'
-                                      : 'border-[#0D2557]/35 bg-white'
+                                      ? 'border-[#0284C7] bg-[#0284C7]'
+                                      : 'border-[#0284C7]/45 bg-white'
                                   }`}
                                 >
                                   {isSelected && (
                                     <span
-                                      className={isRadio ? 'w-2 h-2 rounded-full bg-white' : 'w-3 h-3 bg-white'}
+                                      className={
+                                        isRadio
+                                          ? 'w-2 h-2 rounded-full bg-white'
+                                          : 'w-3 h-3 bg-white'
+                                      }
                                       style={
                                         !isRadio
                                           ? {
@@ -304,13 +309,13 @@ export default function ProductModal({
                                 </div>
                                 <span
                                   className={`text-sm font-bold ${
-                                    isSelected ? 'text-[#0F2942]' : 'text-[#0F2942]/85'
+                                    isSelected ? 'text-[#0C2D48]' : 'text-[#0C2D48]/85'
                                   }`}
                                 >
                                   {getOptLabel(opt)}
                                 </span>
                               </div>
-                              <span className="text-xs font-extrabold text-[#163A82]">
+                              <span className="text-xs font-extrabold text-[#0E7490]">
                                 {Number(opt.price) > 0 ? `+${opt.price} kr.` : ''}
                               </span>
                               <input
@@ -334,8 +339,8 @@ export default function ProductModal({
             </div>
           )}
 
-          <div className="mb-2">
-            <label className="text-[10px] font-black text-[#0F2942]/65 uppercase tracking-widest block mb-2">
+          <div className="mb-1">
+            <label className="text-[10px] font-black text-[#0E7490] uppercase tracking-widest block mb-2">
               {lang === 'da'
                 ? 'Kommentarer / Særlige instruktioner'
                 : lang === 'en'
@@ -346,27 +351,27 @@ export default function ProductModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="..."
-              className="w-full bg-white border border-[#0D2557]/15 rounded-xl p-4 text-[#0F2942] text-sm outline-none focus:border-[#163A82] resize-none h-24"
+              className="w-full bg-white border border-[#BAE6FD] rounded-xl p-4 text-[#0C2D48] text-sm outline-none focus:border-[#0284C7] resize-none h-24 placeholder:text-[#0C2D48]/45"
             />
           </div>
         </div>
 
-        <div className="p-4 md:p-5 border-t border-[#0D2557]/15 bg-white shrink-0 flex flex-col md:flex-row items-stretch md:items-center gap-4">
-          <div className="flex items-center justify-between md:justify-start gap-4 bg-[#EEF8FE] rounded-xl p-2 md:p-1.5 border border-[#0D2557]/15">
+        <div className="p-4 md:p-5 border-t border-[#BAE6FD] bg-white shrink-0 flex flex-col md:flex-row items-stretch md:items-center gap-3.5">
+          <div className="flex items-center justify-between md:justify-start gap-4 bg-[#F4FAFF] rounded-xl p-2 md:p-1.5 border border-[#BAE6FD]">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="w-12 h-12 md:w-10 md:h-10 flex items-center justify-center text-[#0F2942] bg-white hover:bg-[#DDF0FB] rounded-lg font-black text-2xl transition-colors border border-[#0D2557]/10"
+              className="w-11 h-11 md:w-10 md:h-10 flex items-center justify-center text-[#0C2D48] bg-white hover:bg-[#E6F6FC] rounded-lg font-black text-2xl transition-colors border border-[#BAE6FD]"
             >
               -
             </button>
-            <span className="font-black text-xl md:text-lg w-8 text-center text-[#0F2942]">
+            <span className="font-black text-xl md:text-lg w-8 text-center text-[#0C2D48]">
               {quantity}
             </span>
             <button
               type="button"
               onClick={() => setQuantity((q) => q + 1)}
-              className="w-12 h-12 md:w-10 md:h-10 flex items-center justify-center text-[#0F2942] bg-white hover:bg-[#DDF0FB] rounded-lg font-black text-2xl transition-colors border border-[#0D2557]/10"
+              className="w-11 h-11 md:w-10 md:h-10 flex items-center justify-center text-[#0C2D48] bg-white hover:bg-[#E6F6FC] rounded-lg font-black text-2xl transition-colors border border-[#BAE6FD]"
             >
               +
             </button>
@@ -375,7 +380,7 @@ export default function ProductModal({
           <button
             type="button"
             onClick={handleAdd}
-            className="flex-1 bg-[#163A82] hover:bg-[#1E56B0] text-white font-black py-4 rounded-xl shadow-md transition-transform active:scale-95 flex justify-between px-6 uppercase tracking-wider items-center"
+            className="flex-1 bg-[#0284C7] hover:bg-[#0369A1] text-white font-black py-4 rounded-xl shadow-md transition-transform active:scale-95 flex justify-between px-6 uppercase tracking-wider items-center"
           >
             <span className="text-sm md:text-base">{addBtnText}</span>
             <span className="bg-white/15 px-3 py-1.5 rounded-lg text-sm md:text-base">
