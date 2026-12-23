@@ -33,28 +33,30 @@ const translations = {
     reviewsNav: 'Anmeldelser',
     orderWolt: 'Wolt',
     orderTakeaway: 'Bestil takeaway',
-    seeMenu: 'Se menuen',
+    seeMenu: 'Se menu',
     openNow: 'Åben nu',
     closedNow: 'Lukket nu',
     opensAtPrefix: 'Åbner kl.',
     heroTitle: 'Ægte græsk gyros i Aalborg',
-    heroSubtitle: 'Frisklavet pita med gyros, tzatziki og tilbehør — afhent på',
+    heroSubtitle: 'Frisk pita med gyros & tzatziki — afhent på',
     addressText: 'Ved Stranden 21, 9000 Aalborg',
     perks: [
-      { title: 'Lavere pris end Wolt', desc: 'Bedste priser ved direkte afhentning.' },
-      { title: 'Klar ved havnefronten', desc: 'Hurtig afhentning på Ved Stranden 21.' },
-      { title: 'Point & stamkort', desc: 'Optjen saldo på dine takeaway-ordrer.' },
+      { title: 'Lavere end Wolt', desc: 'Bedre pris ved afhentning.' },
+      { title: 'Ved havnefronten', desc: 'Hurtig afhentning på Ved Stranden 21.' },
+      { title: 'Point & saldo', desc: 'Optjen på takeaway-ordrer.' },
     ],
-    featuredTitle: 'Mest bestilt i Aalborg',
-    featuredSub: 'Frisklavet til afhentning — uden mellemled.',
-    quizTitle: 'Er du i tvivl?',
+    featuredTitle: 'Mest bestilt',
+    featuredSub: 'Frisklavet til afhentning.',
+    pickerTabQuiz: 'Hjælp mig',
+    pickerTabSum: 'Overblik',
+    quizTitle: 'Hvad skal det være?',
     quizMoodLabel: 'Smag',
     quizHungerLabel: 'Sult',
     moods: [
       { id: 'pork', label: 'Svinekød' },
       { id: 'chicken', label: 'Kylling' },
-      { id: 'bacon', label: 'Med bacon' },
-      { id: 'veg', label: 'Vegetarisk' },
+      { id: 'bacon', label: 'Bacon' },
+      { id: 'veg', label: 'Vegetar' },
     ],
     hungers: [
       { id: 'one', label: 'Én pita' },
@@ -62,23 +64,23 @@ const translations = {
       { id: 'hungry', label: 'Pita Club' },
       { id: 'two', label: 'Til to' },
     ],
-    compareNote: 'Byg din kurv direkte herunder — den følger med til /order.',
-    yourSum: 'Dit overblik',
+    compareNote: 'Kurven følger med til /order.',
+    yourSum: 'Pris-tjek',
     addToSum: '+ Kurv',
     resetSum: 'Ryd',
-    emptySum: 'Klik "+ Kurv" på en ret for at sammenligne priser.',
+    emptySum: 'Klik "+ Kurv" på en ret for at tjekke prisen.',
     atHellas: 'Takeaway',
     sameOnWolt: 'Wolt',
     savePrefix: 'Spar',
     saveSuffix: 'ved afhentning',
     goToOrder: 'Fortsæt til /order',
-    pickOnOrder: 'Kurven gemmes automatisk.',
-    nightTitle: 'Sen åbningstid i weekenden',
-    nightSub: 'Fredag og lørdag til kl. 05:00 · Øvrige dage til kl. 22:00.',
-    holidayBanner: 'Juleferie: Lukket 23–24 december og 1–7 januar.',
+    pickOnOrder: 'Gemmes automatisk.',
+    nightTitle: 'Åbningstider',
+    nightSub: 'Fre–lør til 05:00 · Øvrige dage til 22:00.',
+    holidayBanner: 'Juleferie: Lukket 23–24 dec og 1–7 jan.',
     findUs: 'Åbn i Maps',
     menuTitle: 'Menu',
-    menuDesc: 'Live fra køkkenet — skift mellem Takeaway og Wolt.',
+    menuDesc: 'Live fra køkkenet — Takeaway eller Wolt.',
     tabTakeaway: 'Takeaway',
     tabDelivery: 'Wolt',
     categoryLabel: 'Kategori',
@@ -87,32 +89,28 @@ const translations = {
     deliveryLabel: 'Wolt',
     veg: 'Veg',
     allergies: 'Allergier? Spørg personalet ved disken.',
-    reviewsTitle: 'Gæsteanmeldelser',
-    reviewsSub: 'Bedømmelser fra Google i Aalborg.',
+    reviewsTitle: 'Google anmeldelser',
+    reviewsSub: 'Gæster i Aalborg.',
     writeReview: 'Skriv anmeldelse',
     cateringTitle: 'Events & større bestillinger',
-    cateringDesc: 'Kontakt os for priser til firmafrokoster og fester i Aalborg.',
+    cateringDesc: 'Særlige priser til firmafrokoster og fester i Aalborg.',
     getQuote: 'Få tilbud',
     callStore: 'Ring 42 17 77 54',
     storyTitle: 'Fra Lesbos til Aalborg',
-    storyDesc:
-      'Spyros og Nikolaos driver Hellas med græske råvarer, varme pitaer og fokus på hurtig afhentning.',
-    moreAboutFood: 'Gå til menuen',
-    faqTitle: 'Afhentning & info',
+    storyDesc: 'Spyros og Nikolaos driver Hellas med græske råvarer og hurtig afhentning.',
+    moreAboutFood: 'Gå til menu',
+    faqTitle: 'Hurtig info',
     faqs: [
       { q: 'Hvor afhenter jeg?', a: 'Ved Stranden 21, 9000 Aalborg.' },
-      { q: 'Er takeaway billigere?', a: 'Ja, direkte bestilling på /order har lavere priser end Wolt.' },
-      { q: 'Har I vegetarisk?', a: 'Ja, bl.a. halloumi og grøntsagsmuligheder.' },
-      { q: 'Hvornår har I åbent?', a: 'Man–tors 16–22, fre–lør 17–05, søn 17–22.' },
+      { q: 'Er takeaway billigere?', a: 'Ja, direkte på /order sparer du i forhold til Wolt.' },
+      { q: 'Vegetarisk?', a: 'Ja, bl.a. halloumi og grønt.' },
+      { q: 'Åbningstider?', a: 'Man–tors 16–22, fre–lør 17–05, søn 17–22.' },
     ],
     openHeading: 'Åbningstider',
     days: ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'],
     closedDay: 'LUKKET',
-    showOnMap: 'Kort',
-    foodHeading: 'Navigation',
+    foodHeading: 'Links',
     menuLink: 'Menu',
-    cateringLink: 'Catering',
-    badgeLine1: 'TAKEAWAY',
   },
   en: {
     menu: 'Menu',
@@ -125,16 +123,18 @@ const translations = {
     closedNow: 'Closed now',
     opensAtPrefix: 'Opens at',
     heroTitle: 'Real Greek gyros in Aalborg',
-    heroSubtitle: 'Fresh pita with gyros, tzatziki and sides — pickup at',
+    heroSubtitle: 'Fresh pita with gyros & tzatziki — pickup at',
     addressText: 'Ved Stranden 21, 9000 Aalborg',
     perks: [
-      { title: 'Lower than Wolt', desc: 'Better prices when you pick up directly.' },
-      { title: 'Harbour pickup', desc: 'Fast counter pickup on Ved Stranden 21.' },
-      { title: 'Loyalty balance', desc: 'Earn cashback on takeaway orders.' },
+      { title: 'Lower than Wolt', desc: 'Better prices on direct pickup.' },
+      { title: 'Harbour pickup', desc: 'Quick counter pickup on Ved Stranden 21.' },
+      { title: 'Loyalty balance', desc: 'Earn on takeaway orders.' },
     ],
-    featuredTitle: 'Most ordered in Aalborg',
-    featuredSub: 'Made fresh for pickup — no marketplace markup.',
-    quizTitle: 'Not sure what to pick?',
+    featuredTitle: 'Most ordered',
+    featuredSub: 'Made fresh for pickup.',
+    pickerTabQuiz: 'Picker',
+    pickerTabSum: 'Sum',
+    quizTitle: 'What are you craving?',
     quizMoodLabel: 'Flavor',
     quizHungerLabel: 'Appetite',
     moods: [
@@ -149,23 +149,23 @@ const translations = {
       { id: 'hungry', label: 'Pita Club' },
       { id: 'two', label: 'For two' },
     ],
-    compareNote: 'Add items from the menu below — your basket transfers to /order.',
+    compareNote: 'Basket carries over to /order.',
     yourSum: 'Price check',
     addToSum: '+ Basket',
     resetSum: 'Clear',
-    emptySum: 'Tap "+ Basket" on any item to compare prices.',
+    emptySum: 'Tap "+ Basket" on any item to compare.',
     atHellas: 'Takeaway',
     sameOnWolt: 'Wolt',
     savePrefix: 'Save',
     saveSuffix: 'on pickup',
     goToOrder: 'Continue to /order',
-    pickOnOrder: 'Basket saved for checkout.',
-    nightTitle: 'Late-night hours on weekends',
-    nightSub: 'Fri & Sat until 05:00 · Sun–Thu until 22:00.',
+    pickOnOrder: 'Saved automatically.',
+    nightTitle: 'Opening hours',
+    nightSub: 'Fri–Sat until 05:00 · Other days until 22:00.',
     holidayBanner: 'Holiday hours: Closed Dec 23–24 and Jan 1–7.',
     findUs: 'Open Maps',
     menuTitle: 'Menu',
-    menuDesc: 'Live from the kitchen — switch between Takeaway and Wolt.',
+    menuDesc: 'Live from the kitchen — Takeaway or Wolt.',
     tabTakeaway: 'Takeaway',
     tabDelivery: 'Wolt',
     categoryLabel: 'Category',
@@ -173,55 +173,53 @@ const translations = {
     takeawayLabel: 'Takeaway',
     deliveryLabel: 'Wolt',
     veg: 'Veg',
-    allergies: 'Allergies? Ask our team at the counter.',
-    reviewsTitle: 'Guest reviews',
-    reviewsSub: 'Google ratings in Aalborg.',
+    allergies: 'Allergies? Ask at the counter.',
+    reviewsTitle: 'Google reviews',
+    reviewsSub: 'Guests in Aalborg.',
     writeReview: 'Write a review',
     cateringTitle: 'Group orders & events',
-    cateringDesc: 'Custom pricing for teams and gatherings in Aalborg.',
+    cateringDesc: 'Custom pricing for teams and events in Aalborg.',
     getQuote: 'Request quote',
     callStore: 'Call 42 17 77 54',
     storyTitle: 'From Lesbos to Aalborg',
-    storyDesc:
-      'Spyros and Nikolaos run Hellas with Greek staples, warm pita bread, and quick pickup.',
+    storyDesc: 'Spyros and Nikolaos run Hellas with Greek staples and quick pickup.',
     moreAboutFood: 'Browse menu',
-    faqTitle: 'Pickup & info',
+    faqTitle: 'Quick info',
     faqs: [
       { q: 'Where is pickup?', a: 'Ved Stranden 21, 9000 Aalborg.' },
-      { q: 'Is pickup cheaper?', a: 'Yes, ordering direct on /order beats Wolt prices.' },
-      { q: 'Vegetarian options?', a: 'Yes, including halloumi and veg choices.' },
-      { q: 'Opening hours?', a: 'Mon–Thu 16–22, Fri–Sat 17–05, Sun 17–22.' },
+      { q: 'Cheaper on /order?', a: 'Yes, direct pickup beats Wolt prices.' },
+      { q: 'Vegetarian?', a: 'Yes, including halloumi and veg options.' },
+      { q: 'Hours?', a: 'Mon–Thu 16–22, Fri–Sat 17–05, Sun 17–22.' },
     ],
     openHeading: 'Hours',
     days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     closedDay: 'CLOSED',
-    showOnMap: 'Map',
-    foodHeading: 'Navigation',
+    foodHeading: 'Links',
     menuLink: 'Menu',
-    cateringLink: 'Catering',
-    badgeLine1: 'TAKEAWAY',
   },
   el: {
     menu: 'Μενού',
-    location: 'Τοποθεσία',
+    location: 'Χάρτης',
     reviewsNav: 'Κριτικές',
     orderWolt: 'Wolt',
     orderTakeaway: 'Παραγγελία takeaway',
-    seeMenu: 'Δες το μενού',
+    seeMenu: 'Μενού',
     openNow: 'Ανοιχτά τώρα',
     closedNow: 'Κλειστά τώρα',
     opensAtPrefix: 'Ανοίγει',
     heroTitle: 'Αυθεντικός ελληνικός γύρος στο Aalborg',
-    heroSubtitle: 'Φρέσκια πίτα με γύρο, τζατζίκι και συνοδευτικά — παραλαβή στη',
+    heroSubtitle: 'Φρέσκια πίτα με γύρο & τζατζίκι — παραλαβή στη',
     addressText: 'Ved Stranden 21, 9000 Aalborg',
     perks: [
-      { title: 'Χαμηλότερη τιμή από Wolt', desc: 'Καλύτερη τιμή στην απευθείας παραλαβή.' },
+      { title: 'Φθηνότερα από Wolt', desc: 'Καλύτερη τιμή στην παραλαβή.' },
       { title: 'Στην προκυμαία', desc: 'Γρήγορη παραλαβή στο Ved Stranden 21.' },
-      { title: 'Πόντοι & υπόλοιπο', desc: 'Κέρδος σε κάθε παραγγελία takeaway.' },
+      { title: 'Πόντοι & υπόλοιπο', desc: 'Κέρδος σε takeaway παραγγελίες.' },
     ],
-    featuredTitle: 'Πιο δημοφιλή στο Aalborg',
-    featuredSub: 'Φτιαγμένα για παραλαβή — χωρίς προμήθειες πλατφόρμας.',
-    quizTitle: 'Δεν ξέρεις τι να διαλέξεις;',
+    featuredTitle: 'Πιο δημοφιλή',
+    featuredSub: 'Φτιαγμένα για παραλαβή.',
+    pickerTabQuiz: 'Επιλογή',
+    pickerTabSum: 'Σύνολο',
+    quizTitle: 'Τι σου ταιριάζει;',
     quizMoodLabel: 'Γεύση',
     quizHungerLabel: 'Πείνα',
     moods: [
@@ -236,7 +234,7 @@ const translations = {
       { id: 'hungry', label: 'Pita Club' },
       { id: 'two', label: 'Για δύο' },
     ],
-    compareNote: 'Πρόσθεσε πιάτα από το μενού — το καλάθι περνάει στο /order.',
+    compareNote: 'Περνάει στο /order.',
     yourSum: 'Σύγκριση τιμής',
     addToSum: '+ Καλάθι',
     resetSum: 'Καθαρισμός',
@@ -247,12 +245,12 @@ const translations = {
     saveSuffix: 'στην παραλαβή',
     goToOrder: 'Συνέχεια στο /order',
     pickOnOrder: 'Αποθηκεύεται αυτόματα.',
-    nightTitle: 'Βραδινό ωράριο Σαββατοκύριακου',
-    nightSub: 'Παρ & Σάβ έως 05:00 · Υπόλοιπες μέρες έως 22:00.',
-    holidayBanner: 'Γιορτές: Κλειστά 23–24 Δεκεμβρίου και 1–7 Ιανουαρίου.',
+    nightTitle: 'Ωράριο',
+    nightSub: 'Παρ–Σάβ έως 05:00 · Υπόλοιπες έως 22:00.',
+    holidayBanner: 'Γιορτές: Κλειστά 23–24 Δεκ και 1–7 Ιαν.',
     findUs: 'Άνοιγμα Χάρτη',
     menuTitle: 'Μενού',
-    menuDesc: 'Ζωντανά από την κουζίνα — Takeaway ή Wolt.',
+    menuDesc: 'Live από την κουζίνα — Takeaway ή Wolt.',
     tabTakeaway: 'Takeaway',
     tabDelivery: 'Wolt',
     categoryLabel: 'Κατηγορία',
@@ -260,33 +258,29 @@ const translations = {
     takeawayLabel: 'Takeaway',
     deliveryLabel: 'Wolt',
     veg: 'Veg',
-    allergies: 'Αλλεργίες; Ρωτήστε το προσωπικό στον πάγκο.',
+    allergies: 'Αλλεργίες; Ρωτήστε στον πάγκο.',
     reviewsTitle: 'Κριτικές Google',
-    reviewsSub: 'Αξιολογήσεις επισκεπτών στο Aalborg.',
+    reviewsSub: 'Επισκέπτες στο Aalborg.',
     writeReview: 'Γράψε κριτική',
-    cateringTitle: 'Events & ομαδικές παραγγελίες',
+    cateringTitle: 'Events & ομαδικές',
     cateringDesc: 'Ειδικές τιμές για ομάδες και εκδηλώσεις στο Aalborg.',
     getQuote: 'Ζήτα προσφορά',
     callStore: 'Κλήση 42 17 77 54',
     storyTitle: 'Από τη Λέσβο στο Aalborg',
-    storyDesc:
-      'Ο Σπύρος και ο Νικόλαος λειτουργούν το Hellas με έμφαση στη γρήγορη παραλαβή και την ποιότητα.',
+    storyDesc: 'Ο Σπύρος και ο Νικόλαος λειτουργούν το Hellas με έμφαση στη γρήγορη παραλαβή.',
     moreAboutFood: 'Δες το μενού',
     faqTitle: 'Χρήσιμα',
     faqs: [
       { q: 'Πού παραλαμβάνω;', a: 'Ved Stranden 21, 9000 Aalborg.' },
-      { q: 'Είναι φθηνότερα στο site;', a: 'Ναι, το takeaway στο /order έχει χαμηλότερες τιμές.' },
-      { q: 'Υπάρχει χορτοφαγικό;', a: 'Ναι, με χαλούμι και φυτικές επιλογές.' },
+      { q: 'Φθηνότερα στο /order;', a: 'Ναι, η απευθείας παραλαβή έχει χαμηλότερη τιμή.' },
+      { q: 'Χορτοφαγικό;', a: 'Ναι, με χαλούμι και φυτικές επιλογές.' },
       { q: 'Ωράριο;', a: 'Δευ–Πεμ 16–22, Παρ–Σαβ 17–05, Κυρ 17–22.' },
     ],
     openHeading: 'Ωράριο',
     days: ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'],
     closedDay: 'ΚΛΕΙΣΤΑ',
-    showOnMap: 'Χάρτης',
-    foodHeading: 'Πλοήγηση',
+    foodHeading: 'Σύνδεσμοι',
     menuLink: 'Μενού',
-    cateringLink: 'Catering',
-    badgeLine1: 'TAKEAWAY',
   },
 };
 
@@ -302,9 +296,9 @@ function parseMinutes(timeStr?: string) {
 export default function Home() {
   const [lang, setLang] = useState<'da' | 'en' | 'el'>('da');
   const [menuType, setMenuType] = useState<'takeaway' | 'wolt'>('takeaway');
+  const [mobilePickerTab, setMobilePickerTab] = useState<'quiz' | 'sum'>('quiz');
   const [activeCategory, setActiveCategory] = useState<string>('');
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [mood, setMood] = useState<string>('pork');
   const [hunger, setHunger] = useState<string>('sides');
@@ -503,7 +497,7 @@ export default function Home() {
     setIsCategoryDropdownOpen(false);
     const el = document.getElementById(`landing-cat-${catKey}`);
     if (el) {
-      const y = el.getBoundingClientRect().top + window.scrollY - 110;
+      const y = el.getBoundingClientRect().top + window.scrollY - 116;
       window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
     }
   };
@@ -561,42 +555,32 @@ export default function Home() {
   };
 
   const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
+  const totalSumCount = selectedSumRows.reduce((s, r) => s + r.qty, 0);
 
   return (
-    <div className="min-h-screen bg-[#E6F6FC] text-[#0C2D48] font-sans pb-28 md:pb-12">
-      {/* NAV */}
+    <div className="min-h-screen bg-[#E6F6FC] text-[#0C2D48] font-sans pb-24 md:pb-12">
+      {/* COMPACT NAV */}
       <nav className="sticky top-0 z-50 bg-[#E6F6FC]/95 backdrop-blur-md border-b border-[#BAE6FD]">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 h-18 flex items-center justify-between gap-4">
-          <a href="#" className="flex items-center gap-2.5 shrink-0 min-w-0">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-3">
+          <a href="#" className="flex items-center gap-2 shrink-0">
             <Image
               src="/logo.png"
               alt="Hellas Aalborg"
-              width={44}
-              height={44}
+              width={38}
+              height={38}
               priority
               className="rounded-full object-contain bg-white p-0.5 border border-[#BAE6FD]"
             />
-            <span className="font-black tracking-tight text-[#0C2D48] text-base whitespace-nowrap">
+            <span className="font-black tracking-tight text-[#0C2D48] text-sm sm:text-base whitespace-nowrap">
               Hellas Aalborg
             </span>
           </a>
 
-          <div className="hidden md:flex items-center gap-7 font-bold text-sm text-[#0C2D48]">
-            <a href="#menu" className="hover:text-[#0284C7] transition-colors whitespace-nowrap">
-              {t.menu}
-            </a>
-            <a href="#picker" className="hover:text-[#0284C7] transition-colors whitespace-nowrap">
-              {t.yourSum}
-            </a>
-            <a href="#reviews" className="hover:text-[#0284C7] transition-colors whitespace-nowrap">
-              {t.reviewsNav}
-            </a>
-            <a
-              href={MAPS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#0284C7] transition-colors whitespace-nowrap"
-            >
+          <div className="hidden md:flex items-center gap-6 font-bold text-sm text-[#0C2D48]">
+            <a href="#menu" className="hover:text-[#0284C7]">{t.menu}</a>
+            <a href="#picker" className="hover:text-[#0284C7]">{t.yourSum}</a>
+            <a href="#reviews" className="hover:text-[#0284C7]">{t.reviewsNav}</a>
+            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#0284C7]">
               {t.location}
             </a>
           </div>
@@ -608,8 +592,8 @@ export default function Home() {
                   key={code}
                   type="button"
                   onClick={() => setLang(code)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-black uppercase transition-colors ${
-                    lang === code ? 'bg-[#0284C7] text-white' : 'text-[#0C2D48]/70 hover:text-[#0C2D48]'
+                  className={`px-2 py-1 rounded-full text-[11px] font-black uppercase ${
+                    lang === code ? 'bg-[#0284C7] text-white' : 'text-[#0C2D48]/70'
                   }`}
                 >
                   {code}
@@ -620,37 +604,17 @@ export default function Home() {
             <a
               href="/order"
               onClick={handleProceedToOrder}
-              className="hidden md:inline-flex bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm px-5 py-2.5 rounded-full transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm px-4 py-2 rounded-full whitespace-nowrap"
             >
               {t.orderTakeaway}
             </a>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label="Menu"
-              className="md:hidden w-10 h-10 rounded-full bg-white border border-[#BAE6FD] flex items-center justify-center font-black text-[#0C2D48]"
-            >
-              {mobileMenuOpen ? '✕' : '☰'}
-            </button>
           </div>
         </div>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden bg-[#F4FAFF] border-t border-[#BAE6FD] px-4 py-4 flex flex-col gap-3 font-bold text-sm">
-            <a href="#menu" onClick={() => setMobileMenuOpen(false)}>{t.menu}</a>
-            <a href="#picker" onClick={() => setMobileMenuOpen(false)}>{t.yourSum}</a>
-            <a href="#reviews" onClick={() => setMobileMenuOpen(false)}>{t.reviewsNav}</a>
-            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)}>
-              {t.addressText}
-            </a>
-          </div>
-        )}
       </nav>
 
-      {/* CENTERED HERO + 3 PHOTOS */}
-      <header className="max-w-6xl mx-auto px-4 md:px-6 pt-12 pb-14 text-center">
-        <div className="inline-flex items-center gap-2 bg-white border border-[#BAE6FD] px-3.5 py-1.5 rounded-full text-xs font-extrabold mb-5 shadow-sm">
+      {/* MOBILE-FIRST CENTERED HERO + SWIPE STRIP */}
+      <header className="max-w-6xl mx-auto px-4 md:px-6 pt-7 pb-8 text-center">
+        <div className="inline-flex items-center gap-2 bg-white border border-[#BAE6FD] px-3 py-1 rounded-full text-[11px] font-extrabold mb-4">
           <span className={`w-2 h-2 rounded-full ${scheduleStatus.isOpen ? 'bg-emerald-500' : 'bg-rose-600'}`} />
           <span>{statusText}</span>
           {googleRating && (
@@ -661,10 +625,10 @@ export default function Home() {
           )}
         </div>
 
-        <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-[#0C2D48] max-w-3xl mx-auto leading-[1.05] mb-4">
+        <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[#0C2D48] max-w-3xl mx-auto leading-[1.08] mb-3">
           {t.heroTitle}
         </h1>
-        <p className="text-base sm:text-lg text-[#0C2D48]/75 max-w-xl mx-auto mb-7">
+        <p className="text-sm sm:text-base text-[#0C2D48]/75 max-w-xl mx-auto mb-5">
           {t.heroSubtitle}{' '}
           <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="underline font-bold text-[#0E7490]">
             {t.addressText}
@@ -672,29 +636,30 @@ export default function Home() {
           .
         </p>
 
-        <div className="flex flex-wrap justify-center gap-3 mb-10">
+        <div className="flex justify-center gap-2.5 mb-7">
           <a
             href="/order"
             onClick={handleProceedToOrder}
-            className="bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold px-7 py-3.5 rounded-full shadow-sm transition-colors"
+            className="min-h-[44px] inline-flex items-center justify-center bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm px-6 py-2.5 rounded-full shadow-sm"
           >
             {t.orderTakeaway}
           </a>
           <a
             href="#menu"
-            className="bg-white hover:bg-[#F4FAFF] text-[#0C2D48] border border-[#0284C7]/35 font-extrabold px-7 py-3.5 rounded-full transition-colors"
+            className="min-h-[44px] inline-flex items-center justify-center bg-white hover:bg-[#F4FAFF] text-[#0C2D48] border border-[#0284C7]/35 font-extrabold text-sm px-5 py-2.5 rounded-full"
           >
             {t.seeMenu}
           </a>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-5xl mx-auto">
+        {/* Horizontal swipe gallery on mobile, 3-col grid on desktop */}
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:overflow-visible no-scrollbar">
           {HERO_GALLERY.map((photo) => (
             <figure
               key={photo.src}
-              className="bg-white rounded-2xl p-2 border border-[#BAE6FD] shadow-sm text-left"
+              className="snap-start shrink-0 w-[72vw] sm:w-auto bg-white rounded-2xl p-2 border border-[#BAE6FD] shadow-sm text-left"
             >
-              <div className="aspect-[4/3] rounded-xl overflow-hidden bg-[#F4FAFF]">
+              <div className="aspect-[16/10] sm:aspect-[4/3] rounded-xl overflow-hidden bg-[#F4FAFF]">
                 {!brokenGallery[photo.src] && (
                   <img
                     src={photo.src}
@@ -704,7 +669,7 @@ export default function Home() {
                   />
                 )}
               </div>
-              <figcaption className="px-2 pt-2.5 pb-1 text-xs font-extrabold text-[#0C2D48]">
+              <figcaption className="px-1.5 pt-2 pb-0.5 text-xs font-extrabold text-[#0C2D48]">
                 {photo.caption[lang]}
               </figcaption>
             </figure>
@@ -712,40 +677,39 @@ export default function Home() {
         </div>
       </header>
 
-      {/* WHY DIRECT STRIP */}
-      <section className="max-w-6xl mx-auto px-4 md:px-6 pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* COMPACT PERKS */}
+      <section className="max-w-6xl mx-auto px-4 md:px-6 pb-8">
+        <div className="flex overflow-x-auto gap-3 pb-1 md:grid md:grid-cols-3 md:overflow-visible no-scrollbar">
           {t.perks.map((perk) => (
             <div
               key={perk.title}
-              className="bg-white/90 border border-[#BAE6FD] rounded-2xl p-5"
+              className="shrink-0 w-60 md:w-auto bg-white/90 border border-[#BAE6FD] rounded-2xl p-4"
             >
-              <h2 className="text-sm font-black text-[#0E7490] uppercase tracking-wider mb-1">
+              <h2 className="text-xs font-black text-[#0E7490] uppercase tracking-wider mb-0.5">
                 {perk.title}
               </h2>
-              <p className="text-sm text-[#0C2D48]/80">{perk.desc}</p>
+              <p className="text-xs text-[#0C2D48]/80">{perk.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* MOST ORDERED */}
-      <section className="bg-white/75 border-y border-[#BAE6FD] py-14">
+      <section className="bg-white/75 border-y border-[#BAE6FD] py-10">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-7">
+          <div className="flex items-end justify-between gap-2 mb-5">
             <div>
-              <h2 className="text-3xl font-black text-[#0C2D48]">{t.featuredTitle}</h2>
-              <p className="text-sm text-[#0C2D48]/70">{t.featuredSub}</p>
+              <h2 className="text-2xl sm:text-3xl font-black text-[#0C2D48]">{t.featuredTitle}</h2>
+              <p className="text-xs sm:text-sm text-[#0C2D48]/70">{t.featuredSub}</p>
             </div>
-            <a href="#menu" className="text-sm font-extrabold text-[#0284C7] hover:underline">
+            <a href="#menu" className="text-xs sm:text-sm font-extrabold text-[#0284C7] shrink-0">
               {t.seeMenu} →
             </a>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {featuredItems.map((item) => {
               const title = item.title?.[lang] || item.title?.da || 'Hellas Dish';
-              const desc = item.desc?.[lang] || item.desc?.da || '';
               const mainPrice = menuType === 'takeaway' ? item.priceTakeaway : item.priceDelivery;
               const altPrice = menuType === 'takeaway' ? item.priceDelivery : item.priceTakeaway;
 
@@ -754,9 +718,9 @@ export default function Home() {
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedItem(item)}
-                  className="text-left group bg-white rounded-2xl p-3.5 border border-[#BAE6FD] hover:border-[#0284C7]/60 shadow-sm transition-all flex flex-col"
+                  className="text-left group bg-white rounded-2xl p-3 border border-[#BAE6FD] hover:border-[#0284C7]/60 shadow-sm flex flex-col"
                 >
-                  <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F4FAFF] mb-3">
+                  <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F4FAFF] mb-2.5">
                     {item.imagePath && (
                       <img
                         src={`${SUPABASE_IMAGE_URL}${item.imagePath}`}
@@ -765,16 +729,11 @@ export default function Home() {
                       />
                     )}
                   </div>
-                  <h3 className="font-black text-base text-[#0C2D48]">{title}</h3>
-                  {desc && (
-                    <p className="text-xs text-[#0C2D48]/70 line-clamp-2 mt-1 mb-3 flex-1">
-                      {desc}
-                    </p>
-                  )}
-                  <div className="flex items-baseline justify-between pt-2 border-t border-[#BAE6FD]/60">
-                    <span className="font-black text-sm text-[#0369A1]">DKK {mainPrice}</span>
+                  <h3 className="font-black text-sm text-[#0C2D48] line-clamp-1">{title}</h3>
+                  <div className="flex items-baseline justify-between pt-1.5 mt-auto">
+                    <span className="font-black text-xs sm:text-sm text-[#0369A1]">DKK {mainPrice}</span>
                     {item.priceTakeaway !== item.priceDelivery && (
-                      <span className="text-[11px] font-bold text-[#0C2D48]/55 line-through">
+                      <span className="text-[10px] font-bold text-[#0C2D48]/55 line-through">
                         {altPrice}
                       </span>
                     )}
@@ -786,25 +745,50 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SPLIT PICKER & PRICE CHECK */}
-      <section id="picker" className="py-14 max-w-6xl mx-auto px-4 md:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-6 bg-white rounded-3xl p-6 md:p-7 border border-[#BAE6FD] shadow-sm">
-            <h2 className="text-2xl font-black text-[#0C2D48] mb-5">{t.quizTitle}</h2>
+      {/* PICKER & SUM (TABBED ON MOBILE, SPLIT ON DESKTOP) */}
+      <section id="picker" className="py-10 max-w-6xl mx-auto px-4 md:px-6">
+        <div className="lg:hidden flex bg-white p-1 rounded-2xl border border-[#BAE6FD] mb-4">
+          <button
+            type="button"
+            onClick={() => setMobilePickerTab('quiz')}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase ${
+              mobilePickerTab === 'quiz' ? 'bg-[#0284C7] text-white' : 'text-[#0C2D48]'
+            }`}
+          >
+            {t.pickerTabQuiz}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePickerTab('sum')}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase ${
+              mobilePickerTab === 'sum' ? 'bg-[#0284C7] text-white' : 'text-[#0C2D48]'
+            }`}
+          >
+            {t.pickerTabSum} ({totalSumCount})
+          </button>
+        </div>
 
-            <p className="text-xs font-black uppercase tracking-wider text-[#0E7490] mb-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div
+            className={`${
+              mobilePickerTab === 'quiz' ? 'block' : 'hidden'
+            } lg:block lg:col-span-6 bg-white rounded-3xl p-5 sm:p-7 border border-[#BAE6FD] shadow-sm`}
+          >
+            <h2 className="text-xl sm:text-2xl font-black text-[#0C2D48] mb-4">{t.quizTitle}</h2>
+
+            <p className="text-[11px] font-black uppercase tracking-wider text-[#0E7490] mb-2">
               {t.quizMoodLabel}
             </p>
-            <div className="grid grid-cols-2 gap-2.5 mb-5">
+            <div className="grid grid-cols-2 gap-2 mb-4">
               {t.moods.map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setMood(m.id)}
-                  className={`py-2.5 px-4 rounded-xl font-extrabold text-sm border transition-colors ${
+                  className={`min-h-[42px] px-3 rounded-xl font-extrabold text-xs sm:text-sm border ${
                     mood === m.id
                       ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                      : 'bg-[#F4FAFF] text-[#0C2D48] border-[#BAE6FD] hover:bg-[#E6F6FC]'
+                      : 'bg-[#F4FAFF] text-[#0C2D48] border-[#BAE6FD]'
                   }`}
                 >
                   {m.label}
@@ -812,19 +796,19 @@ export default function Home() {
               ))}
             </div>
 
-            <p className="text-xs font-black uppercase tracking-wider text-[#0E7490] mb-2">
+            <p className="text-[11px] font-black uppercase tracking-wider text-[#0E7490] mb-2">
               {t.quizHungerLabel}
             </p>
-            <div className="grid grid-cols-2 gap-2.5 mb-6">
+            <div className="grid grid-cols-2 gap-2 mb-5">
               {t.hungers.map((h) => (
                 <button
                   key={h.id}
                   type="button"
                   onClick={() => setHunger(h.id)}
-                  className={`py-2.5 px-4 rounded-xl font-extrabold text-sm border transition-colors ${
+                  className={`min-h-[42px] px-3 rounded-xl font-extrabold text-xs sm:text-sm border ${
                     hunger === h.id
                       ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                      : 'bg-[#F4FAFF] text-[#0C2D48] border-[#BAE6FD] hover:bg-[#E6F6FC]'
+                      : 'bg-[#F4FAFF] text-[#0C2D48] border-[#BAE6FD]'
                   }`}
                 >
                   {h.label}
@@ -833,19 +817,19 @@ export default function Home() {
             </div>
 
             {quizMatch && (
-              <div className="flex items-center justify-between gap-4 bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-3 bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl p-3.5">
                 <div className="min-w-0">
-                  <div className="text-base font-black text-[#0C2D48] truncate">
+                  <div className="text-sm font-black text-[#0C2D48] truncate">
                     {quizMatch.title?.[lang] || quizMatch.title?.da}
                   </div>
                   <div className="text-xs font-bold text-[#0E7490]">
-                    DKK {quizMatch.priceTakeaway} · {t.takeawayLabel}
+                    DKK {quizMatch.priceTakeaway}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={(e) => adjustSumQty(quizMatch.id, 1, e)}
-                  className="bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0"
+                  className="min-h-[40px] bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-xs px-4 rounded-xl shrink-0"
                 >
                   {t.addToSum}
                 </button>
@@ -853,9 +837,13 @@ export default function Home() {
             )}
           </div>
 
-          <div className="lg:col-span-6 bg-white rounded-3xl p-6 md:p-7 border border-[#BAE6FD] shadow-sm">
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <h3 className="text-2xl font-black text-[#0C2D48]">{t.yourSum}</h3>
+          <div
+            className={`${
+              mobilePickerTab === 'sum' ? 'block' : 'hidden'
+            } lg:block lg:col-span-6 bg-white rounded-3xl p-5 sm:p-7 border border-[#BAE6FD] shadow-sm`}
+          >
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <h3 className="text-xl sm:text-2xl font-black text-[#0C2D48]">{t.yourSum}</h3>
               {selectedSumRows.length > 0 && (
                 <button
                   type="button"
@@ -868,29 +856,29 @@ export default function Home() {
             </div>
             <p className="text-xs text-[#0C2D48]/65 mb-4">{t.compareNote}</p>
 
-            <div className="space-y-2.5 border-y border-[#BAE6FD] py-4 mb-4 min-h-[112px]">
+            <div className="space-y-2 border-y border-[#BAE6FD] py-3 mb-4 min-h-[96px]">
               {selectedSumRows.length === 0 ? (
-                <p className="text-sm text-[#0C2D48]/65 py-6 text-center">{t.emptySum}</p>
+                <p className="text-xs sm:text-sm text-[#0C2D48]/65 py-6 text-center">{t.emptySum}</p>
               ) : (
                 selectedSumRows.map(({ item, qty }) => (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-3 bg-[#F4FAFF] rounded-xl px-3.5 py-2.5 border border-[#BAE6FD]"
+                    className="flex items-center justify-between gap-2 bg-[#F4FAFF] rounded-xl px-3 py-2 border border-[#BAE6FD]"
                   >
-                    <span className="font-bold text-sm truncate">
+                    <span className="font-bold text-xs sm:text-sm truncate">
                       {item.title?.[lang] || item.title?.da}
                     </span>
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       <div className="inline-flex items-center bg-white rounded-lg border border-[#BAE6FD]">
-                        <button type="button" onClick={() => adjustSumQty(item.id, -1)} className="w-7 h-7 font-black">
+                        <button type="button" onClick={() => adjustSumQty(item.id, -1)} className="w-8 h-8 font-black">
                           −
                         </button>
-                        <span className="px-2 text-xs font-black">{qty}</span>
-                        <button type="button" onClick={() => adjustSumQty(item.id, 1)} className="w-7 h-7 font-black">
+                        <span className="px-1.5 text-xs font-black">{qty}</span>
+                        <button type="button" onClick={() => adjustSumQty(item.id, 1)} className="w-8 h-8 font-black">
                           +
                         </button>
                       </div>
-                      <span className="font-black text-sm min-w-[68px] text-right">
+                      <span className="font-black text-xs sm:text-sm min-w-[58px] text-right">
                         {item.priceTakeaway * qty} kr.
                       </span>
                     </div>
@@ -903,13 +891,13 @@ export default function Home() {
               <span className="text-sm font-black text-[#0C2D48]">{t.atHellas}</span>
               <span className="text-2xl font-black text-[#0369A1]">DKK {hellasSum}</span>
             </div>
-            <div className="flex justify-between text-xs text-[#0C2D48]/65 mb-4">
+            <div className="flex justify-between text-xs text-[#0C2D48]/65 mb-3">
               <span>{t.sameOnWolt}</span>
               <span className="line-through">DKK {woltSum}</span>
             </div>
 
             {savingsDkk > 0 && (
-              <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl px-4 py-2.5 mb-4 flex items-center justify-between text-xs font-black">
+              <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl px-3.5 py-2 mb-3 flex items-center justify-between text-xs font-black">
                 <span>{t.savePrefix} DKK {savingsDkk} {t.saveSuffix}</span>
                 {savingsPct > 0 && <span>-{savingsPct}%</span>}
               </div>
@@ -918,7 +906,7 @@ export default function Home() {
             <a
               href="/order"
               onClick={handleProceedToOrder}
-              className="block w-full text-center bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold py-3.5 rounded-xl transition-colors"
+              className="min-h-[44px] flex items-center justify-center w-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm py-3 rounded-xl"
             >
               {t.goToOrder}
             </a>
@@ -928,18 +916,18 @@ export default function Home() {
       </section>
 
       {/* LIVE MENU */}
-      <section id="menu" className="py-14 max-w-6xl mx-auto px-4 md:px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <section id="menu" className="py-10 max-w-6xl mx-auto px-4 md:px-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
           <div>
-            <h2 className="text-4xl font-black text-[#0C2D48]">{t.menuTitle}</h2>
-            <p className="text-sm text-[#0C2D48]/70 mt-1">{t.menuDesc}</p>
+            <h2 className="text-3xl sm:text-4xl font-black text-[#0C2D48]">{t.menuTitle}</h2>
+            <p className="text-xs sm:text-sm text-[#0C2D48]/70 mt-0.5">{t.menuDesc}</p>
           </div>
 
           <div className="inline-flex bg-white p-1 rounded-full border border-[#BAE6FD] self-start">
             <button
               type="button"
               onClick={() => setMenuType('takeaway')}
-              className={`px-5 py-2 rounded-full text-sm font-extrabold transition-colors ${
+              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold ${
                 menuType === 'takeaway' ? 'bg-[#0284C7] text-white' : 'text-[#0C2D48]'
               }`}
             >
@@ -948,7 +936,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setMenuType('wolt')}
-              className={`px-5 py-2 rounded-full text-sm font-extrabold transition-colors ${
+              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold ${
                 menuType === 'wolt' ? 'bg-[#0E7490] text-white' : 'text-[#0C2D48]'
               }`}
             >
@@ -958,12 +946,12 @@ export default function Home() {
         </div>
 
         {!isLoading && groupedCategories.length > 0 && (
-          <div className="sticky top-18 z-30 bg-[#E6F6FC]/95 backdrop-blur-md py-3 mb-8 border-b border-[#BAE6FD]">
+          <div className="sticky top-16 z-30 bg-[#E6F6FC]/95 backdrop-blur-md py-2.5 mb-6 border-b border-[#BAE6FD]">
             <div className="relative max-w-xs">
               <button
                 type="button"
                 onClick={() => setIsCategoryDropdownOpen((p) => !p)}
-                className="w-full bg-white border border-[#BAE6FD] rounded-xl px-4 py-2.5 text-sm font-extrabold text-[#0C2D48] flex items-center justify-between"
+                className="w-full min-h-[42px] bg-white border border-[#BAE6FD] rounded-xl px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#0C2D48] flex items-center justify-between"
               >
                 <span className="truncate">
                   {t.categoryLabel}: {translateCategory(currentActiveKey, lang, categoryMap)}
@@ -977,7 +965,7 @@ export default function Home() {
                       key={g.key}
                       type="button"
                       onClick={() => scrollToCategory(g.key)}
-                      className="w-full px-4 py-2 text-left text-sm font-bold text-[#0C2D48] hover:bg-[#F4FAFF] flex justify-between"
+                      className="w-full px-4 py-2.5 text-left text-sm font-bold text-[#0C2D48] hover:bg-[#F4FAFF] flex justify-between"
                     >
                       <span>{g.label}</span>
                       <span className="text-xs opacity-60">{g.items.length}</span>
@@ -990,15 +978,15 @@ export default function Home() {
         )}
 
         {isLoading ? (
-          <div className="py-16 text-center font-extrabold text-[#0C2D48]">Loading menu...</div>
+          <div className="py-14 text-center font-extrabold text-[#0C2D48]">Loading menu...</div>
         ) : (
-          <div className="space-y-10">
+          <div className="space-y-8">
             {groupedCategories.map((group) => (
               <div key={group.key} id={`landing-cat-${group.key}`} className="scroll-mt-32">
-                <h3 className="text-2xl font-black text-[#0C2D48] border-b border-[#BAE6FD] pb-2 mb-4">
+                <h3 className="text-xl sm:text-2xl font-black text-[#0C2D48] border-b border-[#BAE6FD] pb-2 mb-3">
                   {group.label}
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {group.items.map((item) => {
                     const title = item.title?.[lang] || item.title?.da;
                     const desc = item.desc?.[lang] || item.desc?.da;
@@ -1010,7 +998,7 @@ export default function Home() {
                       <div
                         key={item.id}
                         onClick={() => item.isAvailable && setSelectedItem(item)}
-                        className={`bg-white rounded-2xl p-4 border border-[#BAE6FD] flex items-start justify-between gap-4 transition-colors ${
+                        className={`bg-white rounded-2xl p-3.5 sm:p-4 border border-[#BAE6FD] flex items-start justify-between gap-3 ${
                           item.isAvailable ? 'cursor-pointer hover:bg-[#F4FAFF]' : 'opacity-60 grayscale'
                         }`}
                       >
@@ -1023,34 +1011,31 @@ export default function Home() {
                             />
                           )}
                           <div className="min-w-0">
-                            <div className="flex flex-wrap gap-1.5 mb-1">
+                            <div className="flex flex-wrap gap-1 mb-0.5">
                               {!item.isAvailable && (
-                                <span className="text-[10px] font-black uppercase bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                                <span className="text-[9px] font-black uppercase bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
                                   SOLD OUT
                                 </span>
                               )}
                               {item.popular && (
-                                <span className="text-[10px] font-black uppercase bg-[#E6F6FC] text-[#0E7490] px-2 py-0.5 rounded-full">
+                                <span className="text-[9px] font-black uppercase bg-[#E6F6FC] text-[#0E7490] px-2 py-0.5 rounded-full">
                                   {t.popular}
                                 </span>
                               )}
                               {item.vegetarian && (
-                                <span className="text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                                <span className="text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
                                   {t.veg}
                                 </span>
                               )}
                             </div>
-                            <h4 className="font-black text-base text-[#0C2D48]">{title}</h4>
+                            <h4 className="font-black text-sm sm:text-base text-[#0C2D48]">{title}</h4>
                             {desc && <p className="text-xs text-[#0C2D48]/70 line-clamp-2 mt-0.5">{desc}</p>}
                           </div>
                         </div>
 
                         <div className="flex flex-col items-end gap-2 shrink-0">
                           <div className="text-right">
-                            <div className="font-black text-base text-[#0C2D48]">DKK {price}</div>
-                            <div className="text-[10px] font-bold uppercase text-[#0E7490]">
-                              {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
-                            </div>
+                            <div className="font-black text-sm text-[#0C2D48]">DKK {price}</div>
                             {item.priceTakeaway !== item.priceDelivery && (
                               <div className="text-[10px] font-bold text-[#0C2D48]/55 line-through">
                                 {altPrice} DKK
@@ -1063,7 +1048,7 @@ export default function Home() {
                               <button
                                 type="button"
                                 onClick={(e) => adjustSumQty(item.id, 1, e)}
-                                className="bg-[#E6F6FC] hover:bg-[#BAE6FD] text-[#0C2D48] text-[11px] font-black px-3 py-1 rounded-lg"
+                                className="min-h-[34px] bg-[#E6F6FC] hover:bg-[#BAE6FD] text-[#0C2D48] text-[11px] font-black px-3 rounded-lg"
                               >
                                 {t.addToSum}
                               </button>
@@ -1072,11 +1057,11 @@ export default function Home() {
                                 onClick={(e) => e.stopPropagation()}
                                 className="inline-flex items-center bg-[#0284C7] text-white rounded-lg text-xs font-black"
                               >
-                                <button type="button" onClick={(e) => adjustSumQty(item.id, -1, e)} className="w-7 h-7">
+                                <button type="button" onClick={(e) => adjustSumQty(item.id, -1, e)} className="w-8 h-8">
                                   −
                                 </button>
-                                <span className="px-2">{qty}</span>
-                                <button type="button" onClick={(e) => adjustSumQty(item.id, 1, e)} className="w-7 h-7">
+                                <span className="px-1.5">{qty}</span>
+                                <button type="button" onClick={(e) => adjustSumQty(item.id, 1, e)} className="w-8 h-8">
                                   +
                                 </button>
                               </div>
@@ -1091,16 +1076,16 @@ export default function Home() {
           </div>
         )}
 
-        <p className="text-xs text-center text-[#0C2D48]/65 mt-10">{t.allergies}</p>
+        <p className="text-xs text-center text-[#0C2D48]/65 mt-8">{t.allergies}</p>
       </section>
 
       {/* REVIEWS */}
-      <section id="reviews" className="py-14 bg-white border-y border-[#BAE6FD]">
+      <section id="reviews" className="py-10 bg-white border-y border-[#BAE6FD]">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div className="flex items-end justify-between gap-3 mb-5">
             <div>
-              <h2 className="text-3xl font-black text-[#0C2D48]">{t.reviewsTitle}</h2>
-              <p className="text-sm text-[#0C2D48]/70 mt-1">
+              <h2 className="text-2xl sm:text-3xl font-black text-[#0C2D48]">{t.reviewsTitle}</h2>
+              <p className="text-xs sm:text-sm text-[#0C2D48]/70">
                 {googleRating ? `★ ${googleRating.toFixed(1)}` : '★ Google'}
                 {googleReviewCount ? ` (${googleReviewCount})` : ''} — {t.reviewsSub}
               </p>
@@ -1109,31 +1094,31 @@ export default function Home() {
               href={GOOGLE_REVIEW_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm px-5 py-3 rounded-full self-start sm:self-auto"
+              className="bg-[#0284C7] text-white font-extrabold text-xs px-4 py-2.5 rounded-full shrink-0"
             >
               {t.writeReview}
             </a>
           </div>
 
           {googleReviews.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="flex overflow-x-auto gap-3 pb-1 md:grid md:grid-cols-3 md:overflow-visible no-scrollbar">
               {googleReviews.map((rev, i) => (
-                <div key={`${rev.author}-${i}`} className="bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl p-5">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-black text-sm text-[#0C2D48]">{rev.author}</span>
-                    <span className="text-amber-500 font-black text-sm">
+                <div key={`${rev.author}-${i}`} className="shrink-0 w-72 md:w-auto bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl p-4">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="font-black text-xs sm:text-sm text-[#0C2D48]">{rev.author}</span>
+                    <span className="text-amber-500 font-black text-xs">
                       {'★'.repeat(Math.max(1, Math.min(5, Math.round(rev.rating || 5))))}
                     </span>
                   </div>
-                  <p className="text-sm text-[#0C2D48]/85 leading-relaxed">{rev.text}</p>
+                  <p className="text-xs sm:text-sm text-[#0C2D48]/85 leading-relaxed">{rev.text}</p>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl p-6 flex items-center justify-between gap-4">
-              <p className="text-sm font-bold text-[#0C2D48]/80">{t.reviewsSub}</p>
-              <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="underline font-extrabold text-sm text-[#0E7490]">
-                Google Maps →
+            <div className="bg-[#F4FAFF] border border-[#BAE6FD] rounded-2xl p-4 flex items-center justify-between gap-4">
+              <p className="text-xs sm:text-sm font-bold text-[#0C2D48]/80">{t.reviewsSub}</p>
+              <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="underline font-extrabold text-xs text-[#0E7490]">
+                Maps →
               </a>
             </div>
           )}
@@ -1141,40 +1126,37 @@ export default function Home() {
       </section>
 
       {/* STORY, HOURS & CATERING */}
-      <section className="py-14 max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white rounded-3xl p-7 border border-[#BAE6FD] shadow-sm">
-            <h2 className="text-3xl font-black text-[#0C2D48] mb-3">{t.storyTitle}</h2>
-            <p className="text-base text-[#0C2D48]/80 leading-relaxed mb-5">{t.storyDesc}</p>
-            <a
-              href="#menu"
-              className="inline-flex bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold px-6 py-3 rounded-full text-sm"
-            >
+      <section className="py-10 max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 space-y-5">
+          <div className="bg-white rounded-3xl p-6 border border-[#BAE6FD] shadow-sm">
+            <h2 className="text-2xl sm:text-3xl font-black text-[#0C2D48] mb-2">{t.storyTitle}</h2>
+            <p className="text-sm sm:text-base text-[#0C2D48]/80 mb-4">{t.storyDesc}</p>
+            <a href="#menu" className="inline-flex bg-[#0284C7] text-white font-extrabold px-5 py-2.5 rounded-full text-xs sm:text-sm">
               {t.moreAboutFood}
             </a>
           </div>
 
-          <div className="bg-[#0284C7] rounded-3xl p-7 text-white">
-            <h2 className="text-2xl font-black mb-2">{t.cateringTitle}</h2>
-            <p className="text-sm text-white/90 mb-5">{t.cateringDesc}</p>
-            <div className="flex flex-wrap gap-3">
-              <a href="tel:+4542177754" className="bg-white text-[#0C2D48] font-extrabold px-5 py-2.5 rounded-full text-sm">
+          <div className="bg-[#0284C7] rounded-3xl p-6 text-white">
+            <h2 className="text-xl sm:text-2xl font-black mb-1.5">{t.cateringTitle}</h2>
+            <p className="text-xs sm:text-sm text-white/90 mb-4">{t.cateringDesc}</p>
+            <div className="flex flex-wrap gap-2.5">
+              <a href="tel:+4542177754" className="bg-white text-[#0C2D48] font-extrabold px-5 py-2.5 rounded-full text-xs sm:text-sm">
                 {t.getQuote}
               </a>
-              <a href="tel:+4542177754" className="border border-white/60 text-white font-extrabold px-5 py-2.5 rounded-full text-sm">
+              <a href="tel:+4542177754" className="border border-white/60 text-white font-extrabold px-5 py-2.5 rounded-full text-xs sm:text-sm">
                 {t.callStore}
               </a>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-3xl p-7 border border-[#BAE6FD] shadow-sm">
-          <h2 className="text-2xl font-black text-[#0C2D48] mb-1">{t.openHeading}</h2>
-          <p className="text-xs font-bold text-[#0E7490] mb-4">{t.nightSub}</p>
-          <div className="bg-[#F4FAFF] border border-[#BAE6FD] rounded-xl px-4 py-3 text-xs font-bold text-[#0C2D48] mb-5">
+        <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-[#BAE6FD] shadow-sm">
+          <h2 className="text-xl sm:text-2xl font-black text-[#0C2D48] mb-1">{t.openHeading}</h2>
+          <p className="text-xs font-bold text-[#0E7490] mb-3">{t.nightSub}</p>
+          <div className="bg-[#F4FAFF] border border-[#BAE6FD] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#0C2D48] mb-4">
             {t.holidayBanner}
           </div>
-          <ul className="space-y-2.5 text-sm">
+          <ul className="space-y-2 text-xs sm:text-sm">
             {Array.from({ length: 7 }, (_, idx) => idx + 1).map((dayNum) => {
               const row = storeHours.find((d) => Number(d.day_of_week) === dayNum);
               const isClosed = row ? Boolean(row.is_closed) : false;
@@ -1188,7 +1170,7 @@ export default function Home() {
                 ? '17:00–22:00'
                 : '16:00–22:00';
               return (
-                <li key={dayNum} className="flex justify-between border-b border-[#BAE6FD]/60 pb-2 last:border-0">
+                <li key={dayNum} className="flex justify-between border-b border-[#BAE6FD]/60 pb-1.5 last:border-0">
                   <span className="font-bold text-[#0C2D48]">{t.days[dayNum - 1]}</span>
                   <span className={isClosed ? 'text-rose-700 font-extrabold' : 'font-semibold text-[#0E7490]'}>
                     {label}
@@ -1201,7 +1183,7 @@ export default function Home() {
             href={MAPS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-5 block text-center bg-[#F4FAFF] hover:bg-[#E6F6FC] text-[#0C2D48] border border-[#BAE6FD] font-extrabold py-2.5 rounded-xl text-sm"
+            className="mt-4 block text-center bg-[#F4FAFF] text-[#0C2D48] border border-[#BAE6FD] font-extrabold py-2.5 rounded-xl text-xs sm:text-sm"
           >
             {t.findUs}
           </a>
@@ -1209,23 +1191,23 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section className="py-12 bg-white border-t border-[#BAE6FD]">
+      <section className="py-10 bg-white border-t border-[#BAE6FD]">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
-          <h2 className="text-2xl font-black text-[#0C2D48] mb-5">{t.faqTitle}</h2>
+          <h2 className="text-xl sm:text-2xl font-black text-[#0C2D48] mb-4">{t.faqTitle}</h2>
           <div className="divide-y divide-[#BAE6FD] border-y border-[#BAE6FD]">
             {t.faqs.map((faq, idx) => {
               const open = openFaqIdx === idx;
               return (
-                <div key={faq.q} className="py-3.5">
+                <div key={faq.q} className="py-3">
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(open ? null : idx)}
-                    className="w-full flex items-center justify-between text-left font-extrabold text-base text-[#0C2D48]"
+                    className="w-full flex items-center justify-between text-left font-extrabold text-sm sm:text-base text-[#0C2D48]"
                   >
                     <span>{faq.q}</span>
                     <span className="text-xl leading-none">{open ? '−' : '+'}</span>
                   </button>
-                  {open && <p className="text-sm text-[#0C2D48]/75 mt-2">{faq.a}</p>}
+                  {open && <p className="text-xs sm:text-sm text-[#0C2D48]/75 mt-1.5">{faq.a}</p>}
                 </div>
               );
             })}
@@ -1234,45 +1216,45 @@ export default function Home() {
       </section>
 
       {/* FOOTER */}
-      <footer id="location" className="bg-[#0C2D48] text-white pt-12 pb-28 md:pb-10">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <footer id="location" className="bg-[#0C2D48] text-white pt-10 pb-24 md:pb-8">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
-            <Image src="/logo.png" alt="Hellas Aalborg" width={56} height={56} className="rounded-full bg-white p-0.5 mb-3" />
-            <p className="text-sm font-bold">{t.addressText}</p>
-            <a href="tel:+4542177754" className="underline text-sm text-[#7DD3FC] block mt-1">
+            <Image src="/logo.png" alt="Hellas Aalborg" width={48} height={48} className="rounded-full bg-white p-0.5 mb-2" />
+            <p className="text-xs sm:text-sm font-bold">{t.addressText}</p>
+            <a href="tel:+4542177754" className="underline text-xs sm:text-sm text-[#7DD3FC] block mt-1">
               42 17 77 54
             </a>
           </div>
           <div>
-            <h3 className="font-black text-sm uppercase tracking-wider mb-2">{t.foodHeading}</h3>
-            <ul className="space-y-1.5 text-sm text-white/85">
+            <h3 className="font-black text-xs uppercase tracking-wider mb-2">{t.foodHeading}</h3>
+            <ul className="space-y-1 text-xs sm:text-sm text-white/85">
               <li><a href="/order" onClick={handleProceedToOrder} className="underline">{t.orderTakeaway}</a></li>
               <li><a href="#menu" className="underline">{t.menuLink}</a></li>
               <li><a href="#reviews" className="underline">{t.reviewsNav}</a></li>
               <li><a href={WOLT_URL} target="_blank" rel="noopener noreferrer" className="underline">{t.orderWolt}</a></li>
             </ul>
           </div>
-          <div className="flex md:justify-end items-end text-xs text-white/65">
+          <div className="flex md:justify-end items-end text-[11px] text-white/65">
             <span>© {new Date().getFullYear()} Nordic-mythos 1 ApS · CVR: 46414373</span>
           </div>
         </div>
       </footer>
 
-      {/* MOBILE BAR */}
-      <div className="md:hidden fixed bottom-3 left-3 right-3 z-40 bg-[#0284C7] rounded-full p-2 shadow-xl flex items-center gap-2">
+      {/* MOBILE STICKY BAR */}
+      <div className="md:hidden fixed bottom-3 left-3 right-3 z-40 bg-[#0284C7] rounded-full p-1.5 shadow-xl flex items-center gap-2">
         <a
           href="/order"
           onClick={handleProceedToOrder}
-          className="flex-1 bg-white text-[#0C2D48] font-black text-sm py-3 px-4 rounded-full text-center"
+          className="min-h-[44px] flex-1 bg-white text-[#0C2D48] font-black text-sm px-4 rounded-full flex items-center justify-center gap-2"
         >
-          {t.orderTakeaway}
-          {selectedSumRows.length > 0 && (
-            <span className="ml-2 bg-[#0284C7] text-white text-[11px] px-2 py-0.5 rounded-full">
-              {selectedSumRows.reduce((s, r) => s + r.qty, 0)}
+          <span>{t.orderTakeaway}</span>
+          {totalSumCount > 0 && (
+            <span className="bg-[#0284C7] text-white text-[11px] px-2 py-0.5 rounded-full">
+              {totalSumCount}
             </span>
           )}
         </a>
-        <a href="tel:+4542177754" aria-label="Call" className="w-11 h-11 rounded-full bg-white text-[#0284C7] flex items-center justify-center font-black">
+        <a href="tel:+4542177754" aria-label="Call" className="w-11 h-11 rounded-full bg-white text-[#0284C7] flex items-center justify-center font-black shrink-0">
           ☎
         </a>
       </div>
@@ -1280,15 +1262,15 @@ export default function Home() {
       {/* ITEM MODAL */}
       {selectedItem && (
         <div
-          className="fixed inset-0 z-[100] bg-[#0C2D48]/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-[#0C2D48]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4"
           onClick={() => setSelectedItem(null)}
         >
           <div
-            className="bg-white text-[#0C2D48] rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#BAE6FD]"
+            className="bg-white text-[#0C2D48] rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-[#BAE6FD]"
             onClick={(e) => e.stopPropagation()}
           >
             {selectedItem.imagePath && (
-              <div className="h-56 bg-[#F4FAFF] relative">
+              <div className="h-52 sm:h-56 bg-[#F4FAFF] relative shrink-0">
                 <img
                   src={`${SUPABASE_IMAGE_URL}${selectedItem.imagePath}`}
                   alt={selectedItem.title?.[lang] || selectedItem.title?.da}
@@ -1303,19 +1285,19 @@ export default function Home() {
                 </button>
               </div>
             )}
-            <div className="p-6">
+            <div className="p-5 sm:p-6">
               <div className="text-xs font-black uppercase text-[#0E7490] mb-1">
                 {translateCategory(selectedItem.category, lang, categoryMap)}
               </div>
-              <h3 className="text-2xl font-black mb-2">
+              <h3 className="text-xl sm:text-2xl font-black mb-1.5">
                 {selectedItem.title?.[lang] || selectedItem.title?.da}
               </h3>
-              <p className="text-sm text-[#0C2D48]/80 mb-5">
+              <p className="text-xs sm:text-sm text-[#0C2D48]/80 mb-4">
                 {selectedItem.desc?.[lang] || selectedItem.desc?.da}
               </p>
               <div className="flex items-center justify-between border-t border-[#BAE6FD] pt-4 gap-3">
                 <div>
-                  <div className="text-2xl font-black text-[#0369A1]">
+                  <div className="text-xl sm:text-2xl font-black text-[#0369A1]">
                     DKK {menuType === 'takeaway' ? selectedItem.priceTakeaway : selectedItem.priceDelivery}
                   </div>
                   {selectedItem.priceTakeaway !== selectedItem.priceDelivery && (
@@ -1328,7 +1310,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={(e) => adjustSumQty(selectedItem.id, 1, e)}
-                    className="border border-[#0284C7] text-[#0C2D48] font-extrabold px-4 py-3 rounded-full text-sm"
+                    className="min-h-[44px] border border-[#0284C7] text-[#0C2D48] font-extrabold px-3.5 rounded-full text-xs sm:text-sm"
                   >
                     {t.addToSum}
                   </button>
@@ -1337,7 +1319,7 @@ export default function Home() {
                     target={menuType === 'wolt' ? '_blank' : undefined}
                     rel={menuType === 'wolt' ? 'noopener noreferrer' : undefined}
                     onClick={menuType === 'wolt' ? undefined : handleProceedToOrder}
-                    className="bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold px-5 py-3 rounded-full text-sm"
+                    className="min-h-[44px] inline-flex items-center bg-[#0284C7] text-white font-extrabold px-4 rounded-full text-xs sm:text-sm"
                   >
                     {menuType === 'wolt' ? t.orderWolt : t.orderTakeaway}
                   </a>
@@ -1347,6 +1329,11 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <style jsx global>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </div>
   );
 }
