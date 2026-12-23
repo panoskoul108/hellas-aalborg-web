@@ -479,6 +479,24 @@ export default function Home() {
     }
   };
 
+  const renderPriceComparison = (priceTakeaway: number, priceDelivery: number) => {
+    const showWoltStrike = Number(priceDelivery) > Number(priceTakeaway);
+
+    return (
+      <div className="text-right">
+        <div className="font-black text-sm text-[#0C2D48]">DKK {priceTakeaway}</div>
+        <div className="text-[10px] font-bold uppercase text-[#0E7490]">
+          {t.takeawayLabel}
+        </div>
+        {showWoltStrike && (
+          <div className="text-[11px] font-semibold text-[#0C2D48]/55 line-through mt-0.5">
+            {t.deliveryLabel}: {priceDelivery} DKK
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const activeSlideIndex =
     validHeroSlides.length > 0 ? heroSlideIdx % validHeroSlides.length : 0;
   const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
@@ -739,7 +757,7 @@ export default function Home() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {featuredItems.map((item) => {
               const title = item.title?.[lang] || item.title?.da || 'Hellas Dish';
-              const mainPrice = menuType === 'takeaway' ? item.priceTakeaway : item.priceDelivery;
+              const showWoltStrike = Number(item.priceDelivery) > Number(item.priceTakeaway);
 
               return (
                 <button
@@ -760,11 +778,11 @@ export default function Home() {
                   <h3 className="font-black text-sm text-[#0C2D48] line-clamp-1">{title}</h3>
                   <div className="pt-1.5 mt-auto">
                     <span className="font-black text-xs sm:text-sm text-[#0369A1] block">
-                      DKK {mainPrice}
+                      DKK {item.priceTakeaway}
                     </span>
-                    {menuType === 'wolt' && (
-                      <span className="text-[10px] font-bold text-emerald-700 block">
-                        {t.takeawayLabel}: {item.priceTakeaway} DKK
+                    {showWoltStrike && (
+                      <span className="text-[11px] font-semibold text-[#0C2D48]/55 line-through block">
+                        {t.deliveryLabel} {item.priceDelivery} DKK
                       </span>
                     )}
                   </div>
@@ -775,7 +793,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* LIVE MENU (ALWAYS SHOWS TAKEAWAY PRICE UNDER WOLT) */}
+      {/* LIVE MENU (ALWAYS SHOWS TAKEAWAY PRICE + STRIKETHROUGH WOLT PRICE) */}
       <section id="menu" className="py-10 max-w-6xl mx-auto px-4 md:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
           <div>
@@ -850,7 +868,6 @@ export default function Home() {
                   {group.items.map((item) => {
                     const title = item.title?.[lang] || item.title?.da;
                     const desc = item.desc?.[lang] || item.desc?.da;
-                    const price = menuType === 'takeaway' ? item.priceTakeaway : item.priceDelivery;
 
                     return (
                       <div
@@ -891,16 +908,8 @@ export default function Home() {
                           </div>
                         </div>
 
-                        <div className="text-right shrink-0">
-                          <div className="font-black text-sm text-[#0C2D48]">DKK {price}</div>
-                          <div className="text-[10px] font-bold uppercase text-[#0E7490]">
-                            {menuType === 'takeaway' ? t.takeawayLabel : t.deliveryLabel}
-                          </div>
-                          {menuType === 'wolt' && (
-                            <div className="text-[10px] font-extrabold text-emerald-700 mt-0.5">
-                              {t.takeawayLabel}: {item.priceTakeaway} DKK
-                            </div>
-                          )}
+                        <div className="shrink-0">
+                          {renderPriceComparison(item.priceTakeaway, item.priceDelivery)}
                         </div>
                       </div>
                     );
@@ -1127,11 +1136,11 @@ export default function Home() {
               <div className="flex items-center justify-between border-t border-[#BAE6FD] pt-4 gap-3">
                 <div>
                   <div className="text-xl sm:text-2xl font-black text-[#0369A1]">
-                    DKK {menuType === 'takeaway' ? selectedItem.priceTakeaway : selectedItem.priceDelivery}
+                    DKK {selectedItem.priceTakeaway}
                   </div>
-                  {menuType === 'wolt' && (
-                    <div className="text-xs font-extrabold text-emerald-700">
-                      {t.takeawayLabel}: {selectedItem.priceTakeaway} DKK
+                  {Number(selectedItem.priceDelivery) > Number(selectedItem.priceTakeaway) && (
+                    <div className="text-xs font-semibold text-[#0C2D48]/55 line-through">
+                      {t.deliveryLabel}: {selectedItem.priceDelivery} DKK
                     </div>
                   )}
                 </div>
