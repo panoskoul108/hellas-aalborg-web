@@ -1,21 +1,31 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import { supabase } from './supabase';
 import { translateCategory, CategoryTranslationRow } from './utils/orderTranslations';
 
 const WOLT_URL = 'https://wolt.com/da/dnk/aalborg/restaurant/hellas-food1';
+const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Ved+Stranden+21,+9000+Aalborg';
+const GOOGLE_REVIEW_URL = 'https://g.page/r/CaZD18AavndqEBM/review';
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
 const HERO_SLIDES = ['/foto1.jpg', '/foto2.jpg', '/foto3.jpg', '/foto4.jpg'];
 const DRAFT_CART_STORAGE_KEY = 'hellas_landing_draft_cart';
 
+interface GoogleReviewItem {
+  author: string;
+  rating: number;
+  text: string;
+  relativeTime?: string;
+}
+
 const translations = {
   da: {
     menu: 'Menu',
     location: 'Find os',
+    reviewsNav: 'Anmeldelser',
     orderWolt: 'Wolt',
     orderTakeaway: 'Bestil takeaway',
     seeMenu: 'Se menuen',
@@ -23,8 +33,8 @@ const translations = {
     closedNow: 'Lukket nu',
     opensAtPrefix: 'Åbner kl.',
     heroTitle: 'Ægte græsk gyros i Aalborg',
-    heroSubtitle:
-      'Varm pita med gyros, tomat, løg, tzatziki og pommes frites. Afhent en til 74 DKK på Ved Stranden 21.',
+    heroSubtitle: 'Varm pita med gyros, tomat, løg, tzatziki og pommes frites. Afhent på',
+    addressText: 'Ved Stranden 21, 9000 Aalborg',
     featuredTitle: 'Populære favoritter',
     featuredSub: 'Frisklavet til afhentning — lavere priser end Wolt.',
     quizTitle: 'Find din gyros',
@@ -60,7 +70,7 @@ const translations = {
     findUs: 'Find os',
     opaTagline: 'Sulten?',
     menuTitle: 'Vores menu',
-    menuDesc: 'Skift mellem Takeaway-priser til afhentning og Wolt-priser.',
+    menuDesc: 'Opdateres live fra admin — skift mellem Takeaway og Wolt.',
     tabTakeaway: 'Takeaway menu',
     tabDelivery: 'Wolt menu',
     categoryLabel: 'Kategori',
@@ -69,6 +79,9 @@ const translations = {
     deliveryLabel: 'Wolt pris',
     veg: 'Vegetarisk',
     allergies: 'Allergier eller særlige behov? Spørg vores personale!',
+    reviewsTitle: 'Google anmeldelser',
+    reviewsSub: 'Se hvad gæster i Aalborg siger om os.',
+    writeReview: 'Skriv en anmeldelse',
     cateringTitle: 'Skal du bespise mange?',
     cateringDesc:
       'Store bestillinger får særlige priser, og vi hjælper gerne med events i Aalborg.',
@@ -114,6 +127,7 @@ const translations = {
   en: {
     menu: 'Menu',
     location: 'Find us',
+    reviewsNav: 'Reviews',
     orderWolt: 'Wolt',
     orderTakeaway: 'Order takeaway',
     seeMenu: 'See the menu',
@@ -121,8 +135,8 @@ const translations = {
     closedNow: 'Closed now',
     opensAtPrefix: 'Opens at',
     heroTitle: 'Real Greek gyros in Aalborg',
-    heroSubtitle:
-      'Warm pita with gyros, tomato, onion, tzatziki and fries. Pick one up for DKK 74 at Ved Stranden 21.',
+    heroSubtitle: 'Warm pita with gyros, tomato, onion, tzatziki and fries. Pick up at',
+    addressText: 'Ved Stranden 21, 9000 Aalborg',
     featuredTitle: 'Crowd favorites',
     featuredSub: 'Made fresh for pickup — lower prices than Wolt.',
     quizTitle: 'Find your gyros',
@@ -158,7 +172,7 @@ const translations = {
     findUs: 'Find us',
     opaTagline: 'Hungry?',
     menuTitle: 'Our menu',
-    menuDesc: 'Switch between Takeaway pickup prices and Wolt prices.',
+    menuDesc: 'Live-synced from admin — switch between Takeaway and Wolt.',
     tabTakeaway: 'Takeaway menu',
     tabDelivery: 'Wolt menu',
     categoryLabel: 'Category',
@@ -167,6 +181,9 @@ const translations = {
     deliveryLabel: 'Wolt price',
     veg: 'Vegetarian',
     allergies: 'Allergies or dietary needs? Please ask our staff!',
+    reviewsTitle: 'Google reviews',
+    reviewsSub: 'What guests in Aalborg say about us.',
+    writeReview: 'Leave a review',
     cateringTitle: 'Feeding a crowd?',
     cateringDesc: 'Large orders get special prices, and we can help with events in Aalborg.',
     getQuote: 'Get a quote',
@@ -211,6 +228,7 @@ const translations = {
   el: {
     menu: 'Μενού',
     location: 'Βρείτε μας',
+    reviewsNav: 'Αξιολογήσεις',
     orderWolt: 'Wolt',
     orderTakeaway: 'Παραγγελία takeaway',
     seeMenu: 'Δείτε το μενού',
@@ -218,8 +236,8 @@ const translations = {
     closedNow: 'Κλειστά τώρα',
     opensAtPrefix: 'Ανοίγει',
     heroTitle: 'Αυθεντικός ελληνικός γύρος στο Aalborg',
-    heroSubtitle:
-      'Ζεστή πίτα με γύρο, ντομάτα, κρεμμύδι, τζατζίκι και πατάτες. Παραλαβή από το Ved Stranden 21.',
+    heroSubtitle: 'Ζεστή πίτα με γύρο, ντομάτα, κρεμμύδι, τζατζίκι και πατάτες. Παραλαβή στη διεύθυνση',
+    addressText: 'Ved Stranden 21, 9000 Aalborg',
     featuredTitle: 'Αγαπημένα πιάτα',
     featuredSub: 'Φρεσκοκομμένα για παραλαβή — χαμηλότερες τιμές από τη Wolt.',
     quizTitle: 'Βρες τον γύρο σου',
@@ -255,7 +273,7 @@ const translations = {
     findUs: 'Βρείτε μας',
     opaTagline: 'Πεινάς;',
     menuTitle: 'Το μενού μας',
-    menuDesc: 'Εναλλαγή ανάμεσα σε τιμές Takeaway και τιμές Wolt.',
+    menuDesc: 'Συγχρονίζεται live με το admin — εναλλαγή Takeaway και Wolt.',
     tabTakeaway: 'Μενού Takeaway',
     tabDelivery: 'Μενού Wolt',
     categoryLabel: 'Κατηγορία',
@@ -264,6 +282,9 @@ const translations = {
     deliveryLabel: 'Τιμή Wolt',
     veg: 'Χορτοφαγικό',
     allergies: 'Έχετε αλλεργίες; Ρωτήστε το προσωπικό μας!',
+    reviewsTitle: 'Αξιολογήσεις Google',
+    reviewsSub: 'Τι λένε οι επισκέπτες στο Aalborg.',
+    writeReview: 'Άφησε αξιολόγηση',
     cateringTitle: 'Εκδήλωση ή παρέα;',
     cateringDesc: 'Μεγάλες παραγγελίες με ειδικές τιμές και εξυπηρέτηση για events στο Aalborg.',
     getQuote: 'Ζητήστε προσφορά',
@@ -332,65 +353,123 @@ export default function Home() {
   const [storeHours, setStoreHours] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [googleRating, setGoogleRating] = useState<number | null>(null);
+  const [googleReviewCount, setGoogleReviewCount] = useState<number | null>(null);
+  const [googleReviews, setGoogleReviews] = useState<GoogleReviewItem[]>([]);
+
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [brokenSlides, setBrokenSlides] = useState<Record<string, boolean>>({});
   const [selectedItem, setSelectedItem] = useState<any>(null);
-
-  // Καλάθι σύγκρισης που χτίζεται απευθείας από το μενού
   const [sumQuantities, setSumQuantities] = useState<Record<string, number>>({});
 
   const t = translations[lang];
 
-  // Εναλλαγή φωτογραφίας hero κάθε 3 δευτερόλεπτα
+  const fetchLiveData = useCallback(async () => {
+    const [{ data: menuData }, { data: hoursData }, { data: catTransData }] = await Promise.all([
+      supabase.from('menu_items').select('*').order('sort_order', { ascending: true }),
+      supabase.from('store_hours').select('*').order('day_of_week', { ascending: true }),
+      supabase.from('category_translations').select('*').order('sort_order', { ascending: true }),
+    ]);
+
+    const nextCatMap: Record<string, CategoryTranslationRow> = {};
+    if (catTransData) {
+      catTransData.forEach((row: CategoryTranslationRow) => {
+        nextCatMap[normalizeCategoryKey(row.category_key)] = row;
+      });
+      setCategoryMap(nextCatMap);
+    }
+
+    if (menuData) {
+      setMenuItems(
+        menuData.map((item) => ({
+          id: item.id,
+          category: (item.category || 'OTHER').toString().trim(),
+          title: { da: item.title_da, en: item.title_en, el: item.title_el },
+          desc: { da: item.desc_da, en: item.desc_en, el: item.desc_el },
+          priceTakeaway: Number(item.price_takeaway ?? 0),
+          priceDelivery: Number(item.price_delivery ?? item.price_takeaway ?? 0),
+          popular: Boolean(item.popular),
+          vegetarian: Boolean(item.vegetarian),
+          featured: Boolean(item.featured),
+          isAvailable: item.is_available !== false,
+          sortOrder: Number(item.sort_order ?? 999),
+          imagePath: item.image_path,
+          raw: item,
+        }))
+      );
+    }
+
+    if (hoursData) setStoreHours(hoursData);
+    setIsLoading(false);
+  }, []);
+
+  // Αρχική φόρτωση + Supabase Realtime + refresh όταν επανέρχεσαι στο tab
   useEffect(() => {
-    const validSlides = HERO_SLIDES.filter((src) => !brokenSlides[src]);
-    if (validSlides.length <= 1) return;
+    fetchLiveData();
+
+    const channel = supabase
+      .channel('landing_live_sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, () => {
+        fetchLiveData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'store_hours' }, () => {
+        fetchLiveData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'category_translations' }, () => {
+        fetchLiveData();
+      })
+      .subscribe();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') fetchLiveData();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      supabase.removeChannel(channel);
+    };
+  }, [fetchLiveData]);
+
+  // Προαιρετικό live fetch αξιολογήσεων Google από server route (/api/google-reviews)
+  useEffect(() => {
+    let active = true;
+    fetch('/api/google-reviews')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (typeof data.rating === 'number') setGoogleRating(data.rating);
+        if (typeof data.userRatingCount === 'number') setGoogleReviewCount(data.userRatingCount);
+        if (Array.isArray(data.reviews)) setGoogleReviews(data.reviews.slice(0, 3));
+      })
+      .catch(() => {
+        // Fallback στο απευθείας Google Review link
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Preload όλων των hero slides για μηδενικό flash στην εναλλαγή
+  useEffect(() => {
+    HERO_SLIDES.forEach((src) => {
+      const img = new window.Image();
+      img.src = src;
+    });
+  }, []);
+
+  const validHeroSlides = useMemo(
+    () => HERO_SLIDES.filter((src) => !brokenSlides[src]),
+    [brokenSlides]
+  );
+
+  useEffect(() => {
+    if (validHeroSlides.length <= 1) return;
     const timer = setInterval(() => {
-      setHeroSlideIdx((prev) => (prev + 1) % validSlides.length);
+      setHeroSlideIdx((prev) => (prev + 1) % validHeroSlides.length);
     }, 3000);
     return () => clearInterval(timer);
-  }, [brokenSlides]);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const [{ data: menuData }, { data: hoursData }, { data: catTransData }] = await Promise.all([
-        supabase.from('menu_items').select('*').order('sort_order', { ascending: true }),
-        supabase.from('store_hours').select('*').order('day_of_week', { ascending: true }),
-        supabase.from('category_translations').select('*').order('sort_order', { ascending: true }),
-      ]);
-
-      const nextCatMap: Record<string, CategoryTranslationRow> = {};
-      if (catTransData) {
-        catTransData.forEach((row: CategoryTranslationRow) => {
-          nextCatMap[normalizeCategoryKey(row.category_key)] = row;
-        });
-        setCategoryMap(nextCatMap);
-      }
-
-      if (menuData) {
-        setMenuItems(
-          menuData.map((item) => ({
-            id: item.id,
-            category: (item.category || 'OTHER').toString().trim(),
-            title: { da: item.title_da, en: item.title_en, el: item.title_el },
-            desc: { da: item.desc_da, en: item.desc_en, el: item.desc_el },
-            priceTakeaway: Number(item.price_takeaway ?? 0),
-            priceDelivery: Number(item.price_delivery ?? item.price_takeaway ?? 0),
-            popular: Boolean(item.popular),
-            vegetarian: Boolean(item.vegetarian),
-            featured: Boolean(item.featured),
-            imagePath: item.image_path,
-            raw: item,
-          }))
-        );
-      }
-
-      if (hoursData) setStoreHours(hoursData);
-      setIsLoading(false);
-    };
-
-    fetchData();
-  }, []);
+  }, [validHeroSlides.length]);
 
   useEffect(() => {
     document.body.style.overflow = selectedItem ? 'hidden' : 'unset';
@@ -476,7 +555,9 @@ export default function Home() {
       .map((key) => ({
         key,
         label: translateCategory(key, lang, categoryMap),
-        items: menuItems.filter((item) => normalizeCategoryKey(item.category) === key),
+        items: menuItems
+          .filter((item) => normalizeCategoryKey(item.category) === key)
+          .sort((a, b) => a.sortOrder - b.sortOrder),
       }))
       .filter((g) => g.items.length > 0);
   }, [menuItems, categoryMap, lang]);
@@ -546,14 +627,13 @@ export default function Home() {
       }));
       localStorage.setItem(DRAFT_CART_STORAGE_KEY, JSON.stringify(draftCart));
     } catch {
-      // Αγνοούμε σφάλμα αποθήκευσης σε private mode
+      // Ignore storage errors
     }
     window.location.href = '/order';
   };
 
-  const validHeroSlides = HERO_SLIDES.filter((src) => !brokenSlides[src]);
-  const activeHeroSrc =
-    validHeroSlides.length > 0 ? validHeroSlides[heroSlideIdx % validHeroSlides.length] : null;
+  const activeSlideIndex =
+    validHeroSlides.length > 0 ? heroSlideIdx % validHeroSlides.length : 0;
   const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
 
   return (
@@ -579,13 +659,13 @@ export default function Home() {
             <a href="#menu" className="hover:text-[#1E56B0] transition-colors">
               {t.menu}
             </a>
-            <a href="#quiz" className="hover:text-[#1E56B0] transition-colors">
-              {t.quizTitle}
+            <a href="#reviews" className="hover:text-[#1E56B0] transition-colors">
+              {t.reviewsNav}
             </a>
             <a href="#compare" className="hover:text-[#1E56B0] transition-colors">
               {t.yourSum}
             </a>
-            <a href="#location" className="hover:text-[#1E56B0] transition-colors">
+            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#1E56B0] transition-colors">
               {t.location}
             </a>
           </div>
@@ -632,20 +712,20 @@ export default function Home() {
             <a href="#menu" onClick={() => setMobileMenuOpen(false)}>
               {t.menu}
             </a>
-            <a href="#quiz" onClick={() => setMobileMenuOpen(false)}>
-              {t.quizTitle}
+            <a href="#reviews" onClick={() => setMobileMenuOpen(false)}>
+              {t.reviewsNav}
             </a>
             <a href="#compare" onClick={() => setMobileMenuOpen(false)}>
               {t.yourSum}
             </a>
-            <a href="#location" onClick={() => setMobileMenuOpen(false)}>
-              {t.location}
+            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)}>
+              {t.addressText}
             </a>
           </div>
         )}
       </nav>
 
-      {/* HERO (Εναλλαγή φωτογραφίας κάθε 3 δευτερόλεπτα) */}
+      {/* HERO (Crossfade slides χωρίς μπλε flash) */}
       <header className="max-w-6xl mx-auto px-4 md:px-6 pt-8 pb-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6">
@@ -653,7 +733,16 @@ export default function Home() {
               {t.heroTitle}
             </h1>
             <p className="text-base sm:text-lg text-[#0D2557]/80 leading-relaxed mb-7 max-w-xl">
-              {t.heroSubtitle}
+              {t.heroSubtitle}{' '}
+              <a
+                href={MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-extrabold text-[#0D2557] hover:text-[#1E56B0]"
+              >
+                {t.addressText}
+              </a>
+              .
             </p>
 
             <div className="flex flex-wrap gap-3 mb-5">
@@ -685,17 +774,19 @@ export default function Home() {
           <div className="lg:col-span-6 flex justify-center">
             <div className="relative w-full max-w-md aspect-square rounded-full bg-[#36A2E8] p-5 shadow-xl border-4 border-[#0D2557]/15 flex items-center justify-center">
               <div className="w-full h-full rounded-full overflow-hidden border-8 border-white bg-[#1E56B0] relative">
-                {activeHeroSrc && (
+                {validHeroSlides.map((src, idx) => (
                   <img
-                    key={activeHeroSrc}
-                    src={activeHeroSrc}
+                    key={src}
+                    src={src}
                     alt="Hellas Aalborg"
                     onError={() =>
-                      setBrokenSlides((prev) => ({ ...prev, [activeHeroSrc]: true }))
+                      setBrokenSlides((prev) => ({ ...prev, [src]: true }))
                     }
-                    className="w-full h-full object-cover transition-opacity duration-500"
+                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                      idx === activeSlideIndex ? 'opacity-100' : 'opacity-0'
+                    }`}
                   />
-                )}
+                ))}
               </div>
               <div className="hidden sm:flex flex-col items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-[#0D2557] shadow-lg absolute -bottom-2 -left-2 text-center p-2">
                 <span className="text-[10px] font-black uppercase text-[#1E56B0]">Tzatziki</span>
@@ -771,12 +862,11 @@ export default function Home() {
         </div>
       </section>
 
-      {/* INTERACTIVE QUIZ: FIND YOUR GYROS */}
+      {/* QUIZ */}
       <section id="quiz" className="py-16 bg-[#39A4EC] text-[#0D2557]">
         <div className="max-w-5xl mx-auto px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7">
             <h2 className="text-4xl font-black mb-6">{t.quizTitle}</h2>
-
             <p className="text-xs font-black uppercase tracking-wider mb-2.5">
               {t.quizMoodLabel}
             </p>
@@ -796,7 +886,6 @@ export default function Home() {
                 </button>
               ))}
             </div>
-
             <p className="text-xs font-black uppercase tracking-wider mb-2.5">
               {t.quizHungerLabel}
             </p>
@@ -877,11 +966,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* YOUR SUM (Σύνοψη χωρίς δεύτερο picker — γεμίζει από το μενού) */}
+      {/* YOUR SUM */}
       <section id="compare" className="py-14 bg-[#DDF0FB]">
         <div className="max-w-2xl mx-auto px-4 md:px-6">
           <p className="text-sm text-[#0D2557]/80 text-center mb-6">{t.compareNote}</p>
-
           <div className="bg-[#BEE3F8] rounded-3xl p-6 md:p-8 border border-[#0D2557]/15 shadow-md">
             <div className="flex items-center justify-between gap-3 mb-5">
               <div className="flex items-center gap-3">
@@ -978,7 +1066,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* NIGHT HOURS & HOLIDAY CALLOUT */}
+      {/* NIGHT HOURS & LIVE SCHEDULE */}
       <section className="py-14 bg-[#B8E0F7] border-y border-[#0D2557]/10">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
           <h2 className="text-4xl font-black text-[#0D2557] mb-3">{t.nightTitle}</h2>
@@ -989,7 +1077,9 @@ export default function Home() {
           </div>
 
           <a
-            href="#location"
+            href={MAPS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex bg-[#0D2557] text-white font-extrabold px-6 py-3 rounded-full mb-8"
           >
             {t.findUs}
@@ -1056,7 +1146,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FULL SUPABASE MENU (με άμεσο + / - προς το Your sum) */}
+      {/* FULL REACTIVE MENU */}
       <section id="menu" className="py-16 max-w-6xl mx-auto px-4 md:px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
@@ -1138,8 +1228,12 @@ export default function Home() {
                     return (
                       <div
                         key={item.id}
-                        onClick={() => setSelectedItem(item)}
-                        className="cursor-pointer text-left bg-white hover:bg-[#F7FCFF] rounded-2xl p-4 border border-[#0D2557]/10 flex items-start justify-between gap-4 transition-colors"
+                        onClick={() => item.isAvailable && setSelectedItem(item)}
+                        className={`text-left bg-white rounded-2xl p-4 border border-[#0D2557]/10 flex items-start justify-between gap-4 transition-colors ${
+                          item.isAvailable
+                            ? 'cursor-pointer hover:bg-[#F7FCFF]'
+                            : 'opacity-60 grayscale'
+                        }`}
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           {item.imagePath && (
@@ -1151,6 +1245,11 @@ export default function Home() {
                           )}
                           <div className="min-w-0">
                             <div className="flex flex-wrap gap-1.5 mb-1">
+                              {!item.isAvailable && (
+                                <span className="text-[10px] font-black uppercase bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                                  SOLD OUT
+                                </span>
+                              )}
                               {item.popular && (
                                 <span className="text-[10px] font-black uppercase bg-[#DDF0FB] text-[#0D2557] px-2 py-0.5 rounded-full">
                                   {t.popular}
@@ -1192,36 +1291,37 @@ export default function Home() {
                             )}
                           </div>
 
-                          {qty === 0 ? (
-                            <button
-                              type="button"
-                              onClick={(e) => adjustSumQty(item.id, 1, e)}
-                              className="bg-[#DDF0FB] hover:bg-[#BEE3F8] text-[#0D2557] border border-[#0D2557]/20 text-[11px] font-black px-3 py-1 rounded-full"
-                            >
-                              {t.addToSum}
-                            </button>
-                          ) : (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center bg-[#0D2557] text-white rounded-full text-xs font-black"
-                            >
-                              <button
-                                type="button"
-                                onClick={(e) => adjustSumQty(item.id, -1, e)}
-                                className="w-7 h-7"
-                              >
-                                −
-                              </button>
-                              <span className="px-2">{qty}</span>
+                          {item.isAvailable &&
+                            (qty === 0 ? (
                               <button
                                 type="button"
                                 onClick={(e) => adjustSumQty(item.id, 1, e)}
-                                className="w-7 h-7"
+                                className="bg-[#DDF0FB] hover:bg-[#BEE3F8] text-[#0D2557] border border-[#0D2557]/20 text-[11px] font-black px-3 py-1 rounded-full"
                               >
-                                +
+                                {t.addToSum}
                               </button>
-                            </div>
-                          )}
+                            ) : (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center bg-[#0D2557] text-white rounded-full text-xs font-black"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={(e) => adjustSumQty(item.id, -1, e)}
+                                  className="w-7 h-7"
+                                >
+                                  −
+                                </button>
+                                <span className="px-2">{qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => adjustSumQty(item.id, 1, e)}
+                                  className="w-7 h-7"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            ))}
                         </div>
                       </div>
                     );
@@ -1233,6 +1333,63 @@ export default function Home() {
         )}
 
         <p className="text-xs text-center text-[#0D2557]/70 mt-10">{t.allergies}</p>
+      </section>
+
+      {/* GOOGLE REVIEWS */}
+      <section id="reviews" className="py-14 bg-white border-y border-[#0D2557]/10">
+        <div className="max-w-6xl mx-auto px-4 md:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 className="text-3xl font-black text-[#0D2557]">{t.reviewsTitle}</h2>
+              <p className="text-sm text-[#0D2557]/75 mt-1">
+                {googleRating ? `★ ${googleRating.toFixed(1)}` : '★ Google'}
+                {googleReviewCount ? ` (${googleReviewCount})` : ''} — {t.reviewsSub}
+              </p>
+            </div>
+            <a
+              href={GOOGLE_REVIEW_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-[#0D2557] hover:bg-[#163A82] text-white font-extrabold text-sm px-5 py-3 rounded-full self-start sm:self-auto"
+            >
+              {t.writeReview}
+            </a>
+          </div>
+
+          {googleReviews.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {googleReviews.map((rev, i) => (
+                <div
+                  key={`${rev.author}-${i}`}
+                  className="bg-[#EEF8FE] border border-[#0D2557]/10 rounded-3xl p-5"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-black text-sm text-[#0D2557]">{rev.author}</span>
+                    <span className="text-amber-500 font-black text-sm">
+                      {'★'.repeat(Math.max(1, Math.min(5, Math.round(rev.rating || 5))))}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[#0D2557]/85 leading-relaxed">{rev.text}</p>
+                  {rev.relativeTime && (
+                    <p className="text-xs text-[#0D2557]/60 mt-3">{rev.relativeTime}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-[#EEF8FE] border border-[#0D2557]/10 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-sm font-bold text-[#0D2557]/85">{t.reviewsSub}</p>
+              <a
+                href={GOOGLE_REVIEW_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-extrabold text-sm text-[#1E56B0]"
+              >
+                Google Maps →
+              </a>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* STORY & CATERING */}
@@ -1309,10 +1466,16 @@ export default function Home() {
               className="rounded-full bg-white p-1 mb-4"
             />
             <h3 className="font-black text-lg mb-2">{t.findUs}</h3>
-            <p className="text-sm text-white/80">Ved Stranden 21</p>
-            <p className="text-sm text-white/80 mb-3">9000 Aalborg</p>
             <a
-              href="https://maps.google.com/?q=Ved+Stranden+21,+9000+Aalborg"
+              href={MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline text-sm text-white/90 hover:text-[#7AC4F4] block mb-3"
+            >
+              {t.addressText}
+            </a>
+            <a
+              href={MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="underline text-sm font-bold text-[#7AC4F4] block mb-3"
@@ -1381,13 +1544,13 @@ export default function Home() {
                 </a>
               </li>
               <li>
-                <a href="#quiz" className="underline">
-                  {t.greekTakeaway}
+                <a href="#reviews" className="underline">
+                  {t.reviewsNav}
                 </a>
               </li>
               <li>
                 <a href="#compare" className="underline">
-                  {t.cateringLink}
+                  {t.yourSum}
                 </a>
               </li>
               <li>
@@ -1428,7 +1591,7 @@ export default function Home() {
           ☎
         </a>
         <a
-          href="https://maps.google.com/?q=Ved+Stranden+21,+9000+Aalborg"
+          href={MAPS_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Map"
