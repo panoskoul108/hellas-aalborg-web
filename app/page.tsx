@@ -9,6 +9,9 @@ const WOLT_URL = 'https://wolt.com/da/dnk/aalborg/restaurant/hellas-food1';
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
 
+// Σταθερή φωτογραφία πίτας για το hero (χωρίς εναλλαγή και χωρίς fallback στο logo)
+const HERO_PITA_IMAGE = '/foto1.jpg';
+
 const translations = {
   da: {
     menu: 'Menu',
@@ -18,7 +21,7 @@ const translations = {
     seeMenu: 'Se menuen',
     openNow: 'Åben nu',
     closedNow: 'Lukket nu',
-    opensAt: 'Åbner kl. 16:00',
+    opensAtPrefix: 'Åbner kl.',
     heroTitle: 'Ægte græsk gyros i Aalborg',
     heroSubtitle:
       'Varm pita med gyros, tomat, løg, tzatziki og pommes frites. Afhent en til 74 DKK på Ved Stranden 21.',
@@ -39,8 +42,6 @@ const translations = {
       { id: 'hungry', label: 'Meget sulten' },
       { id: 'two', label: 'Til to' },
     ],
-    craftTitle: 'Fyldt, rullet og over disken',
-    craftSub: 'Svine- eller kyllingegyros. Tomat, løg og tzatziki. Pommes frites kommer i pitaen til sidst.',
     compareNote:
       'Justér selv antallet herunder — priser fra hellasaalborg.dk og Wolt før Wolts egne rabatter og gebyrer.',
     yourSum: 'Dit overblik',
@@ -102,13 +103,13 @@ const translations = {
     ],
     openHeading: 'Åbningstider',
     days: ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'],
+    closedDay: 'LUKKET',
     showOnMap: 'Vis på kort',
     foodHeading: 'Mad',
     menuLink: 'Menu',
     greekTakeaway: 'Græsk takeaway',
     cateringLink: 'Catering',
     badgeLine1: 'BILLIGERE END WOLT',
-    badgeLine2: '+ CASHBACK',
   },
   en: {
     menu: 'Menu',
@@ -118,7 +119,7 @@ const translations = {
     seeMenu: 'See the menu',
     openNow: 'Open now',
     closedNow: 'Closed now',
-    opensAt: 'Opens at 16:00',
+    opensAtPrefix: 'Opens at',
     heroTitle: 'Real Greek gyros in Aalborg',
     heroSubtitle:
       'Warm pita with gyros, tomato, onion, tzatziki and fries. Pick one up for DKK 74 at Ved Stranden 21.',
@@ -139,8 +140,6 @@ const translations = {
       { id: 'hungry', label: 'Very hungry' },
       { id: 'two', label: 'Two of us' },
     ],
-    craftTitle: 'Filled, wrapped and over the counter',
-    craftSub: 'Pork or chicken gyros. Tomato, onion and tzatziki. Fries go into the pita last.',
     compareNote:
       'Adjust quantities below — menu prices from hellasaalborg.dk and Wolt before Wolt’s own discounts and fees.',
     yourSum: 'Your sum',
@@ -201,13 +200,13 @@ const translations = {
     ],
     openHeading: 'Open',
     days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    closedDay: 'CLOSED',
     showOnMap: 'Show on map',
     foodHeading: 'Food',
     menuLink: 'Menu',
     greekTakeaway: 'Greek takeaway',
     cateringLink: 'Catering',
     badgeLine1: 'LOWER THAN WOLT',
-    badgeLine2: '+ CASHBACK',
   },
   el: {
     menu: 'Μενού',
@@ -217,7 +216,7 @@ const translations = {
     seeMenu: 'Δείτε το μενού',
     openNow: 'Ανοιχτά τώρα',
     closedNow: 'Κλειστά τώρα',
-    opensAt: 'Ανοίγει 16:00',
+    opensAtPrefix: 'Ανοίγει',
     heroTitle: 'Αυθεντικός ελληνικός γύρος στο Aalborg',
     heroSubtitle:
       'Ζεστή πίτα με γύρο, ντομάτα, κρεμμύδι, τζατζίκι και πατάτες. Παραλαβή από το Ved Stranden 21.',
@@ -238,8 +237,6 @@ const translations = {
       { id: 'hungry', label: 'Πολύ πεινασμένος' },
       { id: 'two', label: 'Για δύο άτομα' },
     ],
-    craftTitle: 'Γεμιστός, τυλιγμένος και στον πάγκο',
-    craftSub: 'Χοιρινός ή κοτόπουλο γύρος. Ντομάτα, κρεμμύδι και τζατζίκι. Οι πατάτες μπαίνουν τελευταίες.',
     compareNote:
       'Επεξεργάσου τις ποσότητες παρακάτω — τιμές hellasaalborg.dk και Wolt πριν από εκπτώσεις/χρεώσεις πλατφόρμας.',
     yourSum: 'Η σύνοψη σου',
@@ -300,34 +297,23 @@ const translations = {
     ],
     openHeading: 'Ωράριο',
     days: ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'],
+    closedDay: 'ΚΛΕΙΣΤΑ',
     showOnMap: 'Χάρτης',
     foodHeading: 'Φαγητό',
     menuLink: 'Μενού',
     greekTakeaway: 'Ελληνικό takeaway',
     cateringLink: 'Catering',
     badgeLine1: 'ΦΘΗΝΟΤΕΡΑ ΑΠΟ WOLT',
-    badgeLine2: '+ CASHBACK',
   },
 };
 
 const normalizeCategoryKey = (cat?: string) => (cat || 'OTHER').toString().toUpperCase().trim();
 
-function GreekMeanderBorder({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 240 24"
-      fill="none"
-      aria-hidden="true"
-      className={`w-full h-5 text-[#1E56B0] ${className}`}
-      preserveAspectRatio="none"
-    >
-      <path
-        d="M0 22H22V4H6V16H16V10H12M24 22H46V4H30V16H40V10H36M48 22H70V4H54V16H64V10H60M72 22H94V4H78V16H88V10H84M96 22H118V4H102V16H112V10H108M120 22H142V4H126V16H136V10H132M144 22H166V4H150V16H160V10H156M168 22H190V4H174V16H184V10H180M192 22H214V4H198V16H208V10H204M216 22H238V4H222V16H232V10H228"
-        stroke="currentColor"
-        strokeWidth="2.2"
-      />
-    </svg>
-  );
+function parseMinutes(timeStr?: string) {
+  if (!timeStr) return null;
+  const [h, m] = String(timeStr).split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
 }
 
 export default function Home() {
@@ -345,9 +331,9 @@ export default function Home() {
   const [categoryMap, setCategoryMap] = useState<Record<string, CategoryTranslationRow>>({});
   const [storeHours, setStoreHours] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
 
-  // Διαδραστικό Your sum: { [itemId]: quantity }
   const [sumQuantities, setSumQuantities] = useState<Record<string, number>>({});
   const [sumInitialized, setSumInitialized] = useState(false);
   const [sumPickerOpen, setSumPickerOpen] = useState(false);
@@ -385,7 +371,6 @@ export default function Home() {
         }));
         setMenuItems(formatted);
 
-        // Αρχική πρόταση μόνο μία φορά (ο χρήστης μπορεί να αλλάξει/μηδενίσει τα πάντα)
         if (!sumInitialized && formatted.length > 0) {
           const textOf = (i: any) =>
             `${i.title?.en || ''} ${i.title?.da || ''} ${i.title?.el || ''}`.toLowerCase();
@@ -418,50 +403,70 @@ export default function Home() {
     };
   }, [selectedItem]);
 
-  const isStoreOpenNow = useMemo(() => {
-    if (!storeHours.length) return false;
+  // Δυναμικός υπολογισμός κατάστασης & επόμενης ώρας ανοίγματος από store_hours
+  const scheduleStatus = useMemo(() => {
+    if (!storeHours.length) {
+      return { isOpen: false, nextOpenLabel: '' };
+    }
     const now = new Date();
-    const dbDay = now.getDay() === 0 ? 7 : now.getDay();
-    const today = storeHours.find((d) => d.day_of_week === dbDay);
-    if (!today || today.is_closed) return false;
+    const todayDbDay = now.getDay() === 0 ? 7 : now.getDay();
     const nowMin = now.getHours() * 60 + now.getMinutes();
-    const [oh, om] = String(today.open_time || '16:00').split(':').map(Number);
-    const [ch, cm] = String(today.close_time || '22:00').split(':').map(Number);
-    const openMin = oh * 60 + om;
-    let closeMin = ch * 60 + cm;
-    if (closeMin <= openMin) closeMin += 24 * 60;
-    return nowMin >= openMin && nowMin <= closeMin;
-  }, [storeHours]);
+
+    const todayRow = storeHours.find((d) => Number(d.day_of_week) === todayDbDay);
+    if (todayRow && !todayRow.is_closed) {
+      const openMin = parseMinutes(todayRow.open_time);
+      const closeMinRaw = parseMinutes(todayRow.close_time);
+      if (openMin !== null && closeMinRaw !== null) {
+        let closeMin = closeMinRaw;
+        if (closeMin <= openMin) closeMin += 24 * 60;
+        if (nowMin >= openMin && nowMin <= closeMin) {
+          return { isOpen: true, nextOpenLabel: '' };
+        }
+        if (nowMin < openMin) {
+          return {
+            isOpen: false,
+            nextOpenLabel: String(todayRow.open_time).slice(0, 5),
+          };
+        }
+      }
+    }
+
+    for (let offset = 1; offset <= 7; offset++) {
+      const nextDay = ((todayDbDay - 1 + offset) % 7) + 1;
+      const row = storeHours.find((d) => Number(d.day_of_week) === nextDay);
+      if (row && !row.is_closed && row.open_time) {
+        const dayPrefix = offset === 1 ? '' : `${t.days[nextDay - 1]} `;
+        return {
+          isOpen: false,
+          nextOpenLabel: `${dayPrefix}${String(row.open_time).slice(0, 5)}`,
+        };
+      }
+    }
+
+    return { isOpen: false, nextOpenLabel: '' };
+  }, [storeHours, t.days]);
+
+  const statusText = useMemo(() => {
+    if (scheduleStatus.isOpen) return t.openNow;
+    if (!scheduleStatus.nextOpenLabel) return t.closedNow;
+    return `${t.closedNow}. ${t.opensAtPrefix} ${scheduleStatus.nextOpenLabel}`;
+  }, [scheduleStatus, t]);
 
   const featuredItems = useMemo(() => {
     const picked = menuItems.filter((item) => item.popular || item.featured);
     return (picked.length > 0 ? picked : menuItems).slice(0, 4);
   }, [menuItems]);
 
-  // Στοχευμένο matching για το Find your gyros
   const quizMatch = useMemo(() => {
     if (!menuItems.length) return null;
-
     const hay = (item: any) =>
       `${item.title?.en || ''} ${item.title?.da || ''} ${item.title?.el || ''} ${item.desc?.en || ''} ${item.desc?.da || ''} ${item.category || ''}`.toLowerCase();
 
-    const findByTerms = (terms: string[], pool = menuItems) =>
-      pool.find((item) => terms.some((term) => hay(item).includes(term)));
+    const findByTerms = (terms: string[]) =>
+      menuItems.find((item) => terms.some((term) => hay(item).includes(term)));
 
-    if (hunger === 'hungry') {
-      return (
-        findByTerms(['pita club', 'club pita', 'club']) ||
-        menuItems[0]
-      );
-    }
-
-    if (hunger === 'sides') {
-      return (
-        findByTerms(['combo', 'kombo']) ||
-        menuItems[0]
-      );
-    }
-
+    if (hunger === 'hungry') return findByTerms(['pita club', 'club pita', 'club']) || menuItems[0];
+    if (hunger === 'sides') return findByTerms(['combo', 'kombo']) || menuItems[0];
     if (hunger === 'two') {
       return (
         findByTerms(['menu for 2', 'for 2', '2 persons', '2 personer', 'combo for 2', 'duo', '2']) ||
@@ -469,20 +474,9 @@ export default function Home() {
       );
     }
 
-    // hunger === 'one' (ή fallback): φιλτράρουμε με βάση τη διάθεση
-    if (mood === 'veg') {
-      return (
-        menuItems.find((i) => i.vegetarian) ||
-        findByTerms(['halloumi', 'veg', 'vegetar']) ||
-        menuItems[0]
-      );
-    }
-    if (mood === 'chicken') {
-      return findByTerms(['chicken', 'kylling', 'κοτόπουλο']) || menuItems[0];
-    }
-    if (mood === 'bacon') {
-      return findByTerms(['bacon', 'μπέικον']) || menuItems[0];
-    }
+    if (mood === 'veg') return menuItems.find((i) => i.vegetarian) || findByTerms(['halloumi', 'veg']) || menuItems[0];
+    if (mood === 'chicken') return findByTerms(['chicken', 'kylling', 'κοτόπουλο']) || menuItems[0];
+    if (mood === 'bacon') return findByTerms(['bacon', 'μπέικον']) || menuItems[0];
     return findByTerms(['gyros', 'pork', 'svine', 'γύρος']) || menuItems[0];
   }, [menuItems, mood, hunger]);
 
@@ -542,16 +536,9 @@ export default function Home() {
       .filter(Boolean) as Array<{ item: any; qty: number }>;
   }, [sumQuantities, menuItems]);
 
-  const hellasSum = selectedSumRows.reduce(
-    (acc, { item, qty }) => acc + item.priceTakeaway * qty,
-    0
-  );
-  const woltSum = selectedSumRows.reduce(
-    (acc, { item, qty }) => acc + item.priceDelivery * qty,
-    0
-  );
+  const hellasSum = selectedSumRows.reduce((acc, { item, qty }) => acc + item.priceTakeaway * qty, 0);
+  const woltSum = selectedSumRows.reduce((acc, { item, qty }) => acc + item.priceDelivery * qty, 0);
   const savingsDkk = Math.max(0, woltSum - hellasSum);
-
   const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
 
   return (
@@ -642,7 +629,7 @@ export default function Home() {
         )}
       </nav>
 
-      {/* HERO */}
+      {/* HERO (Σταθερή φωτογραφία πίτας, χωρίς εναλλαγή και χωρίς logo fallback) */}
       <header className="max-w-6xl mx-auto px-4 md:px-6 pt-8 pb-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6">
@@ -671,25 +658,24 @@ export default function Home() {
             <div className="inline-flex items-center gap-2 text-sm font-bold text-[#0D2557]">
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
-                  isStoreOpenNow ? 'bg-emerald-500' : 'bg-rose-600'
+                  scheduleStatus.isOpen ? 'bg-emerald-500' : 'bg-rose-600'
                 }`}
               />
-              <span>{isStoreOpenNow ? t.openNow : `${t.closedNow}. ${t.opensAt}`}</span>
+              <span>{statusText}</span>
             </div>
           </div>
 
           <div className="lg:col-span-6 flex justify-center">
             <div className="relative w-full max-w-md aspect-square rounded-full bg-[#36A2E8] p-5 shadow-xl border-4 border-[#0D2557]/15 flex items-center justify-center">
-              <div className="w-full h-full rounded-full overflow-hidden border-8 border-white bg-[#0D2557] relative">
-                <img
-                  src={
-                    featuredItems[0]?.imagePath
-                      ? `${SUPABASE_IMAGE_URL}${featuredItems[0].imagePath}`
-                      : '/logo.png'
-                  }
-                  alt="Hellas Aalborg Gyros"
-                  className="w-full h-full object-cover"
-                />
+              <div className="w-full h-full rounded-full overflow-hidden border-8 border-white bg-[#1E56B0] relative">
+                {!heroImgFailed && (
+                  <img
+                    src={HERO_PITA_IMAGE}
+                    alt="Hellas Aalborg Gyros Pita"
+                    onError={() => setHeroImgFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
               <div className="hidden sm:flex flex-col items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-[#0D2557] shadow-lg absolute -bottom-2 -left-2 text-center p-2">
                 <span className="text-[10px] font-black uppercase text-[#1E56B0]">Tzatziki</span>
@@ -729,17 +715,13 @@ export default function Home() {
                   className="text-left group flex flex-col items-center bg-white rounded-3xl p-5 border border-[#0D2557]/10 shadow-sm hover:shadow-md transition-all"
                 >
                   <div className="w-32 h-32 rounded-full p-1.5 bg-[#46A9EC] mb-4 overflow-hidden">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-[#0D2557]">
-                      {item.imagePath ? (
+                    <div className="w-full h-full rounded-full overflow-hidden bg-[#1E56B0]">
+                      {item.imagePath && (
                         <img
                           src={`${SUPABASE_IMAGE_URL}${item.imagePath}`}
                           alt={title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-white font-black text-xl">
-                          H
-                        </div>
                       )}
                     </div>
                   </div>
@@ -810,14 +792,14 @@ export default function Home() {
             <div className="bg-white rounded-3xl p-6 shadow-xl border border-[#0D2557]/10">
               {quizMatch && (
                 <>
-                  <div className="w-44 h-44 mx-auto rounded-full overflow-hidden border-4 border-[#39A4EC] mb-4 bg-[#0D2557]">
-                    {quizMatch.imagePath ? (
+                  <div className="w-44 h-44 mx-auto rounded-full overflow-hidden border-4 border-[#39A4EC] mb-4 bg-[#1E56B0]">
+                    {quizMatch.imagePath && (
                       <img
                         src={`${SUPABASE_IMAGE_URL}${quizMatch.imagePath}`}
                         alt={quizMatch.title?.[lang] || quizMatch.title?.da}
                         className="w-full h-full object-cover"
                       />
-                    ) : null}
+                    )}
                   </div>
                   <h3 className="text-2xl font-black text-center text-[#0D2557]">
                     {quizMatch.title?.[lang] || quizMatch.title?.da}
@@ -840,7 +822,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => adjustSumQty(quizMatch.id, 1)}
-                    className="px-4 py-3.5 rounded-full border-2 border-[#0D2557] text-[#0D2557] font-extrabold text-sm hover:bg-[#EEF8FE] transition-colors"
+                    className="px-4 py-3.5 rounded-full border-2 border-[#0D2557] text-[#0D2557] font-extrabold text-sm hover:bg-[#EEF8FE] transition-colors shrink-0"
                   >
                     + {t.yourSum}
                   </button>
@@ -857,43 +839,20 @@ export default function Home() {
         </div>
       </section>
 
-      {/* MEANDER CRAFT BLOCK */}
-      <section className="py-14 bg-[#EEF8FE]">
-        <div className="max-w-3xl mx-auto px-4 md:px-6 text-center">
-          <h2 className="text-4xl font-black text-[#0D2557] mb-6">{t.craftTitle}</h2>
-          <div className="max-w-md mx-auto rounded-full p-3 bg-white border-4 border-[#1E56B0] shadow-md mb-6">
-            <GreekMeanderBorder className="mb-2" />
-            <div className="w-56 h-56 mx-auto rounded-full overflow-hidden bg-[#0D2557]">
-              {featuredItems[1]?.imagePath || featuredItems[0]?.imagePath ? (
-                <img
-                  src={`${SUPABASE_IMAGE_URL}${
-                    featuredItems[1]?.imagePath || featuredItems[0]?.imagePath
-                  }`}
-                  alt={t.craftTitle}
-                  className="w-full h-full object-cover"
-                />
-              ) : null}
-            </div>
-            <GreekMeanderBorder className="mt-2" />
-          </div>
-          <p className="text-base text-[#0D2557]/80">{t.craftSub}</p>
-        </div>
-      </section>
-
       {/* INTERACTIVE WOLT VS DIRECT RECEIPT (YOUR SUM) */}
       <section id="compare" className="py-14 bg-[#DDF0FB]">
         <div className="max-w-2xl mx-auto px-4 md:px-6">
           <p className="text-sm text-[#0D2557]/80 text-center mb-6">{t.compareNote}</p>
 
-          <div className="bg-[#BEE3F8] rounded-3xl p-6 md:p-8 border border-[#0D2557]/15 shadow-md">
-            <div className="flex items-center justify-between gap-3 mb-6">
+          <div className="bg-[#BEE3F8] rounded-3xl p-5 sm:p-8 border border-[#0D2557]/15 shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="flex items-center gap-3">
                 <Image
                   src="/logo.png"
                   alt="Hellas"
                   width={44}
                   height={44}
-                  className="rounded-full bg-white p-0.5"
+                  className="rounded-full bg-white p-0.5 shrink-0"
                 />
                 <h3 className="text-2xl font-black text-[#0D2557]">{t.yourSum}</h3>
               </div>
@@ -928,9 +887,7 @@ export default function Home() {
                     }}
                     className="w-full flex items-center justify-between text-left px-3 py-2 rounded-xl hover:bg-[#EEF8FE] text-sm font-bold text-[#0D2557]"
                   >
-                    <span className="truncate pr-2">
-                      {item.title?.[lang] || item.title?.da}
-                    </span>
+                    <span className="truncate pr-2">{item.title?.[lang] || item.title?.da}</span>
                     <span className="shrink-0 text-xs text-[#1E56B0]">
                       DKK {item.priceTakeaway}
                     </span>
@@ -939,37 +896,43 @@ export default function Home() {
               </div>
             )}
 
-            <div className="space-y-3 text-base font-bold border-b border-dashed border-[#0D2557]/30 pb-5 mb-5">
+            <div className="space-y-4 border-b border-dashed border-[#0D2557]/30 pb-5 mb-5">
               {selectedSumRows.length === 0 ? (
                 <p className="text-sm font-medium text-[#0D2557]/70 py-3">{t.emptySum}</p>
               ) : (
                 selectedSumRows.map(({ item, qty }) => (
-                  <div key={item.id} className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="inline-flex items-center bg-white rounded-full border border-[#0D2557]/20 shrink-0">
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/50 rounded-2xl px-3.5 py-3"
+                  >
+                    <span className="font-bold text-sm sm:text-base text-[#0D2557] leading-snug">
+                      {item.title?.[lang] || item.title?.da}
+                    </span>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                      <div className="inline-flex items-center bg-white rounded-full border border-[#0D2557]/20 shadow-sm">
                         <button
                           type="button"
                           onClick={() => adjustSumQty(item.id, -1)}
-                          className="w-7 h-7 font-black text-[#0D2557]"
+                          className="w-8 h-8 font-black text-[#0D2557] hover:bg-[#EEF8FE] rounded-l-full"
                           aria-label="Decrease quantity"
                         >
                           −
                         </button>
-                        <span className="px-2 text-xs font-black">{qty}</span>
+                        <span className="px-2.5 text-sm font-black text-[#0D2557]">{qty}</span>
                         <button
                           type="button"
                           onClick={() => adjustSumQty(item.id, 1)}
-                          className="w-7 h-7 font-black text-[#0D2557]"
+                          className="w-8 h-8 font-black text-[#0D2557] hover:bg-[#EEF8FE] rounded-r-full"
                           aria-label="Increase quantity"
                         >
                           +
                         </button>
                       </div>
-                      <span className="truncate">
-                        {item.title?.[lang] || item.title?.da}
+                      <span className="font-black text-sm sm:text-base text-[#0D2557] min-w-[76px] text-right">
+                        DKK {item.priceTakeaway * qty}
                       </span>
                     </div>
-                    <span className="shrink-0">DKK {item.priceTakeaway * qty}</span>
                   </div>
                 ))
               )}
@@ -1020,10 +983,10 @@ export default function Home() {
 
           <div className="space-y-3">
             {Array.from({ length: 7 }, (_, idx) => idx + 1).map((dayNum) => {
-              const row = storeHours.find((d) => d.day_of_week === dayNum);
+              const row = storeHours.find((d) => Number(d.day_of_week) === dayNum);
               const isClosed = row ? Boolean(row.is_closed) : false;
               const hoursLabel = isClosed
-                ? t.closedNow
+                ? t.closedDay
                 : row
                 ? `${String(row.open_time).slice(0, 5)}–${String(row.close_time).slice(0, 5)}`
                 : dayNum === 5 || dayNum === 6
@@ -1066,7 +1029,7 @@ export default function Home() {
               Opa
             </div>
             <p className="text-lg font-bold text-[#0D2557] mt-2">
-              {t.opaTagline} {isStoreOpenNow ? t.openNow : `${t.closedNow}. ${t.opensAt}`}
+              {t.opaTagline} {statusText}
             </p>
           </div>
           <a
@@ -1270,7 +1233,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FOOTER */}
+      {/* FOOTER (Δυναμικό ωράριο από store_hours) */}
       <footer id="location" className="bg-[#0B2252] text-white pt-14 pb-28 md:pb-12">
         <div className="max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-10">
           <div>
@@ -1315,13 +1278,29 @@ export default function Home() {
 
           <div>
             <h3 className="font-black text-lg mb-3">{t.openHeading}</h3>
-            <p className="text-sm text-white/85 mb-2">
-              {t.days[0]}–{t.days[3]}: 16:00–22:00
-            </p>
-            <p className="text-sm text-white/85 mb-2">
-              {t.days[4]}–{t.days[5]}: 17:00–05:00
-            </p>
-            <p className="text-sm text-white/85">{t.days[6]}: 17:00–22:00</p>
+            <ul className="space-y-2 text-sm text-white/85">
+              {Array.from({ length: 7 }, (_, idx) => idx + 1).map((dayNum) => {
+                const row = storeHours.find((d) => Number(d.day_of_week) === dayNum);
+                const isClosed = row ? Boolean(row.is_closed) : false;
+                const label = isClosed
+                  ? t.closedDay
+                  : row
+                  ? `${String(row.open_time).slice(0, 5)}–${String(row.close_time).slice(0, 5)}`
+                  : dayNum === 5 || dayNum === 6
+                  ? '17:00–05:00'
+                  : dayNum === 7
+                  ? '17:00–22:00'
+                  : '16:00–22:00';
+                return (
+                  <li key={dayNum} className="flex justify-between gap-4">
+                    <span>{t.days[dayNum - 1]}</span>
+                    <span className={isClosed ? 'text-rose-300 font-bold' : 'font-bold'}>
+                      {label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
 
           <div>
