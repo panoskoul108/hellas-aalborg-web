@@ -6,7 +6,7 @@ import { supabase } from './supabase';
 import { translateCategory, CategoryTranslationRow } from './utils/orderTranslations';
 
 const WOLT_URL = 'https://wolt.com/da/dnk/aalborg/restaurant/hellas-food1';
-const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Ved+Stranden+21,+9000+Aalborg';
+const MAPS_URL = 'https://maps.app.goo.gl/yEVgUQ2z89xAqAdZ7';
 const GOOGLE_REVIEW_URL = 'https://g.page/r/CaZD18AavndqEBM/review';
 const SUPABASE_IMAGE_URL =
   'https://keolpijcsvwsrzkjqtkc.supabase.co/storage/v1/object/public/menu-images/';
@@ -403,7 +403,6 @@ export default function Home() {
     setIsLoading(false);
   }, []);
 
-  // Αρχική φόρτωση + Supabase Realtime + refresh όταν επανέρχεσαι στο tab
   useEffect(() => {
     fetchLiveData();
 
@@ -431,7 +430,6 @@ export default function Home() {
     };
   }, [fetchLiveData]);
 
-  // Προαιρετικό live fetch αξιολογήσεων Google από server route (/api/google-reviews)
   useEffect(() => {
     let active = true;
     fetch('/api/google-reviews')
@@ -442,15 +440,12 @@ export default function Home() {
         if (typeof data.userRatingCount === 'number') setGoogleReviewCount(data.userRatingCount);
         if (Array.isArray(data.reviews)) setGoogleReviews(data.reviews.slice(0, 3));
       })
-      .catch(() => {
-        // Fallback στο απευθείας Google Review link
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  // Preload όλων των hero slides για μηδενικό flash στην εναλλαγή
   useEffect(() => {
     HERO_SLIDES.forEach((src) => {
       const img = new window.Image();
@@ -626,9 +621,7 @@ export default function Home() {
         },
       }));
       localStorage.setItem(DRAFT_CART_STORAGE_KEY, JSON.stringify(draftCart));
-    } catch {
-      // Ignore storage errors
-    }
+    } catch {}
     window.location.href = '/order';
   };
 
@@ -638,7 +631,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#DDF0FB] text-[#0D2557] font-sans pb-28 md:pb-12">
-      {/* STICKY TOP NAV */}
       <nav className="sticky top-0 z-50 bg-[#DDF0FB]/95 backdrop-blur-md border-b border-[#0D2557]/10">
         <div className="max-w-6xl mx-auto px-4 md:px-6 h-20 flex items-center justify-between gap-4">
           <a href="#" className="flex items-center gap-3 shrink-0">
@@ -665,7 +657,12 @@ export default function Home() {
             <a href="#compare" className="hover:text-[#1E56B0] transition-colors">
               {t.yourSum}
             </a>
-            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#1E56B0] transition-colors">
+            <a
+              href={MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#1E56B0] transition-colors"
+            >
               {t.location}
             </a>
           </div>
@@ -718,14 +715,18 @@ export default function Home() {
             <a href="#compare" onClick={() => setMobileMenuOpen(false)}>
               {t.yourSum}
             </a>
-            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)}>
+            <a
+              href={MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+            >
               {t.addressText}
             </a>
           </div>
         )}
       </nav>
 
-      {/* HERO (Crossfade slides χωρίς μπλε flash) */}
       <header className="max-w-6xl mx-auto px-4 md:px-6 pt-8 pb-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6">
@@ -801,7 +802,6 @@ export default function Home() {
         </div>
       </header>
 
-      {/* FEATURED MEDALLIONS */}
       <section className="bg-white/60 border-y border-[#0D2557]/10 py-14">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
@@ -862,7 +862,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* QUIZ */}
       <section id="quiz" className="py-16 bg-[#39A4EC] text-[#0D2557]">
         <div className="max-w-5xl mx-auto px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7">
@@ -966,7 +965,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* YOUR SUM */}
       <section id="compare" className="py-14 bg-[#DDF0FB]">
         <div className="max-w-2xl mx-auto px-4 md:px-6">
           <p className="text-sm text-[#0D2557]/80 text-center mb-6">{t.compareNote}</p>
@@ -1066,7 +1064,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* NIGHT HOURS & LIVE SCHEDULE */}
       <section className="py-14 bg-[#B8E0F7] border-y border-[#0D2557]/10">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
           <h2 className="text-4xl font-black text-[#0D2557] mb-3">{t.nightTitle}</h2>
@@ -1125,7 +1122,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* OPA BANNER */}
       <section className="py-12 bg-[#36A2E8] text-white">
         <div className="max-w-5xl mx-auto px-4 md:px-6 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div>
@@ -1146,7 +1142,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FULL REACTIVE MENU */}
       <section id="menu" className="py-16 max-w-6xl mx-auto px-4 md:px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
@@ -1335,7 +1330,6 @@ export default function Home() {
         <p className="text-xs text-center text-[#0D2557]/70 mt-10">{t.allergies}</p>
       </section>
 
-      {/* GOOGLE REVIEWS */}
       <section id="reviews" className="py-14 bg-white border-y border-[#0D2557]/10">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
@@ -1380,7 +1374,7 @@ export default function Home() {
             <div className="bg-[#EEF8FE] border border-[#0D2557]/10 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-sm font-bold text-[#0D2557]/85">{t.reviewsSub}</p>
               <a
-                href={GOOGLE_REVIEW_URL}
+                href={MAPS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline font-extrabold text-sm text-[#1E56B0]"
@@ -1392,7 +1386,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* STORY & CATERING */}
       <section className="py-14 bg-[#39A4EC] text-white">
         <div className="max-w-4xl mx-auto px-4 md:px-6 space-y-8">
           <div className="bg-white/15 rounded-3xl p-7 backdrop-blur-sm">
@@ -1427,7 +1420,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FAQ */}
       <section className="py-14 bg-white">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
           <h2 className="text-3xl font-black text-[#0D2557] mb-6">{t.faqTitle}</h2>
@@ -1454,7 +1446,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FOOTER */}
       <footer id="location" className="bg-[#0B2252] text-white pt-14 pb-28 md:pb-12">
         <div className="max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-10">
           <div>
@@ -1568,7 +1559,6 @@ export default function Home() {
         </div>
       </footer>
 
-      {/* STICKY MOBILE BAR */}
       <div className="md:hidden fixed bottom-3 left-3 right-3 z-40 bg-[#0D2557] rounded-full p-2 shadow-2xl flex items-center gap-2 border border-white/15">
         <a
           href="/order"
@@ -1601,7 +1591,6 @@ export default function Home() {
         </a>
       </div>
 
-      {/* ITEM MODAL */}
       {selectedItem && (
         <div
           className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
