@@ -21,69 +21,79 @@ export default function RestaurantInfoModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex justify-center items-center p-4">
-      <div className="bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-white/10 overflow-hidden animate-fade-in-up">
-        <div className="flex justify-between items-center p-5 border-b border-white/5 bg-slate-800/50">
-          <h2 className="text-base font-bold text-white uppercase tracking-wide">
+    <div
+      className="fixed inset-0 bg-[#0C2D48]/55 backdrop-blur-sm z-[100] flex justify-center items-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[#F4FAFF] text-[#0C2D48] w-full max-w-md rounded-2xl shadow-2xl border border-[#BAE6FD] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center p-5 border-b border-[#BAE6FD] bg-white">
+          <h2 className="text-base font-black text-[#0C2D48] uppercase tracking-wide">
             {t.details}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-white transition-colors p-1"
+            className="text-[#0C2D48]/60 hover:text-[#0C2D48] hover:bg-[#E6F6FC] rounded-lg transition-colors p-1.5"
           >
             <Icons.Close />
           </button>
         </div>
-        <div className="p-6 flex flex-col gap-6">
-          <div>
-            <h3 className="text-[11px] text-gray-500 font-bold uppercase tracking-wider mb-1">
+
+        <div className="p-6 flex flex-col gap-5">
+          <div className="bg-white rounded-xl p-4 border border-[#BAE6FD]">
+            <h3 className="text-[11px] text-[#0E7490] font-black uppercase tracking-wider mb-1">
               {t.legalName}
             </h3>
-            <p className="text-white font-medium text-sm">Nordic-mythos 1 ApS</p>
+            <p className="text-[#0C2D48] font-bold text-sm">Nordic-mythos 1 ApS</p>
           </div>
 
-          <div>
-            <h3 className="text-[11px] text-gray-500 font-bold uppercase tracking-wider mb-1">
+          <div className="bg-white rounded-xl p-4 border border-[#BAE6FD]">
+            <h3 className="text-[11px] text-[#0E7490] font-black uppercase tracking-wider mb-1">
               {t.cvr}
             </h3>
-            <p className="text-white font-medium text-sm">46414373</p>
+            <p className="text-[#0C2D48] font-bold text-sm">46414373</p>
           </div>
 
-          <div>
-            <h3 className="text-[11px] text-gray-500 font-bold uppercase tracking-wider mb-1">
+          <div className="bg-white rounded-xl p-4 border border-[#BAE6FD]">
+            <h3 className="text-[11px] text-[#0E7490] font-black uppercase tracking-wider mb-1">
               {t.address}
             </h3>
-            <p className="text-gray-300 font-medium text-sm leading-relaxed">
+            <p className="text-[#0C2D48]/85 font-semibold text-sm leading-relaxed">
               Ved Stranden 21, 9000
               <br />
               Aalborg, Danmark
             </p>
             <a
-              href="https://maps.app.goo.gl/EQMBBoujJMQBvYLy5"
+              href="https://maps.app.goo.gl/yEVgUQ2z89xAqAdZ7"
               target="_blank"
               rel="noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-[#38BDF8] hover:text-sky-400 text-sm font-bold transition-colors"
+              className="mt-3 inline-flex items-center gap-1.5 bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold px-4 py-2 rounded-full transition-colors"
             >
               <Icons.Search /> {t.maps}
             </a>
           </div>
 
-          <div className="pt-5 border-t border-white/5">
-            <h3 className="text-[11px] text-gray-500 font-bold uppercase tracking-wider mb-4">
+          <div className="bg-white rounded-xl p-4 border border-[#BAE6FD]">
+            <h3 className="text-[11px] text-[#0E7490] font-black uppercase tracking-wider mb-3">
               {t.hours}
             </h3>
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-2.5">
               {storeSchedule.map((day) => (
                 <li
                   key={day.day_of_week}
-                  className="flex justify-between items-center text-sm border-b border-white/5 pb-2 last:border-0"
+                  className="flex justify-between items-center text-sm border-b border-[#BAE6FD]/60 pb-2 last:border-0 last:pb-0"
                 >
-                  <span className="text-gray-300 font-medium">
+                  <span className="text-[#0C2D48]/85 font-semibold">
                     {translateDay(day.day_name, lang)}
                   </span>
                   <span
                     className={
-                      day.is_closed ? 'text-red-400 font-bold' : 'text-white font-medium'
+                      day.is_closed
+                        ? 'text-rose-700 font-extrabold'
+                        : 'text-[#0C2D48] font-bold'
                     }
                   >
                     {day.is_closed
