@@ -117,6 +117,8 @@ const translations = {
     closedDay: 'LUKKET',
     foodHeading: 'Sider',
     menuLink: 'Menu',
+    privacyLink: 'Privatlivspolitik & Vilkår',
+    cookieSettings: 'Cookie indstillinger',
     drawerTitle: 'Navigation',
   },
   en: {
@@ -194,6 +196,8 @@ const translations = {
     closedDay: 'CLOSED',
     foodHeading: 'Pages',
     menuLink: 'Menu',
+    privacyLink: 'Privacy Policy & Terms',
+    cookieSettings: 'Cookie settings',
     drawerTitle: 'Navigation',
   },
   el: {
@@ -271,6 +275,8 @@ const translations = {
     closedDay: 'ΚΛΕΙΣΤΑ',
     foodHeading: 'Σελίδες',
     menuLink: 'Μενού',
+    privacyLink: 'Πολιτική Απορρήτου & Όροι',
+    cookieSettings: 'Ρυθμίσεις cookies',
     drawerTitle: 'Πλοήγηση',
   },
 };
@@ -1106,6 +1112,16 @@ export default function Home() {
               <li><a href="#menu" className="underline">{t.menuLink}</a></li>
               <li><a href="#reviews" className="underline">{t.reviewsNav}</a></li>
               <li><a href={WOLT_URL} target="_blank" rel="noopener noreferrer" className="underline">{t.orderWolt}</a></li>
+              <li><Link href="/privacy" className="underline">{t.privacyLink}</Link></li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('hellas_cookie_banner_open'))}
+                  className="underline text-left"
+                >
+                  {t.cookieSettings}
+                </button>
+              </li>
             </ul>
           </div>
           <div className="flex md:justify-end items-end text-[11px] text-white/65">
