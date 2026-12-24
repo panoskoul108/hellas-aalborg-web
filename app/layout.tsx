@@ -18,7 +18,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: 'Hellas Aalborg | Ægte Græsk Gyros i Aalborg',
-  description: 'Oplev den autentiske græske stemning i hjertet af Aalborg. Vi bringer opskrifterne direkte fra Grækenland til dig. Bestil Takeaway eller via Wolt.',
+  description:
+    'Oplev den autentiske græske stemning i hjertet af Aalborg. Vi bringer opskrifterne direkte fra Grækenland til dig. Bestil Takeaway eller via Wolt.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -34,7 +35,14 @@ export const metadata: Metadata = {
     description: 'Autentisk græsk mad i hjertet af Aalborg. Bestil Takeaway eller via Wolt.',
     url: 'https://hellasaalborg.dk',
     siteName: 'Hellas Aalborg',
-    images: [{ url: '/foto1.jpg', width: 1200, height: 630, alt: 'Hellas Aalborg Authentic Greek Food' }],
+    images: [
+      {
+        url: '/foto1.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Hellas Aalborg Authentic Greek Food',
+      },
+    ],
     locale: 'da_DK',
     type: 'website',
   },
@@ -47,7 +55,34 @@ export default function RootLayout({
 }) {
   return (
     <html lang="da" className="scroll-smooth" suppressHydrationWarning>
-      <body className="bg-[#0B1120] text-gray-200 antialiased selection:bg-[#38BDF8] selection:text-[#0B1120]" suppressHydrationWarning>
+      <body
+        className="bg-[#0B1120] text-gray-200 antialiased selection:bg-[#38BDF8] selection:text-[#0B1120]"
+        suppressHydrationWarning
+      >
+        {/* Consent Mode v2 default DENIED πριν φορτώσει το gtag */}
+        <Script
+          id="google-consent-default"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              (function() {
+                var saved = null;
+                try { saved = localStorage.getItem('hellas_cookie_consent'); } catch (e) {}
+                var granted = saved === 'all' ? 'granted' : 'denied';
+                gtag('consent', 'default', {
+                  ad_storage: granted,
+                  ad_user_data: granted,
+                  ad_personalization: granted,
+                  analytics_storage: granted,
+                  wait_for_update: 500
+                });
+              })();
+            `,
+          }}
+        />
+
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_TAG_ID}`}
           strategy="afterInteractive"
@@ -75,14 +110,14 @@ export default function RootLayout({
         {children}
         <CookieBanner />
 
-        {/* --- ΕΔΩ ΕΝΕΡΓΟΠΟΙΟΥΜΕ ΤΟΝ SERVICE WORKER ΓΙΑ ΤΟ PWA (Αυτόματο Banner Android) --- */}
+        {/* Service Worker για το PWA */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function() {
                   navigator.serviceWorker.register('/sw.js').then(
-                    function(registration) { console.log('SW registered'); },
+                    function() { console.log('SW registered'); },
                     function(err) { console.log('SW registration failed: ', err); }
                   );
                 });
