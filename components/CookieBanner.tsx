@@ -5,6 +5,7 @@ import Link from 'next/link';
 
 export const COOKIE_CONSENT_EVENT = 'hellas_cookie_consent_updated';
 export const COOKIE_CONSENT_STORAGE_KEY = 'hellas_cookie_consent';
+export const OPEN_COOKIE_BANNER_EVENT = 'hellas_cookie_banner_open';
 
 function clearAnalyticsCookies() {
   if (typeof document === 'undefined') return;
@@ -58,6 +59,14 @@ export default function CookieBanner() {
       updateGoogleConsent(false);
       clearAnalyticsCookies();
     }
+
+    const onOpenBanner = () => {
+      setShowBanner(true);
+      setIsExpanded(true);
+    };
+
+    window.addEventListener(OPEN_COOKIE_BANNER_EVENT, onOpenBanner);
+    return () => window.removeEventListener(OPEN_COOKIE_BANNER_EVENT, onOpenBanner);
   }, []);
 
   if (!mounted || !showBanner) return null;
