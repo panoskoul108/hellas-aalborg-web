@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { supabase } from './supabase';
 import { translateCategory, CategoryTranslationRow } from './utils/orderTranslations';
 
@@ -29,6 +30,8 @@ const translations = {
     hoursTitle: 'Åbningstider',
     footerDesc: 'Dit lille stykke Grækenland i Nordjylland. Vi glæder os til at se dig.',
     footerDelivery: 'Bestil Delivery',
+    privacyLink: 'Privatlivspolitik & Vilkår',
+    cookieSettings: 'Cookie indstillinger',
     allergies: 'Allergier eller særlige behov? Spørg vores personale!',
     veg: 'Vegetarisk',
     smiley: 'Se Fødevarestyrelsens smiley-rapport',
@@ -41,7 +44,7 @@ const translations = {
     cateringBtn: 'Ring for Tilbud',
     days: ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'],
     badgeLine1: 'LAVERE PRISER END WOLT',
-    badgeLine2: '+ CASHBACK 💸',
+    badgeLine2: 'DIREKTE TAKEAWAY',
     orderTakeawayHero: 'Bestil Takeaway',
     orderWoltHero: 'Delivery via Wolt',
   },
@@ -68,6 +71,8 @@ const translations = {
     hoursTitle: 'Opening Hours',
     footerDesc: 'Your little piece of Greece in North Jutland. We look forward to seeing you.',
     footerDelivery: 'Order Delivery',
+    privacyLink: 'Privacy Policy & Terms',
+    cookieSettings: 'Cookie settings',
     allergies: 'Allergies or dietary needs? Please ask our staff!',
     veg: 'Vegetarian',
     smiley: 'Food safety inspection report',
@@ -80,7 +85,7 @@ const translations = {
     cateringBtn: 'Call for a Quote',
     days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     badgeLine1: 'LOWER PRICES THAN WOLT',
-    badgeLine2: '+ CASHBACK 💸',
+    badgeLine2: 'DIRECT TAKEAWAY',
     orderTakeawayHero: 'Order Takeaway',
     orderWoltHero: 'Delivery via Wolt',
   },
@@ -108,6 +113,8 @@ const translations = {
     hoursTitle: 'Ωράριο Λειτουργίας',
     footerDesc: 'Το δικό σας κομμάτι Ελλάδας στη Βόρεια Γιουτλάνδη. Σας περιμένουμε.',
     footerDelivery: 'Παραγγελία Delivery',
+    privacyLink: 'Πολιτική Απορρήτου & Όροι',
+    cookieSettings: 'Ρυθμίσεις cookies',
     allergies: 'Έχετε αλλεργίες; Ρωτήστε το προσωπικό μας!',
     veg: 'Χορτοφαγικό',
     smiley: 'Αναφορά υγειονομικού ελέγχου',
@@ -120,7 +127,7 @@ const translations = {
     cateringBtn: 'Καλέστε μας',
     days: ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'],
     badgeLine1: 'ΦΘΗΝΟΤΕΡΑ ΑΠΟ WOLT',
-    badgeLine2: '+ CASHBACK 💸',
+    badgeLine2: 'ΑΠΕΥΘΕΙΑΣ TAKEAWAY',
     orderTakeawayHero: 'Παραγγελία Takeaway',
     orderWoltHero: 'Delivery μέσω Wolt',
   },
@@ -277,6 +284,12 @@ export default function Home() {
   const t = translations[lang];
   const currentActiveKey = activeCategory || groupedCategories[0]?.key || '';
 
+  const openCookieSettings = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('hellas_cookie_banner_open'));
+    }
+  };
+
   const renderMenuItemCard = (item: any) => {
     const itemTitle = item.title[lang] || item.title.da;
     const itemDesc = item.desc[lang] || item.desc.da;
@@ -398,12 +411,12 @@ export default function Home() {
             <option value="el">🇬🇷 EL</option>
           </select>
           <div className="hidden md:flex gap-2">
-            <a
+            <Link
               href="/order"
               className="bg-[#38BDF8] text-[#0B1120] px-5 py-2.5 rounded-full font-bold shadow-[0_0_15px_rgba(56,189,248,0.3)] hover:shadow-[0_0_20px_rgba(56,189,248,0.5)] transition-all hover:-translate-y-0.5"
             >
               {t.orderTakeaway}
-            </a>
+            </Link>
             <a
               href="https://wolt.com/da/dnk/aalborg/restaurant/hellas-food1"
               target="_blank"
@@ -523,7 +536,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* STICKY CATEGORY DROPDOWN (ΟΠΩΣ ΣΤΟ /ORDER) */}
+        {/* STICKY CATEGORY DROPDOWN */}
         {!isLoading && groupedCategories.length > 0 && (
           <div className="sticky top-[96px] md:top-[102px] z-30 bg-[#0B1120]/95 backdrop-blur-xl border-b border-white/10 py-2.5 mb-10 max-w-5xl mx-auto shadow-md">
             <div className="relative max-w-sm mx-auto sm:mx-0">
@@ -798,13 +811,25 @@ export default function Home() {
         </div>
 
         <div className="max-w-7xl mx-auto px-6 md:px-8 mt-20 pt-8 border-t border-white/5 text-center flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="text-xs text-gray-600 flex flex-col md:flex-row items-center gap-2 md:gap-4">
+          <div className="text-xs text-gray-500 flex flex-wrap justify-center md:justify-start items-center gap-2 md:gap-4">
             <p>© {new Date().getFullYear()} Nordic-mythos 1 ApS. All rights reserved.</p>
             <span className="hidden md:block text-gray-700">•</span>
             <p>CVR: 46414373</p>
+            <span className="text-gray-700">•</span>
+            <Link href="/privacy" className="hover:text-[#38BDF8] underline transition-colors">
+              {t.privacyLink}
+            </Link>
+            <span className="text-gray-700">•</span>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="hover:text-[#38BDF8] underline transition-colors"
+            >
+              {t.cookieSettings}
+            </button>
           </div>
 
-          <div className="text-xs text-gray-600 flex flex-col md:flex-row items-center gap-2 md:gap-6">
+          <div className="text-xs text-gray-500 flex flex-col md:flex-row items-center gap-2 md:gap-6">
             <p className="max-w-xs text-center md:text-right">
               Orders and payments are securely processed by Wolt.
             </p>
@@ -828,12 +853,12 @@ export default function Home() {
             <br />
             {t.badgeLine2}
           </span>
-          <a
+          <Link
             href="/order"
             className="w-full bg-[#38BDF8] text-[#0B1120] text-center font-black py-3.5 rounded-2xl flex justify-center items-center gap-2 active:scale-95 transition-transform text-sm uppercase tracking-wide"
           >
             🛍️ {t.orderTakeawayHero}
-          </a>
+          </Link>
         </div>
         <a
           href="https://wolt.com/da/dnk/aalborg/restaurant/hellas-food1"
@@ -935,12 +960,12 @@ export default function Home() {
                     {t.orderWolt}
                   </a>
                 ) : (
-                  <a
+                  <Link
                     href="/order"
                     className="bg-white text-[#0B1120] px-6 py-3 rounded-full font-bold hover:scale-105 transition-transform shadow-lg"
                   >
                     {t.orderTakeaway}
-                  </a>
+                  </Link>
                 )}
               </div>
             </div>
