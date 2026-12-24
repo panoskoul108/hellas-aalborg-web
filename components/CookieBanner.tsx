@@ -60,7 +60,7 @@ export default function CookieBanner() {
     }
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted || !showBanner) return null;
 
   const handleAction = (acceptedAnalytics: boolean) => {
     const value = acceptedAnalytics ? 'all' : 'minimal';
@@ -75,19 +75,6 @@ export default function CookieBanner() {
     setIsExpanded(false);
     setShowBanner(false);
   };
-
-  if (!showBanner && !isExpanded) {
-    return (
-      <button
-        type="button"
-        onClick={() => setIsExpanded(true)}
-        className="fixed bottom-[130px] left-4 md:bottom-8 md:left-8 w-12 h-12 bg-slate-900 border border-slate-700 rounded-full shadow-lg z-[100] flex items-center justify-center text-2xl hover:scale-105 hover:border-[#38BDF8] transition-all"
-        aria-label="Cookie Indstillinger"
-      >
-        🍪
-      </button>
-    );
-  }
 
   if (!isExpanded) {
     return (
