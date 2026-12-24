@@ -1,12 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
 import './globals.css';
 import CookieBanner from '@/components/CookieBanner';
 import SentryClientInit from '@/components/SentryClientInit';
 import PostHogClientInit from '@/components/PostHogClientInit';
-
-const GOOGLE_ADS_TAG_ID = 'G-XM1BVGHM2R';
-const GA_ANALYTICS_ID = 'G-QX0S5XEP3Y';
+import GoogleAnalyticsInit from '@/components/GoogleAnalyticsInit';
 
 export const viewport: Viewport = {
   themeColor: '#0B1120',
@@ -18,7 +15,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: 'Hellas Aalborg | Ægte Græsk Gyros i Aalborg',
-  description: 'Oplev den autentiske græske stemning i hjertet af Aalborg. Vi bringer opskrifterne direkte fra Grækenland til dig. Bestil Takeaway eller via Wolt.',
+  description:
+    'Oplev den autentiske græske stemning i hjertet af Aalborg. Vi bringer opskrifterne direkte fra Grækenland til dig. Bestil Takeaway eller via Wolt.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -34,7 +32,14 @@ export const metadata: Metadata = {
     description: 'Autentisk græsk mad i hjertet af Aalborg. Bestil Takeaway eller via Wolt.',
     url: 'https://hellasaalborg.dk',
     siteName: 'Hellas Aalborg',
-    images: [{ url: '/foto1.jpg', width: 1200, height: 630, alt: 'Hellas Aalborg Authentic Greek Food' }],
+    images: [
+      {
+        url: '/foto1.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Hellas Aalborg Authentic Greek Food',
+      },
+    ],
     locale: 'da_DK',
     type: 'website',
   },
@@ -47,29 +52,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="da" className="scroll-smooth" suppressHydrationWarning>
-      <body className="bg-[#0B1120] text-gray-200 antialiased selection:bg-[#38BDF8] selection:text-[#0B1120]" suppressHydrationWarning>
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_TAG_ID}`}
-          strategy="afterInteractive"
-        />
-        <Script
-          id="google-analytics"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${GOOGLE_ADS_TAG_ID}', {
-                page_path: window.location.pathname,
-              });
-              gtag('config', '${GA_ANALYTICS_ID}', {
-                page_path: window.location.pathname,
-              });
-            `,
-          }}
-        />
-
+      <body
+        className="bg-[#0B1120] text-gray-200 antialiased selection:bg-[#38BDF8] selection:text-[#0B1120]"
+        suppressHydrationWarning
+      >
+        <GoogleAnalyticsInit />
         <SentryClientInit />
         <PostHogClientInit />
         {children}
